@@ -5,11 +5,11 @@ A browser-based XML, JSON, TXT, SQL and ZPL editor with a synchronized structure
 ## Develop
 
 ```bash
-bun install
-bun run dev
+bun install   # also installs the git hooks
+bun run dev   # http://localhost:3000
 ```
 
-Open http://localhost:3000. Installation compiles the English and French messages and generates Cloudflare binding types.
+Pushing `main` runs every check, then deploys to Cloudflare Workers (`.githooks/pre-push`).
 
 ## Features
 
@@ -58,81 +58,6 @@ The page never goes blank without a word. `src/lib/rescue/rescue.ts` is an inlin
 
 `installRescue` is serialized with `toString()`, so it must stay self-contained: no imports, nothing from outside its body. `rescue.test.ts` runs it from its text alone.
 
-## Project layout
-
-```text
-src/
-  components/
-    app/                  Workspace layout, panes, tabs, dialogs, commands, notices
-    editor/               CodeMirror setup, sessions, actions, disk saves
-    inspector/            Structure tree: search, navigation, row rendering
-    pins/                 Pinned fields above the tree
-    flat/                 Records table for fixed-width text files
-    highlights/           Tag highlight colours and menus
-    defaults/, variables/ Default-value rules and variable values
-    profiles/             Profile controls and dialogs
-    compare/              Document comparisons
-    zpl/                  ZPL label previews, settings, exports
-    changelog/            Before/after pictures shown on the changelog page
-    showcase/             About page feature grid (vendored stageshow kit)
-    layout/               Public site header and footer
-    ui/                   shadcn/ui components
-  hooks/                  TanStack live queries and shared React hooks
-  lib/
-    store/                Collections, persistence, migration, backups
-    xml/                  XML parsing, formatting, editing, variables
-    json/                 JSON parsing, formatting, editing
-    sql/                  SQL formatting and token roles
-    flat/                 Fixed-width record parsing
-    zpl/                  ZPL rendering, explanations, sharing, export
-    rescue/               Recovery screen, error log and crash detection
-    document.ts           One entry point per language: detect, parse, format
-  routes/                 Editor and public routes
-  site.ts                 Site identity and SEO configuration
-  server.ts               Paraglide middleware around TanStack Start
-messages/                 English and French translations
-public/                   Icons and static assets
-```
-
-## Checks and scripts
-
-| Command                   | Purpose                                                     |
-| ------------------------- | ----------------------------------------------------------- |
-| `bun run dev`             | Development server on port 3000                             |
-| `bun run build`           | Production build                                            |
-| `bun run preview`         | Preview the production build                                |
-| `bun run test`            | Vitest tests, including IndexedDB and component coverage    |
-| `bun run test:watch`      | Watch tests                                                 |
-| `bun run typecheck`       | TypeScript validation                                       |
-| `bun run lint`            | ESLint                                                      |
-| `bun run knip`            | Unused files, exports and dependencies                      |
-| `bun run check`           | Prettier validation                                         |
-| `bun run format`          | Apply Prettier and ESLint fixes                             |
-| `bun run doctor`          | Additional React diagnostics; inspect findings individually |
-| `bun run generate-routes` | Regenerate the TanStack route tree                          |
-| `bun run i18n:compile`    | Regenerate translated message functions                     |
-| `bun run cf-typegen`      | Regenerate Cloudflare binding types                         |
-| `bun run icons`           | Render PNG app icons from `public/favicon.svg`              |
-
-CI runs formatting, lint, unused-code checks, type checking, tests, and the production build. Tests use `fake-indexeddb`; editor-session tests exercise independent database connections, remote edits, undo history, and restore rollback. Browser checks still need a reproducible harness.
-
-## Conventions
-
-Use the appropriate TanStack libraries, shadcn/ui, and Tailwind CSS. Follow [Vercel's design guidelines](https://vercel.com/design.md). Check for an existing shadcn component before adding UI; install new primitives with `bunx shadcn@latest add <component>`.
-
-Import application code through `#/`. Add user-facing strings to both `messages/en.json` and `messages/fr.json`. Do not edit generated files in `src/paraglide/`, `src/routeTree.gen.ts`, or `worker-configuration.d.ts`.
-
-Every commit bumps `package.json` and adds a `CHANGELOG.md` entry. Releases with a visible change also get a small static preview in `src/components/changelog/previews.tsx`, keyed by version: a before/after pair for changes, a single shot for new features. The full release steps are in the workspace `AGENTS.md` in [puuid-com/ai](https://github.com/puuid-com/ai).
-
-Public routes set their SEO metadata through `seo()` and belong in `site.sitemapPaths`. To add a locale, update `project.inlang/settings.json`, add its messages, and update `localeNames` in `LocaleSwitcher.tsx`.
-
-## Deploy
-
-Set the production identity and URL in `src/site.ts`, and review `wrangler.jsonc` for the target Worker. Server environment variables are validated in `src/env.server.ts`; use `.dev.vars.example` for local configuration.
-
-```bash
-bunx wrangler login
-bun run deploy
-```
+## Service worker
 
 `public/sw.js` removes the old offline service worker and its caches. Keep it until older installs have had time to update.

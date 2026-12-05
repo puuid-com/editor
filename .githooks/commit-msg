@@ -1,0 +1,21 @@
+#!/bin/sh
+# A subject of at most 72 characters without a trailing period, a blank line,
+# then a body saying what changed and why. Installed by `bun install`.
+# Identical in every puuid.com repo.
+
+msg=$(grep -v '^#' "$1")
+subject=$(printf '%s\n' "$msg" | head -n 1)
+body=$(printf '%s\n' "$msg" | tail -n +3 | grep -vE '^[A-Za-z-]+: ' | grep -v '^[[:space:]]*$')
+
+case "$subject" in Merge\ * | Revert\ * | fixup!\ * | squash!\ *) exit 0 ;; esac
+
+fail() {
+  echo "commit-msg: $1" >&2
+  exit 1
+}
+[ -n "$subject" ] || fail "empty subject."
+[ "${#subject}" -le 72 ] || fail "subject is ${#subject} characters; keep it to 72."
+case "$subject" in *.) fail "drop the period at the end of the subject." ;; esac
+[ -z "$(printf '%s\n' "$msg" | sed -n 2p)" ] || fail "leave a blank line after the subject."
+[ -n "$body" ] || fail "add a body: a short description of what changed and why."
+exit 0

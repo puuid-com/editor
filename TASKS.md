@@ -108,9 +108,3 @@ The current site edits XML, JSON, fixed-width records, SQL, ZPL, Markdown and pl
 **Model + effort: GPT-6 Astra, `high`.** Validator selection, reference resolution, diagnostic mapping, template variables and stored-profile compatibility cross several subsystems. Extra reasoning should focus on avoiding false success and preserving existing profiles and backups.
 
 **Done when.** Valid JSON can still fail schema validation, fixing a value clears its error, malformed or unsupported schemas have explicit errors, unresolved variables cannot produce a false pass, and older profiles and backups load unchanged.
-
-## Implementation rules for every task
-
-Follow the workspace `AGENTS.md` in [puuid-com/ai](https://github.com/puuid-com/ai). Use the appropriate TanStack libraries and their official documentation; check shadcn/ui before building a component and install missing primitives through its CLI. Keep the existing Geist, Tailwind tokens and [Vercel design conventions](https://vercel.com/design.md), with English and French messages and keyboard-accessible controls.
-
-Each implementation needs focused regression coverage, a version bump and changelog entry, a light/dark changelog preview for its visible changes, and all required checks before committing and pushing. The release that only replaces this planning document is a patch and needs no visual preview.

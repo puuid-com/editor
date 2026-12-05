@@ -1,27 +1,38 @@
 #!/bin/sh
-# Run the CI checks, then deploy to Cloudflare from this machine when pushing main.
-# Installed by `bun install` (the `prepare` script sets core.hooksPath).
-# Skip with: git push --no-verify
+# Pushing main: check every new commit is a release, run every check, then
+# deploy to Cloudflare from this machine. Installed by `bun install` (the
+# `prepare` script sets core.hooksPath). Identical in every puuid.com repo.
+
+zero=0000000000000000000000000000000000000000
+fail() {
+  echo "pre-push: $1, push aborted." >&2
+  exit 1
+}
 
 while read -r local_ref local_sha remote_ref remote_sha; do
   [ "$remote_ref" = "refs/heads/main" ] || continue
-  [ "$local_sha" = "0000000000000000000000000000000000000000" ] && continue
+  [ "$local_sha" = "$zero" ] && continue
 
-  if [ "$local_sha" != "$(git rev-parse HEAD)" ]; then
-    echo "pre-push: pushing main but HEAD isn't main; check out main to deploy." >&2
-    exit 1
-  fi
-  if ! git diff --quiet HEAD; then
-    echo "pre-push: uncommitted changes would end up in the deploy; commit or stash first." >&2
-    exit 1
-  fi
+  [ "$local_sha" = "$(git rev-parse HEAD)" ] ||
+    fail "pushing main but HEAD isn't main; check out main to deploy"
+  git diff --quiet HEAD ||
+    fail "uncommitted changes would end up in the deploy; commit or stash them"
 
-  echo "pre-push: running CI checks..."
+  bun .githooks/check-release.ts "$remote_sha" "$local_sha" ||
+    fail "a commit isn't a release"
+
+  echo "pre-push: running checks..."
   for task in check lint knip typecheck test; do
-    bun run "$task" || { echo "pre-push: $task failed, push aborted." >&2; exit 1; }
+    bun run "$task" || fail "$task failed"
   done
+  if [ "$remote_sha" = "$zero" ]; then
+    bun run doctor || fail "React Doctor failed"
+  else
+    bun run doctor --scope lines --base "$remote_sha" --blocking warning ||
+      fail "React Doctor found issues in the changed lines"
+  fi
 
   echo "pre-push: deploying $local_sha..."
-  bun run deploy || { echo "pre-push: deploy failed, push aborted." >&2; exit 1; }
+  bun run deploy || fail "deploy failed"
 done
 exit 0

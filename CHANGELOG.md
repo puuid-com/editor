@@ -1,12 +1,14 @@
 # Changelog
 
-Every change bumps `version` in `package.json` and adds an entry here, newest first. The version shows in the editor's sidebar and the site footer.
+## [2.2.1] - 2026-12-05
 
-- **Major**: breaking changes to stored data, share links or file formats.
-- **Minor**: new features and visible behavior changes.
-- **Patch**: fixes, refactors, docs and tooling.
+### Changed
 
-Visible changes also get a picture on the changelog page: add the version to `previews` in `src/components/changelog/previews.tsx`.
+- Lint rules, tests and git hooks now check the conventions every puuid.com site shares.
+
+### Fixed
+
+- The 1.68.1 release shows the day it actually shipped.
 
 ## [2.2.0] - 2026-11-23
 
@@ -135,7 +137,7 @@ Visible changes also get a picture on the changelog page: add the version to `pr
 
 - Add Vercel’s Agent Browser skill for browser automation during development.
 
-## [1.68.1] - 2026-11-19
+## [1.68.1] - 2026-11-17
 
 ### Fixed
 

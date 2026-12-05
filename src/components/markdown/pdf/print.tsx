@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client'
 
 import { TooltipProvider } from '#/components/ui/tooltip'
 import { LightOnly } from '#/hooks/use-dark-mode'
-import { MarkdownDocument } from '../MarkdownPreview'
+import { MarkdownDocument } from '#/components/markdown/MarkdownPreview'
 import { preparePdfLinks } from './links'
 import { collectPdfNotes } from './source'
 import type { PdfSource } from './source'

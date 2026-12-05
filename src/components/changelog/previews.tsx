@@ -3241,6 +3241,7 @@ function FileTitleAndLogo() {
 }
 
 /** A printed page of a note: black like the dark theme, or white paper. Literal colours, as paper doesn't follow the theme. */
+/* eslint-disable puuid/design-tokens -- printed paper keeps its own colours */
 function PdfPage({ dark }: { dark?: boolean }) {
   const bar = cn('h-1.5', dark ? 'bg-neutral-700' : 'bg-neutral-200')
   return (
@@ -3270,6 +3271,7 @@ function PdfPage({ dark }: { dark?: boolean }) {
     </div>
   )
 }
+/* eslint-enable puuid/design-tokens */
 
 function LightPdf() {
   return <BeforeAfter before={<PdfPage dark />} after={<PdfPage />} />

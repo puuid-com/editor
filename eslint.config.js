@@ -2,8 +2,11 @@
 
 import { tanstackConfig } from '@tanstack/eslint-config'
 
+import conventions from './eslint.conventions.js'
+
 export default [
   ...tanstackConfig,
+  ...conventions,
   {
     rules: {
       'import/no-cycle': 'off',
@@ -15,8 +18,14 @@ export default [
     },
   },
   {
+    // The about page's illustrations show sample documents, not interface copy.
+    files: ['src/components/showcase/FeatureBento.tsx'],
+    rules: { 'puuid/no-hardcoded-copy': 'off' },
+  },
+  {
     ignores: [
       'eslint.config.js',
+      'eslint.conventions.js',
       'prettier.config.js',
       'src/paraglide/**',
       'src/routeTree.gen.ts',

@@ -1,4 +1,4 @@
-import type { FlatFile } from '../flat/parse'
+import type { FlatFile } from '#/lib/flat/parse'
 
 // Positions are offsets into the document text (UTF-16 code units), matching
 // CodeMirror's. `from` is inclusive, `to` exclusive. JSON documents use the
