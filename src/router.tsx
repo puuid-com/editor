@@ -31,6 +31,9 @@ const pageNonce = createIsomorphicFn()
         `script-src 'nonce-${nonce}'`,
       ].join('; '),
     )
+    // Keep the per-response nonce fresh and stop Cloudflare from adding
+    // analytics or browser checks that reuse that nonce.
+    setResponseHeader('Cache-Control', 'no-store, no-transform')
     setResponseHeader('Referrer-Policy', 'no-referrer')
     setResponseHeader('X-DNS-Prefetch-Control', 'off')
     return nonce

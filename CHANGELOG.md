@@ -1,5 +1,11 @@
 # Changelog
 
+## [2.3.1] - 2026-12-11
+
+### Fixed
+
+- The live editor now asks Cloudflare to leave the page unchanged so it loads without added analytics and browser checks.
+
 ## [2.3.0] - 2026-12-11
 
 ### Added

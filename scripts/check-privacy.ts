@@ -23,12 +23,19 @@ try {
     context.on('request', (request) => {
       const target = new URL(request.url())
       if (['data:', 'blob:'].includes(target.protocol)) return
-      if (editing || target.origin !== url.origin || request.method() !== 'GET')
+      if (
+        editing ||
+        target.origin !== url.origin ||
+        target.pathname.startsWith('/cdn-cgi/') ||
+        request.method() !== 'GET'
+      )
         requests.push(request.url())
     })
     page.on('websocket', (socket) => requests.push(socket.url()))
     const response = await page.goto(url.href)
-    const policy = response?.headers()['content-security-policy'] ?? ''
+    const headers = response?.headers()
+    assert.match(headers?.['cache-control'] ?? '', /no-transform/)
+    const policy = headers?.['content-security-policy'] ?? ''
     assert.match(policy, /connect-src blob:;/)
     assert.match(policy, /img-src data: blob:;/)
     const editor = page.locator('.cm-content').first()
