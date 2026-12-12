@@ -290,7 +290,7 @@
   "defaults_unchanged": "Every value already matches its default.",
   "defaults_applied": "Values set: {count}",
   "defaults_confirm_title": "Apply default values?",
-  "defaults_confirm_description": "These values will be written into the open file. Undo with {mod}Z.",
+  "defaults_confirm_description": "These values will be written into the open file. Turn off any you want to skip this time. Undo with {mod}Z.",
   "defaults_confirm": "Apply",
   "defaults_confirm_empty": "(empty)",
   "defaults_confirm_count": "×{count}",

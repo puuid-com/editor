@@ -181,11 +181,15 @@ export function applyDefaultsActive() {
   return true
 }
 
-/** Writes every enabled default value into the active file, as one undo step. */
-export function commitDefaultsActive() {
+/**
+ * Writes the enabled default values into the active file, as one undo step,
+ * except the rules whose keys are in `skipped`.
+ */
+export function commitDefaultsActive(skipped: ReadonlySet<string>) {
   const view = getView()
   if (!view) return
-  const changes = documentDefaults(parseActive(), enabledDefaults())
+  const rules = enabledDefaults().filter((rule) => !skipped.has(rule.key))
+  const changes = documentDefaults(parseActive(), rules)
   if (changes.length === 0) return
   view.dispatch({ changes, userEvent: 'input.defaults' })
   notify.success(m.defaults_applied({ count: changes.length }))

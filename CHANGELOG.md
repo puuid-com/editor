@@ -1,5 +1,11 @@
 # Changelog
 
+## [2.6.0] - 2026-12-11
+
+### Added
+
+- Skip some default values when you apply them: turn off the ones you don't want in the confirmation. They stay on in Settings for next time.
+
 ## [2.5.0] - 2026-12-11
 
 ### Changed

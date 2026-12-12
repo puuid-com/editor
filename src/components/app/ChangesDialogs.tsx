@@ -1,4 +1,5 @@
 import { useSelector } from '@tanstack/react-store'
+import { useState } from 'react'
 
 import { setDefaultsPreview, setVarsPreview, uiStore } from './ui-store'
 import {
@@ -15,29 +16,52 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '#/components/ui/alert-dialog'
+import { Switch } from '#/components/ui/switch'
 import { mod } from '#/lib/platform'
+import { cn } from '#/lib/utils'
 import { m } from '#/paraglide/messages'
 
 // Confirmations that list what an action would write into the active file.
 
-/** Lists the defaults that would change the active file before writing them. */
+const NONE: ReadonlySet<string> = new Set()
+
+/**
+ * Lists the defaults that would change the active file before writing them.
+ * Each can be left out this time, without turning its rule off in settings.
+ */
 export function DefaultsConfirmDialog() {
   const preview = useSelector(uiStore, (s) => s.defaultsPreview)
+  const [skipped, setSkipped] = useState(NONE)
+
+  const setIncluded = (key: string, included: boolean) => {
+    const next = new Set(skipped)
+    if (included) next.delete(key)
+    else next.add(key)
+    setSkipped(next)
+  }
 
   return (
     <ChangesDialog
       open={!!preview}
-      onClose={() => setDefaultsPreview(null)}
+      onClose={() => {
+        setDefaultsPreview(null)
+        setSkipped(NONE)
+      }}
       title={m.defaults_confirm_title()}
       description={m.defaults_confirm_description({ mod })}
       confirm={m.defaults_confirm()}
-      onConfirm={commitDefaultsActive}
+      onConfirm={() => commitDefaultsActive(skipped)}
       changes={(preview ?? []).map((rule) => ({
         name: rule.key,
         value: rule.value || m.defaults_confirm_empty(),
         title: rule.value,
         count: rule.count,
         countLabel: m.defaults_confirm_count_label({ count: rule.count }),
+        toggle: {
+          label: m.defaults_enable({ key: rule.key }),
+          included: !skipped.has(rule.key),
+          onChange: (included) => setIncluded(rule.key, included),
+        },
       }))}
     />
   )
@@ -81,6 +105,12 @@ interface Change {
   title?: string
   count: number
   countLabel: string
+  /** Lets the change be left out; without it, the change is always made. */
+  toggle?: {
+    label: string
+    included: boolean
+    onChange: (included: boolean) => void
+  }
 }
 
 function ChangesDialog({
@@ -100,6 +130,8 @@ function ChangesDialog({
   onConfirm: () => void
   changes: Array<Change>
 }) {
+  const nothingIncluded = changes.every((c) => c.toggle?.included === false)
+
   return (
     <AlertDialog
       open={open}
@@ -118,7 +150,21 @@ function ChangesDialog({
               key={change.name}
               className="flex items-center gap-3 px-1 py-1.5 font-mono text-xs"
             >
-              <span className="w-32 shrink-0 truncate" title={change.name}>
+              {change.toggle && (
+                <Switch
+                  size="sm"
+                  checked={change.toggle.included}
+                  onCheckedChange={change.toggle.onChange}
+                  aria-label={change.toggle.label}
+                />
+              )}
+              <span
+                className={cn(
+                  'w-32 shrink-0 truncate',
+                  change.toggle?.included === false && 'text-muted-foreground',
+                )}
+                title={change.name}
+              >
                 {change.name}
               </span>
               <span
@@ -138,7 +184,9 @@ function ChangesDialog({
         </ul>
         <AlertDialogFooter>
           <AlertDialogCancel>{m.cancel()}</AlertDialogCancel>
-          <AlertDialogAction onClick={onConfirm}>{confirm}</AlertDialogAction>
+          <AlertDialogAction disabled={nothingIncluded} onClick={onConfirm}>
+            {confirm}
+          </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>

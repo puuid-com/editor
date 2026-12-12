@@ -290,7 +290,7 @@
   "defaults_unchanged": "Toutes les valeurs correspondent déjà.",
   "defaults_applied": "Valeurs modifiées : {count}",
   "defaults_confirm_title": "Appliquer les valeurs par défaut ?",
-  "defaults_confirm_description": "Ces valeurs seront écrites dans le fichier ouvert. Annulez avec {mod}Z.",
+  "defaults_confirm_description": "Ces valeurs seront écrites dans le fichier ouvert. Désactivez celles à ignorer cette fois-ci. Annulez avec {mod}Z.",
   "defaults_confirm": "Appliquer",
   "defaults_confirm_empty": "(vide)",
   "defaults_confirm_count": "×{count}",

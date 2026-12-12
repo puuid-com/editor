@@ -5796,7 +5796,46 @@ function CleanupSwitches({ on }: { on: boolean }) {
   )
 }
 
+function SkipDefaults() {
+  const rules = [
+    { key: 'currency', value: 'CAD', on: true },
+    { key: 'customer', value: 'Maya Chen', on: false },
+    { key: 'status', value: 'shipped', on: true },
+  ]
+  return (
+    <Shot className="p-3">
+      <p className="font-medium">{m.defaults_confirm_title()}</p>
+      <ul className="mt-2 border-y py-1 font-mono">
+        {rules.map(({ key, value, on }) => (
+          <li key={key} className="flex items-center gap-3 py-1.5">
+            <Switch
+              size="sm"
+              checked={on}
+              aria-label={m.defaults_enable({ key })}
+            />
+            <span
+              className={cn('w-20 shrink-0', !on && 'text-muted-foreground')}
+            >
+              {key}
+            </span>
+            <span className="min-w-0 flex-1 truncate text-muted-foreground">
+              {value}
+            </span>
+          </li>
+        ))}
+      </ul>
+      <div className="mt-3 flex justify-end gap-2">
+        <Button size="sm" variant="outline">
+          {m.cancel()}
+        </Button>
+        <Button size="sm">{m.defaults_confirm()}</Button>
+      </div>
+    </Shot>
+  )
+}
+
 export const previews: Record<string, ComponentType> = {
+  '2.6.0': figure(SkipDefaults),
   '2.5.0': () => (
     <Figure>
       <BeforeAfter
