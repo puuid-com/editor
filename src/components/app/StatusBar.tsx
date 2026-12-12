@@ -53,7 +53,7 @@ export function StatusBar({
     <footer className={footer}>
       {leading}
       {typed && !plain && <HighlightsBar />}
-      <StatusNotice />
+      <StatusNotice local={language !== 'zpl'} />
       {typed && hasVariables(language) && <ActionBar />}
       {typed && language === 'zpl' && (
         <>

@@ -26,7 +26,8 @@ const config = defineConfig({
       build: {
         sourcemap: false,
         // Editing must never fetch a chunk, worker or font based on the
-        // contents of a file. Ship all tools with the initial page.
+        // contents of a file. Ship all tools with the initial page. Labels are
+        // the exception: Labelary renders them, and pdf.js's worker loads then.
         rolldownOptions: { output: { codeSplitting: false } },
       },
     },

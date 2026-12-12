@@ -9,8 +9,9 @@ import { NotFound } from './components/NotFound'
 import { getContext } from './integrations/tanstack-query/root-provider'
 import { deLocalizeUrl, localizeUrl } from './paraglide/runtime'
 
-// Only the initial application assets can load over HTTP. Print snapshots
-// read local blob URLs, and file search runs in an inline worker.
+// After the initial assets, only label renders use the network: Labelary
+// draws them and pdf.js reads the result in a worker of our own. Print
+// snapshots read local blob URLs, and file search runs in an inline worker.
 const pageNonce = createIsomorphicFn()
   .server(() => {
     if (import.meta.env.DEV) return undefined
@@ -22,10 +23,10 @@ const pageNonce = createIsomorphicFn()
         "base-uri 'none'",
         "form-action 'none'",
         "frame-ancestors 'none'",
-        'connect-src blob:',
+        'connect-src blob: https://api.labelary.com',
         'img-src data: blob:',
         'font-src data:',
-        'worker-src blob:',
+        "worker-src 'self' blob:",
         "manifest-src 'self'",
         "style-src 'self' 'unsafe-inline'",
         `script-src 'nonce-${nonce}'`,

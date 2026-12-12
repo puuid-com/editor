@@ -4,7 +4,7 @@ import { diffInk } from '#/lib/zpl/diff'
 import { cn } from '#/lib/utils'
 import { m } from '#/paraglide/messages'
 import { getLocale } from '#/paraglide/runtime'
-import type { RenderedLabel } from '#/lib/zpl/render'
+import type { LabelaryLabel } from '#/lib/zpl/labelary'
 
 /** Between the two labels when comparing side by side. */
 export const PAIR_GAP = 16
@@ -15,7 +15,7 @@ export type View = 'single' | CompareMode
 
 /** Another panel's labels, and what to call both sides. */
 export interface Compared {
-  labels: readonly RenderedLabel[]
+  labels: readonly LabelaryLabel[]
   /** The labels are for older source and are being replaced. */
   stale: boolean
   /** Shown in place of a missing label. */
@@ -29,9 +29,9 @@ export interface Compared {
 interface LabelFigureProps {
   view: View
   caption: string
-  label: RenderedLabel
+  label: LabelaryLabel
   /** The label at the same position in the compared panel, if it has one. */
-  remote: RenderedLabel | undefined
+  remote: LabelaryLabel | undefined
   compared: Compared | undefined
   scale: number
 }
@@ -118,8 +118,8 @@ function DiffFigure({
   scale,
 }: {
   caption: string
-  label: RenderedLabel
-  remote: RenderedLabel
+  label: LabelaryLabel
+  remote: LabelaryLabel
   remoteTitle: string
   stale: boolean
   scale: number

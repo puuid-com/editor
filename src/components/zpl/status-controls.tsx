@@ -3,11 +3,16 @@ import { useSelector } from '@tanstack/react-store'
 
 import { SettingsPopover } from './settings-popover'
 import { Button } from '#/components/ui/button'
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from '#/components/ui/tooltip'
 import { DEFAULT_SETTINGS, dpiFor } from '#/lib/zpl/settings'
 import { m } from '#/paraglide/messages'
 import { selectFile, zplStore, setSyncZoom, zplCandidates } from './store'
 
-/** The bottom bar's ZPL entries: the label's size and density, and zoom sync across panes. */
+/** The bottom bar's ZPL entries: the label's size and density, who renders the labels, and zoom sync across panes. */
 export function ZplStatusControls({ fileId }: { fileId: string }) {
   const syncZoom = useSelector(zplStore, (s) => s.syncZoom)
   const files = useSelector(zplStore, (s) => s.files)
@@ -35,6 +40,19 @@ export function ZplStatusControls({ fileId }: { fileId: string }) {
           })}
         </Button>
       </SettingsPopover>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <a
+            href="https://labelary.com"
+            target="_blank"
+            rel="noreferrer"
+            className="rounded-sm px-1.5 hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring max-md:hidden"
+          >
+            {m.zpl_empty_preview_credit()}
+          </a>
+        </TooltipTrigger>
+        <TooltipContent>{m.zpl_privacy()}</TooltipContent>
+      </Tooltip>
       {!alone && (
         <Button
           variant="ghost"

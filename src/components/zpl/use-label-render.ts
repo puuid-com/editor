@@ -3,15 +3,16 @@ import { useDebouncedValue } from '@tanstack/react-pacer'
 import { keepPreviousData, queryOptions, useQuery } from '@tanstack/react-query'
 import { useSelector } from '@tanstack/react-store'
 
-import { renderLabels } from '#/lib/zpl/render'
+import { LabelaryError, renderWithLabelary } from '#/lib/zpl/labelary'
+import type { LabelaryResult } from '#/lib/zpl/labelary'
 import { DEFAULT_SETTINGS, readZplSize } from '#/lib/zpl/settings'
 import type { LabelSettings, ZplSize } from '#/lib/zpl/settings'
 import { zplStore, selectFile } from './store'
 
-/** Wait for typing to pause before drawing the label. */
+/** Long enough after typing stops to stay under Labelary's rate limit. */
 const RENDER_DELAY_MS = 600
 
-export type LabelRender = Awaited<ReturnType<typeof renderLabels>> & {
+export interface LabelRender extends LabelaryResult {
   /** The exact source this result was rendered from. */
   source: string
   /** What the source's ^PW / ^LL ask for, which the settings override. */
@@ -20,21 +21,26 @@ export type LabelRender = Awaited<ReturnType<typeof renderLabels>> & {
 
 /**
  * Panels showing the same label at the same settings share one render, and
- * exports reuse the one the preview already drew.
+ * exports reuse the one the preview already fetched.
  */
 export function labelRenderQuery(source: string, settings: LabelSettings) {
   return queryOptions({
     queryKey: ['label-render', source, settings],
     queryFn: async ({ signal }): Promise<LabelRender> => {
       const [result, zplSize] = await Promise.all([
-        renderLabels(source, settings, signal),
+        renderWithLabelary(source, settings, signal),
         readZplSize(source, settings.dpmm),
       ])
       return { ...result, source, zplSize }
     },
     staleTime: Infinity,
     gcTime: 30_000,
-    retry: false,
+    retry: (failures, error) =>
+      failures < 2 && error instanceof LabelaryError && error.status === 429,
+    retryDelay: (_failures, error) =>
+      error instanceof LabelaryError && error.retryAfter
+        ? error.retryAfter * 1000
+        : 1000,
   })
 }
 
@@ -70,7 +76,7 @@ export function useLabelRender(panelId: string) {
 
 /**
  * What another panel's preview shows, read from the cache that preview
- * fills without rendering again.
+ * fills rather than fetched again.
  */
 export function useOtherPanelRender(panelId: string | undefined) {
   const source = useSelector(zplStore, (state) =>

@@ -1,8 +1,8 @@
 # Editor
 
-A browser-based XML, JSON, TXT, SQL and ZPL editor with a synchronized structure tree, file tabs, formatting, comparisons, and reusable profiles. Files and settings are saved in this browser’s IndexedDB. Once the production editor has loaded, editing, previews and exports work offline. ZPLr renders labels locally. Markdown images must come from the open folder or embedded data.
+A browser-based XML, JSON, TXT, SQL and ZPL editor with a synchronized structure tree, file tabs, formatting, comparisons, and reusable profiles. Files and settings are saved in this browser’s IndexedDB. ZPL previews and image exports send label content to Labelary. Once the production editor has loaded, everything else works offline, as do labels rendered before. Markdown images must come from the open folder or embedded data.
 
-The production page blocks HTTP connections from scripts and remote images with Content Security Policy. Development uses Vite’s network connection for hot reload. Opening a link or reloading the page can still make requests. Share links include the file in the URL fragment. Anyone with the link or access to the browser profile can read the corresponding saved content.
+The production page’s Content Security Policy blocks remote images and every HTTP connection from scripts except to Labelary. Development uses Vite’s network connection for hot reload. Opening a link or reloading the page can still make requests. Share links include the file in the URL fragment. Anyone with the link or access to the browser profile can read the corresponding saved content.
 
 ## Develop
 
@@ -11,7 +11,7 @@ bun install   # also installs the git hooks
 bun run dev   # http://localhost:3000
 ```
 
-To check network privacy with Chrome installed, run `bun run build && bun run preview`, then `node scripts/check-privacy.ts http://localhost:4173` in another terminal. The check uses fresh browser profiles, dummy pastes and an offline label export.
+To check network privacy with Chrome installed, run `bun run build && bun run preview`, then `node scripts/check-privacy.ts http://localhost:4173` in another terminal. The check uses fresh browser profiles and dummy pastes, and sends one dummy label to Labelary.
 
 Pushing `main` runs every check, then deploys to Cloudflare Workers (`.githooks/pre-push`).
 
@@ -30,7 +30,7 @@ Pushing `main` runs every check, then deploys to Cloudflare Workers (`.githooks/
 
 Open up to four editable files side by side through a tab’s **Open side by side** action or a pane’s **Add pane** menu. The selected file controls shared actions and the structure panel. On phones, tabs switch between files. Pane selection survives reloads.
 
-ZPL tools come from `puuid-com/zpl` at `766a928` (v0.35.1): multi-label previews, command explanations, lint warnings, per-file size/density, zoom and synchronized scrolling, visual comparisons, PNG/ZIP/PDF export, base64 decoding and compressed sharing. Local rendering is limited to 50 labels and ZPLr’s pixel budget.
+ZPL tools come from `puuid-com/zpl` at `766a928` (v0.35.1): multi-label previews, command explanations, lint warnings, per-file size/density, zoom and synchronized scrolling, visual comparisons, PNG/ZIP/PDF export, base64 decoding and compressed sharing. Labelary requests are queued 350 ms apart; jobs display their first 50 labels.
 
 Both compressed `#zpl=…` and `#base64=…` / `?base64=…` links work, with optional `dpmm`, `w`, and `h`. Existing XML share links and backups remain valid. ZPL settings travel with new shared files and backups. Marked base64 label fields open beside their source document.
 
@@ -44,7 +44,7 @@ Content edits update optimistically and persist after a 400 ms typing pause. Col
 
 ## Loading
 
-The production build ships one JavaScript bundle with every tool, including the search worker. Fonts are embedded in the stylesheet. Dynamic imports still defer initialization, so opening a file or switching its language never needs to download code. Keep dependencies on the asynchronous workspace database free of circular imports to avoid blocking startup.
+The production build ships one JavaScript bundle with every tool, including the search worker. Fonts are embedded in the stylesheet. Dynamic imports still defer initialization, so opening a file or switching its language never needs to download code, except pdf.js’s worker, which loads with the first label. Keep dependencies on the asynchronous workspace database free of circular imports to avoid blocking startup.
 
 `public/_headers` lets browsers keep everything under `/assets` for a year. Vite names those files after their contents.
 

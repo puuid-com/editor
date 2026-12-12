@@ -18,7 +18,12 @@ import { m } from '#/paraglide/messages'
  * over and truncates to fit, so it never covers a control, and it stays
  * mounted as a live region, so notices never move the bar.
  */
-export function StatusNotice() {
+export function StatusNotice({
+  local = true,
+}: {
+  /** The focused file never leaves this browser, unlike a label's ZPL. */
+  local?: boolean
+}) {
   const notice = useSelector(noticeStore, (n) => n)
   const error = notice?.tone === 'error'
 
@@ -28,7 +33,7 @@ export function StatusNotice() {
       aria-live="polite"
       className="flex min-w-0 flex-1 items-center justify-end self-stretch text-[11px] whitespace-nowrap text-muted-foreground"
     >
-      {!notice && (
+      {!notice && local && (
         <span
           className="flex min-w-0 items-center gap-1 px-1.5"
           title={m.local_detail()}

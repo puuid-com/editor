@@ -1,5 +1,13 @@
 # Changelog
 
+## [2.5.0] - 2026-12-11
+
+### Changed
+
+- Labelary renders ZPL previews, PNGs and PDFs again, so fonts, barcodes and warnings look as they did before 2.3.0.
+- Previewing or exporting a label sends its ZPL to Labelary and needs a connection. Labels this browser already rendered open offline.
+- “Local only” no longer shows for ZPL files. The status bar credits Labelary there instead. Other files still stay on your device.
+
 ## [2.4.0] - 2026-12-11
 
 ### Changed

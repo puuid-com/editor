@@ -19,10 +19,24 @@ try {
     const page = await browser.newPage()
     const context = page.context()
     const requests: string[] = []
+    let labelRequests = 0
     let editing = false
     context.on('request', (request) => {
       const target = new URL(request.url())
       if (['data:', 'blob:'].includes(target.protocol)) return
+      // Labels are the exception: Labelary renders them, and the worker that
+      // reads its PDF loads with the first one.
+      if (type === 'ZPL' && editing) {
+        if (target.origin === 'https://api.labelary.com') {
+          labelRequests++
+          return
+        }
+        if (
+          target.origin === url.origin &&
+          /^\/assets\/pdf\.worker[^/]*$/.test(target.pathname)
+        )
+          return
+      }
       if (
         editing ||
         target.origin !== url.origin ||
@@ -36,12 +50,11 @@ try {
     const headers = response?.headers()
     assert.match(headers?.['cache-control'] ?? '', /no-transform/)
     const policy = headers?.['content-security-policy'] ?? ''
-    assert.match(policy, /connect-src blob:;/)
+    assert.match(policy, /connect-src blob: https:\/\/api\.labelary\.com;/)
     assert.match(policy, /img-src data: blob:;/)
     const editor = page.locator('.cm-content').first()
     await editor.waitFor()
     editing = true
-    if (type === 'ZPL') await context.setOffline(true)
     await page.locator(`button[aria-label="${type}"]`).click()
     await editor.focus()
     await editor.evaluate((element, content) => {
@@ -74,6 +87,8 @@ try {
     // Include debounced previews and idle work in the observation window.
     await page.waitForTimeout(1500)
     assert.deepEqual(requests, [], type)
+    if (type === 'ZPL')
+      assert.ok(labelRequests > 0, 'Labelary rendered the label')
     await page.close()
     console.log(`${type} passed`)
   }

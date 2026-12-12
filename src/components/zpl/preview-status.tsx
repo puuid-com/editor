@@ -11,6 +11,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from '#/components/ui/tooltip'
+import { LabelaryError } from '#/lib/zpl/labelary'
 import {
   DEFAULT_SETTINGS,
   MAX_SIZE_IN,
@@ -163,7 +164,9 @@ function RenderError({
   return (
     <span className="flex items-center gap-2">
       <span className="text-destructive">
-        {m.zpl_render_failed({ message: error.message })}
+        {error instanceof LabelaryError && error.status === 429
+          ? m.zpl_render_rate_limited()
+          : m.zpl_render_failed({ message: error.message })}
       </span>
       <Button variant="outline" size="xs" onClick={onRetry}>
         {m.zpl_retry()}

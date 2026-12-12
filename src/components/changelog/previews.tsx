@@ -5753,6 +5753,31 @@ function RestoreAfterErase() {
   )
 }
 
+function LabelRenderer({ labelary }: { labelary: boolean }) {
+  return (
+    <>
+      <PillTabs>
+        <PillTab name="label.zpl" active />
+      </PillTabs>
+      <Code lines={['^XA', '^FO50,50^FDOrder 4821^FS', '^XZ']} />
+      <StatusBar className="justify-end">
+        {!labelary && (
+          <>
+            <IconLock className="size-3" />
+            {m.local_only()}
+            <span className="mx-1 h-3 w-px bg-border" />
+          </>
+        )}
+        <IconAdjustmentsHorizontal className="size-3" />
+        {m.zpl_settings_summary({ width: 4, height: 6, dpi: 203 })}
+        {labelary && (
+          <span className="px-1">{m.zpl_empty_preview_credit()}</span>
+        )}
+      </StatusBar>
+    </>
+  )
+}
+
 function CleanupSwitches({ on }: { on: boolean }) {
   return (
     <div className="grid gap-3 p-3">
@@ -5772,6 +5797,14 @@ function CleanupSwitches({ on }: { on: boolean }) {
 }
 
 export const previews: Record<string, ComponentType> = {
+  '2.5.0': () => (
+    <Figure>
+      <BeforeAfter
+        before={<LabelRenderer labelary={false} />}
+        after={<LabelRenderer labelary />}
+      />
+    </Figure>
+  ),
   '2.4.0': () => (
     <Figure>
       <BeforeAfter
