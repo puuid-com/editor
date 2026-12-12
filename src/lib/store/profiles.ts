@@ -51,10 +51,9 @@ function defaultProfile(): Profile {
   } catch {
     // Unreadable old settings; start from the defaults.
   }
-  const format = formatSettingsSchema.safeParse({
-    ...DEFAULT_FORMAT,
-    ...(legacy && typeof legacy === 'object' ? legacy : {}),
-  })
+  const format = formatSettingsSchema.safeParse(
+    withDefaults(legacy && typeof legacy === 'object' ? legacy : undefined),
+  )
   return {
     id: DEFAULT_PROFILE_ID,
     name: m.profile_default_name(),

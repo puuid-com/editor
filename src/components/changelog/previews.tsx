@@ -5753,7 +5753,33 @@ function RestoreAfterErase() {
   )
 }
 
+function CleanupSwitches({ on }: { on: boolean }) {
+  return (
+    <div className="grid gap-3 p-3">
+      {[
+        { label: m.format_on_save(), checked: on },
+        { label: m.format_remove_empty_lines(), checked: true },
+        { label: m.format_join_lines(), checked: on },
+        { label: m.format_trim_vars(), checked: on },
+      ].map(({ label, checked }) => (
+        <span key={label} className="flex items-center justify-between gap-4">
+          {label}
+          <Switch size="sm" checked={checked} />
+        </span>
+      ))}
+    </div>
+  )
+}
+
 export const previews: Record<string, ComponentType> = {
+  '2.4.0': () => (
+    <Figure>
+      <BeforeAfter
+        before={<CleanupSwitches on={false} />}
+        after={<CleanupSwitches on />}
+      />
+    </Figure>
+  ),
   '2.3.0': () => (
     <Figure>
       <Shot>

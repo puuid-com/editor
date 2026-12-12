@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.4.0] - 2026-12-11
+
+### Changed
+
+- New profiles start with Format on save, Remove line breaks in values and Trim spaces in variables on, alongside Remove empty lines.
+- Profiles you already have keep their settings. Turn the switches on or off for each one in Settings.
+
 ## [2.3.1] - 2026-12-11
 
 ### Fixed

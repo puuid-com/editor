@@ -34,10 +34,10 @@ export const formatSettingsSchema = z.object({
 export type FormatSettings = z.infer<typeof formatSettingsSchema>
 
 export const DEFAULT_FORMAT: FormatSettings = {
-  formatOnSave: false,
+  formatOnSave: true,
   removeEmptyLines: true,
-  trimVars: false,
-  joinLines: false,
+  trimVars: true,
+  joinLines: true,
   hideSoapNamespaces: false,
   shortenSoapUrls: false,
   sort: 'none',
@@ -49,7 +49,17 @@ export const DEFAULT_FORMAT: FormatSettings = {
   hiddenTypes: [],
 }
 
+/** What a stored format missing these was using, so it keeps behaving so. */
+const STORED_FALLBACK = {
+  formatOnSave: false,
+  trimVars: false,
+  joinLines: false,
+} satisfies Partial<FormatSettings>
+
 /** `format` with settings added after it was stored filled in. */
-export function withDefaults(format: Partial<FormatSettings> | undefined) {
-  return { ...DEFAULT_FORMAT, ...format }
+export function withDefaults(
+  format: Partial<FormatSettings> | undefined,
+): FormatSettings {
+  if (!format) return DEFAULT_FORMAT
+  return { ...DEFAULT_FORMAT, ...STORED_FALLBACK, ...format }
 }

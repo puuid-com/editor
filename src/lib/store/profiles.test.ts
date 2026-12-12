@@ -93,7 +93,13 @@ describe('migration', () => {
   it('moves existing settings into a default profile', () => {
     const [profile] = s.profilesList()
     expect(profile).toMatchObject({ id: 'default', name: 'Default' })
-    expect(profile.format).toMatchObject({ formatOnSave: true, sort: 'asc' })
+    expect(profile.format).toMatchObject({
+      formatOnSave: true,
+      sort: 'asc',
+      // Not stored back then, so they stay as they were: off.
+      trimVars: false,
+      joinLines: false,
+    })
     expect(localStorage.getItem('xml-editor:format')).toBeNull()
     expect(s.highlightsCollection.get('h1')?.profileId).toBe('default')
     expect(s.filesCollection.get('f1')?.profileId).toBe('default')
@@ -120,6 +126,16 @@ describe('profiles', () => {
     s.setActive(null)
   })
 
+  it('starts a new profile with every cleanup on', async () => {
+    const { format } = await s.createProfile({ name: 'New' })
+    expect(format).toMatchObject({
+      formatOnSave: true,
+      removeEmptyLines: true,
+      joinLines: true,
+      trimVars: true,
+    })
+  })
+
   it('gives each file the settings of its own profile', async () => {
     const work = await s.createProfile({ name: 'Work' })
     const a = s.createFile('a.xml')
@@ -129,18 +145,18 @@ describe('profiles', () => {
     s.setHighlight('price')
     s.pinTag('total')
     s.setDefault('currency', 'CAD')
-    s.setFormatSetting('trimVars', true)
+    s.setFormatSetting('trimVars', false)
 
     s.setActive(b.id)
     expect(s.activeProfileId()).toBe(work.id)
     expect(s.findHighlight('price')).toBeUndefined()
     expect(s.findPin('total')).toBeUndefined()
     expect(s.enabledDefaults()).toEqual([])
-    expect(s.activeFormat().trimVars).toBe(false)
+    expect(s.activeFormat().trimVars).toBe(true)
 
     await s.switchProfile('default')
     expect(s.findHighlight('price')).toBeDefined()
-    expect(s.activeFormat().trimVars).toBe(true)
+    expect(s.activeFormat().trimVars).toBe(false)
     expect(s.filesCollection.get(b.id)?.profileId).toBe('default')
   })
 
