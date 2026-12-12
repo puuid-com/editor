@@ -155,11 +155,23 @@ describe('links in a note of the browser', () => {
     expect(c.closest('[data-image-block]')).toBeNull()
   })
 
-  it('sizes a Markdown image by its alt, as Obsidian does', async () => {
+  it('never creates requests for remote, same-origin or unresolved image paths', async () => {
     preview(
-      '![A cat|80](https://x.dev/cat.png) ![|40x30](b.png) ![2024](c.png)',
+      '![a](https://example.com/private) ![b](//example.com/pixel) ![c](/private) ![d](private.png)',
     )
-    await screen.findAllByRole('img')
+    expect(await screen.findAllByRole('img')).toHaveLength(4)
+    expect(document.querySelector('img, link[as="image"]')).toBeNull()
+  })
+
+  it('sizes a Markdown image by its alt, as Obsidian does', async () => {
+    const root = vault()
+    preview(
+      '![A cat|80](assets/diagram.png) ![|40x30](assets/diagram.png) ![2024](assets/diagram.png)',
+      { rootId: root.id, path: 'Home.md' },
+    )
+    await waitFor(() =>
+      expect(document.querySelectorAll('img')).toHaveLength(3),
+    )
     const [cat, b, c] = document.querySelectorAll('img')
     expect(cat).toHaveAttribute('alt', 'A cat')
     expect(cat).toHaveAttribute('width', '80')

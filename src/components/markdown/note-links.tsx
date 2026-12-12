@@ -391,7 +391,20 @@ export function PreviewImage({ src, alt, ...props }: ComponentProps<'img'>) {
         {...size}
       />
     )
-  return <img {...props} {...size} src={src} alt={label} />
+  // Never pass a document URL (even a relative one) to the browser.
+  // Only embedded image bytes and object URLs made by DiskImage are local.
+  if (typeof src === 'string' && /^data:image\//i.test(src))
+    return <img {...size} src={src} alt={label} title={props.title} />
+  return (
+    <span
+      role="img"
+      aria-label={label || m.md_image_blocked()}
+      title={m.md_image_blocked()}
+      className="text-muted-foreground"
+    >
+      {label || m.md_image_blocked()}
+    </span>
+  )
 }
 
 function DiskImage({

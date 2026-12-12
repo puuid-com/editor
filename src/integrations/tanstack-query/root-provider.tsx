@@ -6,6 +6,8 @@ function makeQueryClient() {
   return new QueryClient({
     defaultOptions: {
       queries: {
+        // Editor queries read local files or compute previews, even offline.
+        networkMode: 'always',
         // With SSR, data fetched on the server would otherwise be refetched
         // immediately on the client.
         staleTime: 60 * 1000,

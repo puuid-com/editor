@@ -1,5 +1,16 @@
 # Changelog
 
+## [2.3.0] - 2026-12-11
+
+### Added
+
+- A “Local only” indicator in the status bar explains that files are saved in this browser. Once the editor loads, you can disconnect and keep editing, previewing and exporting.
+
+### Changed
+
+- ZPL previews and exports now run on your device. Labels are no longer sent to Labelary. Fonts, barcodes and warnings may look different.
+- Markdown shows the description of a linked image without requesting its URL. Images from an open folder still appear.
+
 ## [2.2.1] - 2026-12-05
 
 ### Changed

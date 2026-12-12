@@ -155,14 +155,7 @@ export function LabelPreview({
                 </EmptyHeader>
               </Empty>
               <p className="px-6 pb-6 text-center text-xs">
-                <a
-                  href="https://labelary.com"
-                  target="_blank"
-                  rel="noreferrer"
-                  className="underline decoration-current/40 underline-offset-4 hover:text-muted-foreground focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
-                >
-                  {m.zpl_empty_preview_credit()}
-                </a>
+                {m.zpl_empty_preview_credit()}
               </p>
             </div>
           ) : (

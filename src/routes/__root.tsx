@@ -10,6 +10,7 @@ import { TanStackDevtools } from '@tanstack/react-devtools'
 
 import TanStackQueryDevtools from '#/integrations/tanstack-query/devtools'
 
+import { logo } from '#/components/Logo'
 import { TooltipProvider } from '#/components/ui/tooltip'
 import { codeFontScript } from '#/lib/code-font'
 import { centerScript } from '#/lib/md-center'
@@ -20,6 +21,7 @@ import { m } from '#/paraglide/messages'
 import { getLocale, getTextDirection } from '#/paraglide/runtime'
 import { site } from '#/site'
 
+import appleIcon from '#public/apple-touch-icon.png?inline'
 import appCss from '../styles.css?url'
 
 import type { AnyRouteMatch } from '@tanstack/react-router'
@@ -57,8 +59,8 @@ export const Route = createRootRouteWithContext<MyRouterContext>()({
       links: [
         ...defaults.links,
         { rel: 'stylesheet', href: appCss },
-        { rel: 'icon', href: '/favicon.svg', type: 'image/svg+xml' },
-        { rel: 'apple-touch-icon', href: '/apple-touch-icon.png' },
+        { rel: 'icon', href: logo, type: 'image/svg+xml' },
+        { rel: 'apple-touch-icon', href: appleIcon },
         { rel: 'manifest', href: '/site.webmanifest' },
       ],
     }
@@ -79,7 +81,7 @@ function RootDocument({ children }: { children: React.ReactNode }) {
         <ScriptOnce>{centerScript}</ScriptOnce>
         <HeadContent />
       </head>
-      <body>
+      <body spellCheck={false}>
         {children}
         <TanStackDevtools
           config={{

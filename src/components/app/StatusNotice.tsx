@@ -1,4 +1,9 @@
-import { IconAlertCircle, IconCheck, IconX } from '@tabler/icons-react'
+import {
+  IconLock,
+  IconAlertCircle,
+  IconCheck,
+  IconX,
+} from '@tabler/icons-react'
 import { useSelector } from '@tanstack/react-store'
 
 import { dismissNotice, noticeStore } from './notice-store'
@@ -23,6 +28,15 @@ export function StatusNotice() {
       aria-live="polite"
       className="flex min-w-0 flex-1 items-center justify-end self-stretch text-[11px] whitespace-nowrap text-muted-foreground"
     >
+      {!notice && (
+        <span
+          className="flex min-w-0 items-center gap-1 px-1.5"
+          title={m.local_detail()}
+        >
+          <IconLock className="size-3 shrink-0" />
+          <span className="truncate">{m.local_only()}</span>
+        </span>
+      )}
       {notice && (
         <div className="flex min-w-0 items-center">
           <span

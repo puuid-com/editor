@@ -45,17 +45,11 @@ function drawn(view: EditorView) {
   return line.textContent
 }
 
-const image = (view: EditorView) =>
-  view.contentDOM.querySelector<HTMLImageElement>('.cm-md-image img')
-
 describe('live preview embeds', () => {
-  it('shows an image in place of its Markdown', async () => {
+  it('shows the description without loading a remote image', async () => {
     const view = editor('Look ![A cat](https://x.dev/cat.png) here')
-    expect(shown(view)).toEqual(['Look  here'])
-    await vi.waitFor(() => {
-      expect(image(view)?.getAttribute('src')).toBe('https://x.dev/cat.png')
-      expect(image(view)?.alt).toBe('A cat')
-    })
+    await vi.waitFor(() => expect(shown(view)).toEqual(['Look A cat here']))
+    expect(view.contentDOM.querySelector('img[src]')).toBeNull()
   })
 
   it('keeps an image alone on its line above its Markdown while the caret touches it', async () => {
@@ -64,7 +58,7 @@ describe('live preview embeds', () => {
     const widget = view.contentDOM.querySelector('.cm-md-image')
     expect(widget?.classList.contains('cm-md-image-above')).toBe(true)
     expect(drawn(view)).toBe('[image]![A cat](https://x.dev/cat.png)')
-    await vi.waitFor(() => expect(image(view)).not.toBeNull())
+    await vi.waitFor(() => expect(widget?.textContent).toContain('A cat'))
   })
 
   it('keeps an image in text after its Markdown while the caret touches it', () => {

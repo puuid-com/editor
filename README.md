@@ -1,6 +1,8 @@
 # Editor
 
-A browser-based XML, JSON, TXT, SQL and ZPL editor with a synchronized structure tree, file tabs, formatting, comparisons, and reusable profiles. Files and settings are saved in the browser; ZPL previews send label content to Labelary; there are no accounts or server-side document storage.
+A browser-based XML, JSON, TXT, SQL and ZPL editor with a synchronized structure tree, file tabs, formatting, comparisons, and reusable profiles. Files and settings are saved in this browser’s IndexedDB. Once the production editor has loaded, editing, previews and exports work offline. ZPLr renders labels locally. Markdown images must come from the open folder or embedded data.
+
+The production page blocks HTTP connections from scripts and remote images with Content Security Policy. Development uses Vite’s network connection for hot reload. Opening a link or reloading the page can still make requests. Share links include the file in the URL fragment. Anyone with the link or access to the browser profile can read the corresponding saved content.
 
 ## Develop
 
@@ -8,6 +10,8 @@ A browser-based XML, JSON, TXT, SQL and ZPL editor with a synchronized structure
 bun install   # also installs the git hooks
 bun run dev   # http://localhost:3000
 ```
+
+To check network privacy with Chrome installed, run `bun run build && bun run preview`, then `node scripts/check-privacy.ts http://localhost:4173` in another terminal. The check uses fresh browser profiles, dummy pastes and an offline label export.
 
 Pushing `main` runs every check, then deploys to Cloudflare Workers (`.githooks/pre-push`).
 
@@ -26,7 +30,7 @@ Pushing `main` runs every check, then deploys to Cloudflare Workers (`.githooks/
 
 Open up to four editable files side by side through a tab’s **Open side by side** action or a pane’s **Add pane** menu. The selected file controls shared actions and the structure panel. On phones, tabs switch between files. Pane selection survives reloads.
 
-ZPL tools come from `puuid-com/zpl` at `766a928` (v0.35.1): multi-label previews, command explanations, lint warnings, per-file size/density, zoom and synchronized scrolling, visual comparisons, PNG/ZIP/PDF export, base64 decoding and compressed sharing. Labelary requests are queued 350 ms apart; jobs display their first 50 labels.
+ZPL tools come from `puuid-com/zpl` at `766a928` (v0.35.1): multi-label previews, command explanations, lint warnings, per-file size/density, zoom and synchronized scrolling, visual comparisons, PNG/ZIP/PDF export, base64 decoding and compressed sharing. Local rendering is limited to 50 labels and ZPLr’s pixel budget.
 
 Both compressed `#zpl=…` and `#base64=…` / `?base64=…` links work, with optional `dpmm`, `w`, and `h`. Existing XML share links and backups remain valid. ZPL settings travel with new shared files and backups. Marked base64 label fields open beside their source document.
 
@@ -40,9 +44,9 @@ Content edits update optimistically and persist after a 400 ms typing pause. Col
 
 ## Loading
 
-The editor's first load holds what its first screen shows. Dialogs, the command menu, the settings page and the contents of a few popovers are one chunk (`src/components/app/on-demand.ts`), fetched once the editor is idle or when first asked for (`lazyPart` in `src/lib/lazy.tsx`). Markdown and SQL support load the same way (`lazySupport` in `src/components/editor/language.ts`); the route waits for the support of the files on screen, so they read as they should from the first frame. If one of these can't be fetched, the editor keeps working and a notice offers to reload.
+The production build ships one JavaScript bundle with every tool, including the search worker. Fonts are embedded in the stylesheet. Dynamic imports still defer initialization, so opening a file or switching its language never needs to download code. Keep dependencies on the asynchronous workspace database free of circular imports to avoid blocking startup.
 
-`public/_headers` lets browsers keep everything under `/assets` for a year: Vite names those files after their contents. The chunk groups in `vite.config.ts` keep pages from asking for one file per shared icon or message.
+`public/_headers` lets browsers keep everything under `/assets` for a year. Vite names those files after their contents.
 
 The runtime that stands in for React (TanStack Redact) copies every fiber under a component before rendering it again, so a render near the top of the tree costs the whole editor. Keep subscriptions to stores low in the tree, read the store's current state in effects that write to it, and keep repeated rows light: one menu for a list rather than one per row.
 

@@ -70,26 +70,18 @@ export async function preparePdf(source: PdfSource, signal: AbortSignal) {
   }
   signal.addEventListener('abort', dispose, { once: true })
   try {
-    const styles = [
-      ...document.querySelectorAll('style, link[rel="stylesheet"]'),
-    ].map((style) => {
-      const copy = style.cloneNode(true) as HTMLStyleElement | HTMLLinkElement
-      if (style instanceof HTMLLinkElement)
-        (copy as HTMLLinkElement).href = style.href
-      const loaded =
-        copy.tagName === 'LINK'
-          ? new Promise<void>((resolve, reject) => {
-              copy.onload = () => resolve()
-              copy.onerror = () => reject(new Error(m.md_pdf_failed()))
-            })
-          : Promise.resolve()
-      doc.head.appendChild(copy)
-      return loaded
-    })
+    // Copy the already loaded CSS, so the print frame needs no network.
+    for (const sheet of document.styleSheets) {
+      if (sheet.disabled) continue
+      const style = doc.createElement('style')
+      style.textContent = [...sheet.cssRules]
+        .map((rule) => rule.cssText)
+        .join('\n')
+      doc.head.appendChild(style)
+    }
     const css = doc.createElement('style')
     css.textContent = printStyles
     doc.head.appendChild(css)
-    await bounded(Promise.all(styles), signal)
     await bounded(document.fonts.ready, signal)
     signal.throwIfAborted()
     root.render(

@@ -8,7 +8,6 @@ import {
 import { errorDetail, notify } from './notice-store'
 import { setDiskLink } from '#/lib/store/disk'
 import { LANGUAGE_EXTENSIONS } from '#/lib/languages'
-import { flushBeforeClose, forgetDiskLinks } from './disk-workspace'
 import { dropEditorState } from '#/components/editor/editor-session'
 import {
   archiveFiles,
@@ -136,6 +135,10 @@ export function closeTabs(
 ) {
   return leaveTabs(ids, openIds, async (closing) => {
     const onDisk = closing.filter((id) => !!filesCollection.get(id)?.location)
+    // disk-workspace uses closeTabs too. Defer the reverse dependency so
+    // the two modules never wait on each other during database startup.
+    const { flushBeforeClose, forgetDiskLinks } =
+      await import('./disk-workspace')
     const saved = new Set(await flushBeforeClose(onDisk))
     await closeFiles(
       closing.filter((id) => !saved.has(id)),

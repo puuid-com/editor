@@ -3,7 +3,7 @@ import { zipSync } from 'fflate'
 import { downloadBlob } from '#/lib/file-io'
 
 import { dotsToInches } from './settings'
-import type { LabelaryLabel } from './labelary'
+import type { RenderedLabel } from './render'
 
 const POINTS_PER_INCH = 72
 
@@ -11,12 +11,12 @@ export type ExportFormat = 'png' | 'pdf' | 'zpl'
 
 /**
  * Downloads the label in `format` and returns the name it was saved under.
- * PNG and PDF are built from `labels`, the job as Labelary rendered it.
+ * PNG and PDF are built from `labels`, the locally rendered job.
  */
 export function exportAs(
   format: ExportFormat,
   source: string,
-  labels: readonly LabelaryLabel[],
+  labels: readonly RenderedLabel[],
   baseName: string,
 ): Promise<string> {
   switch (format) {
@@ -30,7 +30,7 @@ export function exportAs(
 }
 
 /** A single PNG downloads as-is; several are bundled in a zip. */
-async function exportPng(labels: readonly LabelaryLabel[], baseName: string) {
+async function exportPng(labels: readonly RenderedLabel[], baseName: string) {
   const pngs = await Promise.all(labels.map(toPngBytes))
   if (pngs.length === 0) throw new Error('No labels to export')
 
@@ -52,10 +52,10 @@ async function exportPng(labels: readonly LabelaryLabel[], baseName: string) {
   )
 }
 
-async function exportPdf(labels: readonly LabelaryLabel[], baseName: string) {
+async function exportPdf(labels: readonly RenderedLabel[], baseName: string) {
   if (labels.length === 0) throw new Error('No labels to export')
 
-  // Only PDF export needs pdf-lib, so fetch it on first use.
+  // Initialize pdf-lib only when exporting a PDF.
   const { PDFDocument } = await import('pdf-lib')
   const pdf = await PDFDocument.create()
   const images = await Promise.all(
@@ -87,7 +87,7 @@ function exportZpl(source: string, baseName: string) {
   )
 }
 
-function toPngBytes(label: LabelaryLabel): Promise<Uint8Array<ArrayBuffer>> {
+function toPngBytes(label: RenderedLabel): Promise<Uint8Array<ArrayBuffer>> {
   return new Promise((resolve, reject) => {
     label.canvas.toBlob((blob) => {
       if (!blob) {

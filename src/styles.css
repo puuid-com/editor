@@ -6,7 +6,7 @@
 @import '@fontsource-variable/geist';
 @import '@fontsource-variable/geist-mono';
 
-/* Only downloaded once something uses them. */
+/* Bundled with the stylesheet so switching fonts works offline. */
 @font-face {
   font-family: 'Ioskeley Mono';
   src: url('./fonts/ioskeley-mono/IoskeleyMono-Regular.woff2') format('woff2');

@@ -1,4 +1,5 @@
 import {
+  IconLock,
   IconAdjustmentsHorizontal,
   IconTypography,
   IconMoon,
@@ -1107,6 +1108,7 @@ function LabelledSwitches() {
     IconVariable,
     IconReplace,
     IconSelector,
+    IconLock,
     IconAdjustmentsHorizontal,
   ]
   return (
@@ -5752,6 +5754,22 @@ function RestoreAfterErase() {
 }
 
 export const previews: Record<string, ComponentType> = {
+  '2.3.0': () => (
+    <Figure>
+      <Shot>
+        <PillTabs>
+          <PillTab name="label.zpl" active />
+        </PillTabs>
+        <Code lines={['^XA', '^FO50,50^FDOrder 4821^FS', '^XZ']} />
+        <StatusBar className="justify-end">
+          <IconLock className="size-3" />
+          {m.local_only()}
+          <span className="mx-1 h-3 w-px bg-border" />
+          <IconAdjustmentsHorizontal className="size-3" />4 × 6 in · 203 dpi
+        </StatusBar>
+      </Shot>
+    </Figure>
+  ),
   '2.2.0': figure(SameControlsEverywhere),
   '2.1.0': figure(RestoreAfterErase),
   '1.74.0': figure(RecoveryScreen),

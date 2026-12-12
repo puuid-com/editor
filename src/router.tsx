@@ -1,4 +1,6 @@
 import { createRouter as createTanStackRouter } from '@tanstack/react-router'
+import { createIsomorphicFn } from '@tanstack/react-start'
+import { setResponseHeader } from '@tanstack/react-start/server'
 import { routeTree } from './routeTree.gen'
 
 import { setupRouterSsrQueryIntegration } from '@tanstack/react-router-ssr-query'
@@ -7,11 +9,40 @@ import { NotFound } from './components/NotFound'
 import { getContext } from './integrations/tanstack-query/root-provider'
 import { deLocalizeUrl, localizeUrl } from './paraglide/runtime'
 
+// Only the initial application assets can load over HTTP. Print snapshots
+// read local blob URLs, and file search runs in an inline worker.
+const pageNonce = createIsomorphicFn()
+  .server(() => {
+    if (import.meta.env.DEV) return undefined
+    const nonce = crypto.randomUUID()
+    setResponseHeader(
+      'Content-Security-Policy',
+      [
+        "default-src 'none'",
+        "base-uri 'none'",
+        "form-action 'none'",
+        "frame-ancestors 'none'",
+        'connect-src blob:',
+        'img-src data: blob:',
+        'font-src data:',
+        'worker-src blob:',
+        "manifest-src 'self'",
+        "style-src 'self' 'unsafe-inline'",
+        `script-src 'nonce-${nonce}'`,
+      ].join('; '),
+    )
+    setResponseHeader('Referrer-Policy', 'no-referrer')
+    setResponseHeader('X-DNS-Prefetch-Control', 'off')
+    return nonce
+  })
+  .client(() => undefined)
+
 export function getRouter() {
   const context = getContext()
 
   const router = createTanStackRouter({
     routeTree,
+    ssr: { nonce: pageNonce() },
     context,
     scrollRestoration: true,
     defaultPreload: 'intent',

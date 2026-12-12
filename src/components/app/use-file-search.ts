@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 
-import SearchWorker from './file-search.worker?worker'
+import SearchWorker from './file-search.worker?worker&inline'
 import type { SearchReply, SearchSources } from './file-search'
 
 /** Searches `sources` in a worker, which keeps the text between keystrokes. */
