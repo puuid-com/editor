@@ -5842,6 +5842,24 @@ function SkipDefaults() {
 }
 
 export const previews: Record<string, ComponentType> = {
+  '2.7.1': () => (
+    <Figure>
+      <BeforeAfter
+        before={
+          <Code
+            lines={['<order>', '  <id>482</id>', '</order>']}
+            marks={{ 1: 'remove' }}
+          />
+        }
+        after={
+          <Code
+            lines={['<order>', '  <id>4821</id>', '</order>']}
+            marks={{ 1: 'add' }}
+          />
+        }
+      />
+    </Figure>
+  ),
   '2.7.0': () => (
     <Figure>
       <Shot className="mx-auto w-full max-w-lg">

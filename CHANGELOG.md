@@ -1,5 +1,11 @@
 # Changelog
 
+## [2.7.1] - 2026-12-15
+
+### Fixed
+
+- Reloading or closing the browser tab right after typing now keeps your last edit, including changes to pinned fields.
+
 ## [2.7.0] - 2026-12-15
 
 ### Added

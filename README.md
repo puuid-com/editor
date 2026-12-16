@@ -42,7 +42,7 @@ TanStack DB collections keep files, profiles, and rules in IndexedDB and synchro
 
 TanStack Store holds UI and session state. CodeMirror owns the live document, selection, and undo history. `editor-session.ts` coordinates file switching, cached editor states, and collection updates; `editor-store.ts` exposes parsed documents and cursor state to the rest of the interface.
 
-Content edits appear immediately and persist after a 400 ms typing pause. Reloading before the save finishes can lose the latest edit.
+Content edits appear immediately and save after a 400 ms typing pause or when the browser tab is hidden. On reload or tab close, any edits still waiting to save are committed directly to IndexedDB. This protects the browser copy of files opened from disk, too.
 
 Collection mutators expose TanStack transactions when a caller needs to await `isPersisted.promise`. Profile creation, cloning, and deletion return promises. Forms retain their drafts on failed writes and confirm saves only after persistence succeeds. Multi-collection operations are not a single atomic IndexedDB transaction; backup restore attempts to roll back completed writes on failure.
 

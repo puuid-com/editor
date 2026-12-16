@@ -1,6 +1,7 @@
 import {
   createCollection,
   createIndexedDB,
+  executeTransaction,
   indexedDBCollectionOptions,
   localOnlyCollectionOptions,
 } from '@tanstack/react-db'
@@ -64,6 +65,42 @@ async function openDatabase() {
 
 export function newId() {
   return crypto.randomUUID()
+}
+
+/**
+ * On pagehide the browser can stop running callbacks before even the next
+ * queued write. Submit the rows and commit the native transaction in this
+ * event. Keep the versions and notifications in step with TanStack DB's
+ * IndexedDB adapter so an already-open tab also sees the saved edits.
+ */
+export function commitOnPageHide(name: StoreName, rows: Map<string, object>) {
+  if (!database) return
+  const { db } = database
+  void executeTransaction(
+    db,
+    [name, '_versions'],
+    'readwrite',
+    (transaction, stores) => {
+      for (const [key, row] of rows) {
+        stores[name].put(row, key)
+        stores._versions.put({ versionKey: newId() }, [name, key])
+      }
+      transaction.commit()
+      // Readers queue behind the write. Its completion event may never run.
+      if (typeof BroadcastChannel === 'undefined') return
+      const channel = new BroadcastChannel(`tanstack-db:${db.name}`)
+      channel.postMessage({
+        type: 'data-changed',
+        database: db.name,
+        name,
+        changedKeys: [...rows.keys()],
+        tabId: newId(),
+      })
+      channel.close()
+    },
+  ).catch((error: unknown) =>
+    logEvent('error', 'Could not save before leaving', error),
+  )
 }
 
 /** The profile that data written before profiles existed belongs to. */

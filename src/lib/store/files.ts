@@ -1,11 +1,9 @@
-import {
-  createPacedMutations,
-  createTransaction,
-  debounceStrategy,
-} from '@tanstack/react-db'
+import { createPacedMutations, createTransaction } from '@tanstack/react-db'
+import { Debouncer } from '@tanstack/react-pacer'
 import { z } from 'zod'
 
 import {
+  commitOnPageHide,
   DEFAULT_PROFILE_ID,
   localCollection,
   newId,
@@ -339,17 +337,53 @@ export async function reassignProfile(fromId: string, toId: string) {
   }).isPersisted.promise
 }
 
-/**
- * Debounced file edits: metadata changes join any pending content save, so
- * its full-record snapshot cannot undo a rename or label settings change.
- */
+// Keep TanStack DB's optimistic transaction, but use a timer we can flush
+// when the browser stops running the page.
+const saveDelay = { wait: 400 }
+const saveTimer = new Debouncer((commit: () => void) => commit(), saveDelay)
+
 const pacedSaveFile = createPacedMutations<() => void>({
   onMutate: (mutate) => mutate(),
   mutationFn: async ({ transaction }) => {
     await filesCollection.utils.acceptMutations(transaction)
   },
-  strategy: debounceStrategy({ wait: 400 }),
+  strategy: {
+    _type: 'debounce',
+    options: saveDelay,
+    execute: (commit) => saveTimer.maybeExecute(commit),
+    cleanup: saveTimer.flush,
+  },
 })
+
+function saveOnPageHide() {
+  const rows = new Map<string, XmlFile>()
+  for (const file of filesCollection.values()) {
+    // The optimistic row includes the latest edit, even for a new file or
+    // while an earlier save is in flight. Strip DB's virtual fields.
+    if (
+      file.$hasPendingWrites &&
+      file.writer === writerId &&
+      file.deletedAt === null
+    ) {
+      rows.set(file.id, fileSchema.parse(file))
+    }
+  }
+  if (rows.size) commitOnPageHide('files', rows)
+}
+
+/** Save before a reload, navigation or a background tab being suspended. */
+export function startPageSave() {
+  const saveIfHidden = () => {
+    if (document.hidden) saveTimer.flush()
+  }
+  document.addEventListener('visibilitychange', saveIfHidden)
+  window.addEventListener('pagehide', saveOnPageHide)
+  return () => {
+    document.removeEventListener('visibilitychange', saveIfHidden)
+    window.removeEventListener('pagehide', saveOnPageHide)
+    saveTimer.flush()
+  }
+}
 
 let pendingContentSave: Promise<unknown> | undefined
 
@@ -384,6 +418,7 @@ export function isStorageFull(error: unknown): boolean {
 function saveFile(mutate: () => void) {
   const transaction = pacedSaveFile(mutate)
   const pending = transaction.isPersisted.promise
+  if (pendingContentSave === pending) return transaction
   pendingContentSave = pending
   const clear = () => {
     if (pendingContentSave === pending) pendingContentSave = undefined
@@ -393,7 +428,7 @@ function saveFile(mutate: () => void) {
   return transaction
 }
 
-/** Metadata still persists immediately when there is no paced save to join. */
+/** Join a pending edit so its full row cannot undo a rename or label change. */
 function updateMetadata(
   mutate: () => ReturnType<typeof filesCollection.update>,
 ) {

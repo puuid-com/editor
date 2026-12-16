@@ -36,6 +36,7 @@ import { openFiles, useWorkspaceFiles } from '#/hooks/use-files'
 import { useMediaQuery } from '#/hooks/use-media-query'
 import { lazyPart, onLoadFailed, startPreloading } from '#/lib/lazy'
 import { onUncaughtError, openRescue } from '#/lib/rescue/client'
+import { startPageSave } from '#/lib/store/files'
 import { onSaveFailed } from '#/lib/store/persist'
 import { sessionStore, setActive } from '#/lib/store/session'
 import { cn } from '#/lib/utils'
@@ -175,6 +176,7 @@ function NoFile({ settings }: { settings: boolean }) {
 /** What runs beside the editor for as long as it is open. */
 function useWorkspaceServices(inUse: boolean) {
   useEffect(() => onSaveFailed(reportSaveFailed), [])
+  useEffect(startPageSave, [])
   useEffect(() => onLoadFailed(reportLoadFailed), [])
   useEffect(() => onUncaughtError(reportUncaught), [])
   // What was left out of the first load is fetched now that it has rendered.
