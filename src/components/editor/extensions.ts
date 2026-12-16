@@ -17,6 +17,7 @@ import { linter } from '@codemirror/lint'
 import { highlightSelectionMatches, searchKeymap } from '@codemirror/search'
 import {
   Compartment,
+  EditorState,
   Facet,
   Prec,
   StateEffect,
@@ -55,7 +56,7 @@ import { soapDisplay } from './soap-namespaces'
 import { zplLinks } from './zpl-links'
 import { zplBase64Input } from '#/components/zpl/editor-support'
 import { pasteOverStarter, pastedWhole } from './paste'
-import { searchNoAutofill } from './search'
+import { searchNoAutofill, searchPhrases } from './search'
 import { namesParent, treeChanged } from './syntax'
 import { tagHighlights } from './tag-highlights'
 import { editorHistory, historyKeys } from './undo'
@@ -65,7 +66,7 @@ import { hasVariables } from '#/lib/document'
 import { defaultMatches } from '#/lib/xml/defaults'
 import { varName, varRegExp } from '#/lib/xml/vars'
 import { m } from '#/paraglide/messages'
-import type { EditorState, Extension, Range } from '@codemirror/state'
+import type { Extension, Range } from '@codemirror/state'
 import type {
   DecorationSet,
   KeyBinding,
@@ -266,6 +267,7 @@ export function editorExtensions(
     editorGutters(),
     highlightSpecialChars(),
     editorHistory(),
+    EditorState.allowMultipleSelections.of(true),
     drawSelection(),
     dropCursor(),
     indentOnInput(),
@@ -344,6 +346,7 @@ export function editorExtensions(
       if (update.docChanged || update.selectionSet) callbacks.onCursor(update)
     }),
     searchNoAutofill,
+    searchPhrases(),
     keymap.of([
       ...callbacks.keys,
       ...closeBracketsKeymap,

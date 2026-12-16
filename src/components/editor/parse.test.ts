@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { fileIdField } from './file-id'
 import { docLanguage, languageExtension } from './language'
 import { dropParse, parseEditor } from './parse'
+import { editorText } from './text'
 import { parseDocument } from '#/lib/document'
 
 const views: Array<EditorView> = []
@@ -27,6 +28,19 @@ function editor() {
 }
 
 describe('editor parse cache', () => {
+  it('joins the text just once for saving, parsing and reading variables', () => {
+    const { view } = editor()
+    const stringify = vi.spyOn(view.state.doc, 'toString')
+    expect(editorText(view)).toBe('<root>value</root>')
+    parseEditor(view)
+    expect(editorText(view)).toBe('<root>value</root>')
+    expect(stringify).toHaveBeenCalledTimes(1)
+    view.dispatch({ changes: { from: 6, to: 11, insert: 'fresh' } })
+    expect(editorText(view)).toBe('<root>fresh</root>')
+    view.setState(EditorState.create({ doc: 'another file' }))
+    expect(editorText(view)).toBe('another file')
+  })
+
   it('reuses the parsed model without serializing the text on cursor changes', () => {
     const { view } = editor()
     const stringify = vi.spyOn(view.state.doc, 'toString')

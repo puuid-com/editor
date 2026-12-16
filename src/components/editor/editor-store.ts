@@ -4,6 +4,7 @@ import type { EditorView } from '@codemirror/view'
 
 import { docLanguage, docVars } from './language'
 import { parseEditor } from './parse'
+import { editorText } from './text'
 import { parseDocument } from '#/lib/document'
 import { sessionStore } from '#/lib/store/session'
 import { elementAt, elementByPath } from '#/lib/xml/locate'
@@ -22,6 +23,7 @@ interface EditorSnapshot {
   revision: number
   pos: number
   line: number
+  cursors: number
   /** Element under the cursor, selected in the tree. */
   selectedPath: string | null
 }
@@ -39,6 +41,7 @@ const noFile: EditorSnapshot = {
   revision: 0,
   pos: 0,
   line: 1,
+  cursors: 1,
   selectedPath: null,
 }
 
@@ -77,11 +80,11 @@ export function publishParse(fileId: string, doc: XmlDocument) {
   }))
 }
 
-export function publishCursor(pos: number, line: number) {
+export function publishCursor(pos: number, line: number, cursors = 1) {
   editorStore.setState((s) =>
-    s.pos === pos && s.line === line
+    s.pos === pos && s.line === line && s.cursors === cursors
       ? s
-      : { ...s, pos, line, selectedPath: pathAt(s.doc, pos) },
+      : { ...s, pos, line, cursors, selectedPath: pathAt(s.doc, pos) },
   )
 }
 
@@ -102,7 +105,7 @@ export function editAtPath(
 ) {
   const view = currentView
   if (!view) return
-  const text = view.state.doc.toString()
+  const text = editorText(view)
   const doc = parseActive()
   const el = elementByPath(doc.nodes, path)
   if (!el) return
@@ -147,7 +150,7 @@ export function revealRange(from: number, to = from, focus = true) {
 }
 
 export function getText() {
-  return currentView?.state.doc.toString() ?? ''
+  return currentView ? editorText(currentView) : ''
 }
 
 const views = new Map<string, EditorView>()

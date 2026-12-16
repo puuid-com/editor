@@ -51,6 +51,18 @@ describe('elementByPath', () => {
 })
 
 describe('occurrenceLabels', () => {
+  it('keeps repeated records in input order across two shared branches', () => {
+    const paths = Array.from(
+      { length: 2000 },
+      (_, i) =>
+        `/Root[1]/${i % 2 ? 'Sales' : 'Returns'}[1]/Line[${Math.floor(i / 2) + 1}]/Sku[1]`,
+    )
+    const labels = occurrenceLabels(paths)
+    expect(labels.slice(0, 2)).toEqual(['Returns/Line[1]', 'Sales/Line[1]'])
+    expect(labels.at(-1)).toBe('Sales/Line[1000]')
+    expect(new Set(labels).size).toBe(paths.length)
+  })
+
   it('shows only the step that differs', () => {
     expect(
       occurrenceLabels([

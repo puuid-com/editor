@@ -1,25 +1,10 @@
-import { isNull, useLiveQuery } from '@tanstack/react-db'
-import { useDebouncedValue } from '@tanstack/react-pacer'
-import { useQueries } from '@tanstack/react-query'
-import type { UseQueryResult } from '@tanstack/react-query'
-import { useSelector } from '@tanstack/react-store'
-import { IconLetterCase } from '@tabler/icons-react'
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 
 import { useFileSearch } from './use-file-search'
 import { FILE_LIMIT, TOTAL_LIMIT } from './file-search'
-import type {
-  FileMatch,
-  SearchFile,
-  SearchResults,
-  SearchSources,
-} from './file-search'
-import { diskSearchId, searchFolderQuery } from './search-folders'
-import type { FolderContents } from './search-folders'
-import { isExcluded } from '#/lib/obsidian'
-import { rootsStore } from '#/lib/store/disk'
-import type { DiskRoot } from '#/lib/store/disk'
-import { folderPath } from '#/lib/store/folders'
+import type { FileMatch, SearchResults } from './file-search'
+import type { SearchScope } from './search-folders'
+import { SearchFilters } from './SearchFilters'
 import { FileIcon } from './FileIcon'
 import {
   Command,
@@ -29,19 +14,7 @@ import {
   CommandList,
 } from '#/components/ui/command'
 import { Kbd } from '#/components/ui/kbd'
-import { Toggle } from '#/components/ui/toggle'
-import { imageMime, isImageData } from '#/lib/image-file'
-import { filesCollection } from '#/lib/store/files'
-import type { FileLocation, XmlFile } from '#/lib/store/files'
 import { m } from '#/paraglide/messages'
-
-function combineFolders(queries: Array<UseQueryResult<FolderContents>>) {
-  return {
-    contents: queries.flatMap((q) => (q.data ? [q.data] : [])),
-    pending: queries.some((q) => q.isFetching),
-    skipped: queries.some((q) => q.isError || q.data?.skipped),
-  }
-}
 
 export function FindInFiles({
   onSelect,
@@ -50,79 +23,32 @@ export function FindInFiles({
 }) {
   const [query, setQuery] = useState('')
   const [matchCase, setMatchCase] = useState(false)
-  const [debounced] = useDebouncedValue(query, { wait: 500 })
-  const roots = useSelector(rootsStore, (state) => state)
-  const folders = useQueries({
-    queries: roots
-      .filter((root) => root.access === 'granted')
-      .map((root) => ({
-        ...searchFolderQuery(root),
-        enabled: !!debounced,
-      })),
-    combine: combineFolders,
-  })
-  // Includes closed browser files and the latest edits in disk-backed tabs.
-  const { data: rows } = useLiveQuery({
-    queryKey: ['workspace-search-files'],
-    query: (q) =>
-      q
-        .from({ file: filesCollection })
-        .where(({ file }) => isNull(file.deletedAt))
-        .orderBy(({ file }) => file.order, 'asc')
-        .select(({ file }) => ({
-          id: file.id,
-          name: file.name,
-          folderId: file.folderId,
-          content: file.content,
-          location: file.location,
-        })),
-  })
-  const sources = useMemo(
-    () => searchSources(rows, roots, folders.contents),
-    [rows, roots, folders.contents],
-  )
-  const { reply, failed } = useFileSearch(sources, debounced, matchCase)
-  const current = query === debounced && query ? reply : null
-  const results = current?.results
-  const pending = !current || current.pending || folders.pending
-  const skipped =
-    current?.skipped ||
-    folders.skipped ||
-    roots.some((root) => root.access !== 'granted')
-  const message = statusMessage(
-    failed,
+  const [wholeWord, setWholeWord] = useState(false)
+  const [scope, setScope] = useState<SearchScope>('all')
+  const { results, pending, skipped, failed } = useFileSearch(scope, {
     query,
-    !!results?.groups.length,
-    pending,
-  )
+    matchCase,
+    wholeWord,
+  })
+  const message = statusMessage(failed, query, !!results?.count, pending, scope)
+  const label = scope === 'all' ? m.find_in_files() : m.find_open_files()
   return (
-    <Command shouldFilter={false} label={m.find_in_files()} loop>
-      <div className="relative">
-        <p className="px-3 pt-3 pr-14 text-xs font-medium">
-          {m.find_in_files()}
-        </p>
-        <CommandInput
-          autoFocus
-          value={query}
-          onValueChange={setQuery}
-          placeholder={m.find_placeholder()}
-          aria-label={m.find_placeholder()}
-        />
-        <Toggle
-          size="sm"
-          className="absolute top-1.5 right-2"
-          pressed={matchCase}
-          onPressedChange={setMatchCase}
-          onMouseDown={(e) => e.preventDefault()}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' || e.key === ' ') e.stopPropagation()
-          }}
-          aria-label={m.find_match_case()}
-          title={m.find_match_case()}
-        >
-          <IconLetterCase />
-        </Toggle>
-      </div>
+    <Command shouldFilter={false} label={label} loop>
+      <CommandInput
+        autoFocus
+        value={query}
+        onValueChange={setQuery}
+        placeholder={m.find_placeholder()}
+        aria-label={m.find_placeholder()}
+      />
+      <SearchFilters
+        scope={scope}
+        onScopeChange={setScope}
+        wholeWord={wholeWord}
+        onWholeWordChange={setWholeWord}
+        matchCase={matchCase}
+        onMatchCaseChange={setMatchCase}
+      />
       <CommandList className="h-[min(22rem,48dvh)] max-h-none">
         {message && (
           <p
@@ -135,7 +61,7 @@ export function FindInFiles({
         {results?.groups.map((group) => (
           <ResultGroup key={group.id} group={group} onSelect={onSelect} />
         ))}
-        {query && !failed && pending && !!results?.groups.length && (
+        {query && !failed && pending && !!results?.count && (
           <p role="status" className="px-3 py-2 text-xs text-muted-foreground">
             {m.find_searching()}
           </p>
@@ -171,62 +97,16 @@ export function FindInFiles({
 }
 
 type SearchGroup = SearchResults['groups'][number]
-type SearchRow = Pick<
-  XmlFile,
-  'id' | 'name' | 'folderId' | 'content' | 'location'
->
-
-/** The files to search: browser files by folder path, open disk tabs with their edits, and the rest of each folder. */
-function searchSources(
-  rows: ReadonlyArray<SearchRow>,
-  roots: ReadonlyArray<DiskRoot>,
-  contents: ReadonlyArray<FolderContents>,
-): SearchSources {
-  const live = new Set<string>()
-  const files: Array<SearchFile> = []
-  const folderByRoot = new Map(contents.map((item) => [item.rootId, item]))
-  const rootById = new Map(roots.map((item) => [item.id, item]))
-  for (const row of rows) {
-    if (row.location) live.add(diskSearchId(row.location))
-    if (imageMime(row.name) || isImageData(row.content)) continue
-    const name = row.location
-      ? diskName(row.location, rootById, folderByRoot)
-      : row.folderId
-        ? [folderPath(row.folderId), row.name].filter(Boolean).join('/')
-        : row.name
-    if (name !== null) files.push({ id: row.id, name, content: row.content })
-  }
-  const disk = contents.flatMap((folder) =>
-    folder.files.filter((file) => !live.has(file.id)),
-  )
-  return { files, disk }
-}
-
-/** A disk tab's name under its folder, or null while it shouldn't show. */
-function diskName(
-  { rootId, path }: FileLocation,
-  rootById: ReadonlyMap<string, DiskRoot>,
-  folderByRoot: ReadonlyMap<string, FolderContents>,
-) {
-  const folder = folderByRoot.get(rootId)
-  const root = rootById.get(rootId)
-  // Wait for a connected vault's exclusions before showing its open files.
-  if (
-    (root?.access === 'granted' && !folder) ||
-    isExcluded(folder?.vault ?? null, path)
-  )
-    return null
-  return root ? `${root.name}/${path}` : path
-}
 
 function statusMessage(
   failed: boolean,
   query: string,
   found: boolean,
   pending: boolean,
+  scope: SearchScope,
 ) {
   if (failed) return m.find_failed()
-  if (!query) return m.find_hint()
+  if (!query) return scope === 'tabs' ? m.find_tabs_hint() : m.find_hint()
   if (found) return null
   return pending ? m.find_searching() : m.find_empty()
 }

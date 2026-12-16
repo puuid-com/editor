@@ -28,6 +28,7 @@ import { setLongValueLimit } from './long-values'
 import { setSoapDisplay } from './soap-namespaces'
 import { setZplTags } from './zpl-links'
 import { setTagHighlights } from './tag-highlights'
+import { editorText } from './text'
 import { TagContextMenu } from './TagContextMenu'
 import { editorPrefs, setMarkdownLive, setWordWrap } from './word-wrap'
 import { useEnabledDefaults } from '#/hooks/use-defaults'
@@ -45,7 +46,11 @@ import type { DefaultRule } from '#/lib/xml/defaults'
 
 function publishCursorFrom(state: EditorState) {
   const pos = state.selection.main.head
-  publishCursor(pos, state.doc.lineAt(pos).number)
+  publishCursor(
+    pos,
+    state.doc.lineAt(pos).number,
+    state.selection.ranges.length,
+  )
 }
 
 let extensions: Extension | null = null
@@ -63,7 +68,7 @@ function sharedExtensions(
       },
       onChange: (fileId, update) => {
         if (update.transactions.some((tr) => tr.annotation(remoteSync))) return
-        saveContent({ id: fileId, content: update.state.doc.toString() })
+        saveContent({ id: fileId, content: editorText(update.view) })
       },
       onCursor: (update) => {
         if (getView() === update.view) publishCursorFrom(update.state)

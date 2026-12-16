@@ -101,22 +101,22 @@ export function PinnedFields() {
   const matchesByPin = useMemo(() => {
     // Most profiles pin nothing: no index of the document to build then.
     if (pins.length === 0) return new Map<string, Array<PinMatch>>()
-    const elements = allElements(doc.nodes)
-    // JSON array entries, whose index the labels put on their key.
-    const items = new Set(
-      elements.filter((el) => el.json?.item).map((el) => el.path),
-    )
+    // Only index names that are pinned. The labels also need to know which
+    // steps are JSON array entries, so they can put the index on the key.
+    const items = new Set<string>()
     const leaves = new Map<string, Array<XmlElement>>()
-    for (const el of elements) {
-      if (!hasName(el) || !isTextLeaf(el)) continue
-      const name = localName(el.name)
-      const named = leaves.get(name)
-      if (named) named.push(el)
-      else leaves.set(name, [el])
+    for (const pin of pins) leaves.set(localName(pin.tag), [])
+    for (const el of allElements(doc.nodes)) {
+      if (!hasName(el)) {
+        items.add(el.path)
+        continue
+      }
+      const named = leaves.get(localName(el.name))
+      if (named && isTextLeaf(el)) named.push(el)
     }
     return new Map(
       pins.map((pin) => {
-        const els = leaves.get(localName(pin.tag)) ?? []
+        const els = leaves.get(localName(pin.tag))!
         const labels = occurrenceLabels(
           els.map((el) => el.path),
           (path) => items.has(path),
@@ -329,6 +329,7 @@ function PinnedField({
   onUnpin: () => void
 }) {
   const many = matches.length > 1
+  const zpl = isZplTag(useFormatSettings().zplTags, tag)
   const menuEl = (matches.at(current) ?? matches.at(0))?.el
 
   return (
@@ -395,7 +396,7 @@ function PinnedField({
           {m.pin_matches_count({ count: matches.length })}
         </span>
       ) : (
-        <PinValue tag={tag} label={tag} match={matches.at(0)} />
+        <PinValue tag={tag} label={tag} match={matches.at(0)} zpl={zpl} />
       )}
       {many &&
         matches.map((match, index) => (
@@ -420,6 +421,7 @@ function PinnedField({
             </button>
             <PinValue
               tag={tag}
+              zpl={zpl}
               label={m.pin_occurrence({
                 name: tag,
                 index: index + 1,
@@ -437,10 +439,12 @@ function PinnedField({
 /** One occurrence's value, editable in place. */
 function PinValue({
   tag,
+  zpl,
   label,
   match,
 }: {
   tag: string
+  zpl: boolean
   label: string
   /** Unset when the tag isn't in the file. */
   match: PinMatch | undefined
@@ -452,7 +456,6 @@ function PinValue({
     if (path) editAtPath(path, (fresh) => setValue(fresh, next))
   })
   const placeholder = el ? m.node_empty() : m.pin_missing()
-  const zpl = isZplTag(useFormatSettings().zplTags, tag)
   // Show the value like the tree does until the field is being edited.
   const [editing, setEditing] = useState(false)
   const rendered = !!el && !editing && draft.value.trim() !== ''

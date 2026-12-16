@@ -146,8 +146,10 @@ export function occurrenceLabels(
   isItem: (path: string) => boolean = () => false,
 ): Array<string> {
   if (paths.length === 0) return []
+  if (paths.length === 1) return ['']
   const all = paths.map((path) => pathSteps(path, isItem))
   const keys = all.map((steps) => steps.map(stepKey))
+  const branches = branchPoints(keys)
   // A name seen at a later position is repeated, so its `[1]` counts too.
   const later = new Set(
     all
@@ -165,27 +167,28 @@ export function occurrenceLabels(
       ? `[${step.pos}]`
       : '') +
     step.items
-  // Whether no other path holds these steps of path `i`, in order.
-  const unique = (i: number, shown: Array<number>) =>
-    keys.every(
-      (other, j) =>
-        j === i ||
-        !holdsInOrder(
-          other,
-          shown.map((at) => keys[i][at]),
-        ),
+  // When shortening a label, only paths containing its rarest step can
+  // collide. Most numbered records have that step all to themselves.
+  const byStep = new Map<string, Array<Array<string>>>()
+  for (const path of keys) {
+    for (const key of path) addToGroup(byStep, key, path)
+  }
+  function unique(path: Array<string>, shown: Array<number>) {
+    const wanted = shown.map((at) => path[at])
+    let candidates = keys
+    for (const key of wanted) {
+      const group = byStep.get(key)!
+      if (group.length < candidates.length) candidates = group
+    }
+    return candidates.every(
+      (other) => other === path || !holdsInOrder(other, wanted),
     )
+  }
 
   const labels = all.map((steps, i) => {
     const own = keys[i]
     const leaf = own.length - 1
-    // Where this path branches off from the others that share its start.
-    let shown: Array<number> = []
-    let group = keys
-    own.forEach((key, at) => {
-      if (new Set(group.map((other) => other[at])).size > 1) shown.push(at)
-      group = group.filter((other) => other[at] === key)
-    })
+    let shown = branches[i]
     // The element's own name says nothing unless it has a position.
     if (shown.at(-1) === leaf && !indexed(steps[leaf]) && leaf > 0) {
       shown = [...new Set([...shown.slice(0, -1), leaf - 1])]
@@ -193,7 +196,7 @@ export function occurrenceLabels(
     for (const at of [...shown]) {
       if (indexed(steps[at])) continue
       const rest = shown.filter((other) => other !== at)
-      if (rest.length > 0 && unique(i, rest)) shown = rest
+      if (rest.length > 0 && unique(own, rest)) shown = rest
     }
     const parts: Array<string> = []
     shown.forEach((at, n) => {
@@ -204,11 +207,46 @@ export function occurrenceLabels(
     return parts.join('/')
   })
   // Unusual shapes can still collide; fall back to the whole parent path.
+  const counts = new Map<string, number>()
+  for (const label of labels) counts.set(label, (counts.get(label) ?? 0) + 1)
   return labels.map((label, i) =>
-    labels.indexOf(label) === labels.lastIndexOf(label)
+    counts.get(label) === 1
       ? label
       : displayPath(paths[i]).slice(0, -1).join('/'),
   )
+}
+
+function addToGroup<TKey, TValue>(
+  groups: Map<TKey, Array<TValue>>,
+  key: TKey,
+  value: TValue,
+) {
+  const group = groups.get(key)
+  if (group) group.push(value)
+  else groups.set(key, [value])
+}
+
+/** Split each shared prefix once, recording only the steps that diverge. */
+function branchPoints(keys: Array<Array<string>>) {
+  const branches = keys.map(() => new Array<number>())
+  function split(indices: Array<number>, depth: number) {
+    if (indices.length < 2) return
+    const groups = new Map<string | undefined, Array<number>>()
+    for (const i of indices) addToGroup(groups, keys[i].at(depth), i)
+    for (const [key, group] of groups) {
+      // A path ending here is a branch for its longer siblings only.
+      if (key === undefined) continue
+      if (groups.size > 1) {
+        for (const i of group) branches[i].push(depth)
+      }
+      split(group, depth + 1)
+    }
+  }
+  split(
+    keys.map((_, i) => i),
+    0,
+  )
+  return branches
 }
 
 function holdsInOrder(path: Array<string>, wanted: Array<string>) {

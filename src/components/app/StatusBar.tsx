@@ -1,3 +1,4 @@
+import { simplifySelection } from '@codemirror/commands'
 import { Suspense, lazy } from 'react'
 import { useSelector } from '@tanstack/react-store'
 
@@ -5,11 +6,15 @@ import { ActionBar } from './ActionBar'
 import { CenterMenu } from './CenterMenu'
 import { MarkdownLiveToggle } from './MarkdownLiveToggle'
 import { StatusNotice } from './StatusNotice'
-import { editorStore } from '#/components/editor/editor-store'
+import { uiStore } from './ui-store'
+import { editorStore, getView } from '#/components/editor/editor-store'
 import { HighlightsBar } from '#/components/highlights/HighlightsBar'
+import { Button } from '#/components/ui/button'
+import { Kbd } from '#/components/ui/kbd'
 import { Separator } from '#/components/ui/separator'
 import { useFileEmpty } from '#/hooks/use-files'
 import { hasVariables, isPlain } from '#/lib/document'
+import { m } from '#/paraglide/messages'
 
 const ZplStatusControls = lazy(() =>
   import('#/components/zpl/status-controls').then((mod) => ({
@@ -52,6 +57,7 @@ export function StatusBar({
   return (
     <footer className={footer}>
       {leading}
+      <CursorCount />
       {typed && !plain && <HighlightsBar />}
       <StatusNotice local={language !== 'zpl'} />
       {typed && hasVariables(language) && <ActionBar />}
@@ -71,6 +77,31 @@ export function StatusBar({
         </>
       )}
     </footer>
+  )
+}
+
+/** Only appears during a multi-cursor edit, including on touch screens. */
+function CursorCount() {
+  const count = useSelector(editorStore, (s) => s.cursors)
+  const comparing = useSelector(uiStore, (s) => s.compare !== null)
+  if (count < 2 || comparing) return null
+  return (
+    <Button
+      variant="ghost"
+      size="xs"
+      className="text-foreground tabular-nums max-md:h-11"
+      title={m.edit_single_cursor()}
+      onClick={() => {
+        const view = getView()
+        if (!view) return
+        simplifySelection(view)
+        view.focus()
+      }}
+    >
+      {m.edit_cursors({ count })}
+      <Kbd>Esc</Kbd>
+      <span className="sr-only">{m.edit_single_cursor()}</span>
+    </Button>
   )
 }
 

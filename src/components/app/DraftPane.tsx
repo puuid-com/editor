@@ -23,6 +23,7 @@ import {
 import { focusFileView } from '#/components/editor/editor-store'
 import { editorGutters } from '#/components/editor/extensions'
 import { structureGutters } from '#/components/editor/language'
+import { editorText } from '#/components/editor/text'
 import { editorTheme } from '#/components/editor/theme'
 import { Button } from '#/components/ui/button'
 import { Separator } from '#/components/ui/separator'
@@ -102,7 +103,7 @@ export function DraftPane() {
           }),
           EditorView.updateListener.of((update) => {
             if (!update.docChanged) return
-            const content = update.state.doc.toString()
+            const content = editorText(update.view)
             if (fileId) {
               saveContent({ id: fileId, content })
               holdDraftEdits(fileId, update)

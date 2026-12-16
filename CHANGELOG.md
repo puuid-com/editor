@@ -1,5 +1,17 @@
 # Changelog
 
+## [2.7.0] - 2026-12-15
+
+### Added
+
+- Edit several matches at once. Select text, then press ⌘D (Ctrl+D) to add the next occurrence or ⇧⌘L (Ctrl+Shift+L) to select them all. Press Esc to keep just the main cursor.
+- In Find in all files, choose Open tabs to narrow the search or turn on Whole word to find “id” without matching “orderId”.
+- Open Find and replace or Go to line from the command menu. The shortcut guide lists their keys.
+
+### Changed
+
+- Large files take less work to save and parse. Repeated pinned fields get their labels faster.
+
 ## [2.6.0] - 2026-12-11
 
 ### Added

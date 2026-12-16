@@ -33,36 +33,48 @@ export interface FileMatch {
 export const FILE_LIMIT = 20
 export const TOTAL_LIMIT = 100
 
+export interface SearchTerms {
+  query: string
+  matchCase: boolean
+  wholeWord: boolean
+}
+
 export interface SearchResults {
   groups: Array<{ id: string; name: string; hits: Array<FileMatch> }>
+  count: number
   limited: boolean
 }
 
-/** Case folding stays in the regexp engine so offsets refer to the original text. */
-export function findInFiles(
-  files: ReadonlyArray<SearchFile>,
-  query: string,
-  matchCase: boolean,
-  limit = TOTAL_LIMIT,
-): SearchResults {
-  const results: SearchResults = { groups: [], limited: false }
-  if (!query) return results
+/** Match the original text so case folding never shifts editor offsets. */
+function searchPattern({ query, matchCase, wholeWord }: SearchTerms) {
   const literal = query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-  const pattern = new RegExp(literal, matchCase ? 'gu' : 'giu')
-  let count = 0
+  // Unlike \b, this keeps accented letters and combining marks in words.
+  const word = '[\\p{L}\\p{N}\\p{M}_]'
+  const source = wholeWord ? `(?<!${word})${literal}(?!${word})` : literal
+  return new RegExp(source, matchCase ? 'gu' : 'giu')
+}
+
+/** Append a batch to the same bounded result set throughout a search. */
+function addMatches(
+  results: SearchResults,
+  pattern: RegExp,
+  files: ReadonlyArray<SearchFile>,
+) {
   for (const file of files) {
     const content = file.content
+    pattern.lastIndex = 0
+    let match = pattern.exec(content)
+    if (!match) continue
     const breaks = /\r\n?|\n/g
     const hits: Array<FileMatch> = []
     let line = 1
     let lineStart = 0
     let crlfCount = 0
     let nextBreak = breaks.exec(content)
-    pattern.lastIndex = 0
-    for (let match; (match = pattern.exec(content));) {
-      if (count === limit) {
+    do {
+      if (results.count === TOTAL_LIMIT) {
         results.limited = true
-        return results
+        return
       }
       if (hits.length === FILE_LIMIT) {
         results.limited = true
@@ -94,15 +106,12 @@ export function findInFiles(
         text,
         after,
       })
-      count++
-    }
+      results.count++
+    } while ((match = pattern.exec(content)))
   }
-  return results
 }
 
-export interface SearchReply {
-  query: string
-  matchCase: boolean
+export interface SearchReply extends SearchTerms {
   results: SearchResults
   pending: boolean
   skipped: boolean
@@ -111,15 +120,14 @@ export interface SearchReply {
 /** Search live browser text first, then read a bounded batch of disk files at a time. */
 export async function searchWorkspace(
   { files, disk }: SearchSources,
-  terms: Pick<SearchReply, 'query' | 'matchCase'>,
+  terms: SearchTerms,
   send: (reply: SearchReply) => void,
   cancelled: () => boolean,
 ) {
-  const { query, matchCase } = terms
-  if (!query) return
-  const results = findInFiles(files, query, matchCase)
-  let remaining =
-    TOTAL_LIMIT - results.groups.reduce((sum, g) => sum + g.hits.length, 0)
+  if (!terms.query) return
+  const pattern = searchPattern(terms)
+  const results: SearchResults = { groups: [], count: 0, limited: false }
+  addMatches(results, pattern, files)
   let skipped = false
   const publish = (pending: boolean) =>
     send({
@@ -131,9 +139,9 @@ export async function searchWorkspace(
   // Browser edits are available immediately. Read disk files in small batches
   // and drop obsolete searches at the next I/O boundary.
   let lastUpdate = performance.now()
-  if (disk.length && remaining > 0) publish(true)
+  if (disk.length && results.count < TOTAL_LIMIT) publish(true)
   for (let i = 0; i < disk.length; i += 4) {
-    if (remaining === 0) {
+    if (results.count === TOTAL_LIMIT) {
       results.limited = true
       break
     }
@@ -149,11 +157,9 @@ export async function searchWorkspace(
       if (result.status === 'rejected') skipped = true
       else if (!isImageData(result.value.content)) readable.push(result.value)
     }
-    const next = findInFiles(readable, query, matchCase, remaining)
-    results.groups.push(...next.groups)
-    results.limited ||= next.limited
-    for (const group of next.groups) remaining -= group.hits.length
-    if (next.groups.length && performance.now() - lastUpdate >= 100) {
+    const before = results.count
+    addMatches(results, pattern, readable)
+    if (results.count > before && performance.now() - lastUpdate >= 100) {
       publish(true)
       lastUpdate = performance.now()
     }

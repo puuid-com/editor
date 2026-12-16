@@ -2,6 +2,7 @@ import { ensureSyntaxTree } from '@codemirror/language'
 
 import { fileIdField } from './file-id'
 import { docLanguage, docVars } from './language'
+import { editorText } from './text'
 import { parseDocument } from '#/lib/document'
 import { parseXml } from '#/lib/xml/parse'
 import type { Text } from '@codemirror/state'
@@ -64,13 +65,13 @@ export function parseEditor(view: EditorView) {
   const doc =
     language === 'xml'
       ? parseXml(
-          text.toString(),
+          editorText(view),
           // The grammar reads the same masked text the model's parse would.
           ensureSyntaxTree(view.state, text.length, TREE_BUDGET_MS) ??
             undefined,
           vars,
         )
-      : parseDocument(text.toString(), language, vars)
+      : parseDocument(editorText(view), language, vars)
   const parse = { text, language, vars, doc }
   parsed.set(view, parse)
   if (fileId) keep(fileId, parse)

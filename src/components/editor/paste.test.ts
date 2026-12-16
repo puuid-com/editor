@@ -54,6 +54,25 @@ describe('pastedWhole', () => {
     expect(pastedWhole(tr)).toBe('SH|1|x')
   })
 
+  it('keeps separate cursors in a starter when pasting in several places', () => {
+    const state = EditorState.create({
+      doc: '{}',
+      selection: EditorSelection.create([
+        EditorSelection.cursor(0),
+        EditorSelection.cursor(2),
+      ]),
+      extensions: [
+        EditorState.allowMultipleSelections.of(true),
+        pasteOverStarter,
+      ],
+    })
+    const tr = state.update(state.replaceSelection('x'), {
+      userEvent: 'input.paste',
+    })
+    expect(tr.newDoc.toString()).toBe('x{}x')
+    expect(pastedWhole(tr)).toBeNull()
+  })
+
   it('pastes into written content as usual', () => {
     const state = EditorState.create({
       doc: '<root><a/></root>',

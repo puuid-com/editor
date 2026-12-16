@@ -40,6 +40,11 @@ export const shortcuts = {
   resolveVars: inEditor('Alt+Shift+V'),
   palette: { hotkey: 'Mod+K' },
   findInFiles: { hotkey: 'Mod+Shift+F' },
+  // Bound by CodeMirror's searchKeymap.
+  find: inEditor('Mod+F'),
+  goToLine: inEditor('Mod+Alt+G'),
+  selectNext: inEditor('Mod+D'),
+  selectAllMatches: inEditor('Mod+Shift+L'),
   quickOpen: { hotkey: 'Mod+P' },
   openFile: { hotkey: 'Mod+O' },
   newFile: { hotkey: 'Mod+Alt+N' },

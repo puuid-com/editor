@@ -160,12 +160,19 @@ const theme = EditorView.theme({
   },
   '.cm-panels.cm-panels-top': { borderBottom: '1px solid var(--border)' },
   '.cm-panels.cm-panels-bottom': { borderTop: '1px solid var(--border)' },
-  '.cm-panel.cm-search': {
-    padding: '8px 12px',
+  '.cm-panel.cm-search, .cm-panel.cm-goto-line': {
+    padding: '8px 24px 8px 12px',
     fontFamily: 'var(--font-sans)',
     fontSize: '12px',
   },
-  '.cm-panel.cm-search input, .cm-panel.cm-search button': {
+  '.cm-panel.cm-search label, .cm-panel.cm-goto-line label': {
+    fontSize: '12px',
+    display: 'inline-flex',
+    alignItems: 'center',
+    gap: '4px',
+  },
+  '.cm-panel input[type=checkbox]': { accentColor: 'var(--foreground)' },
+  '.cm-panel .cm-textfield, .cm-panel .cm-button': {
     fontSize: '12px',
     borderRadius: 'var(--radius-sm)',
     border: '1px solid var(--input)',

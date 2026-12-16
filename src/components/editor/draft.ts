@@ -4,6 +4,7 @@ import type { ChangeSet, EditorSelection } from '@codemirror/state'
 import type { EditorView, ViewUpdate } from '@codemirror/view'
 
 import { remoteSync } from './editor-session'
+import { editorText } from './text'
 import { typedName } from '#/lib/document'
 import { m } from '#/paraglide/messages'
 import type { DocLanguage } from '#/lib/document'
@@ -49,7 +50,7 @@ export function holdDraftEdits(fileId: string, update: ViewUpdate) {
       userEvent: tr.annotation(Transaction.userEvent),
     })
   }
-  held.doc = update.state.doc.toString()
+  held.doc = editorText(update.view)
 }
 
 /**
@@ -61,7 +62,7 @@ export function replayDraftEdits(fileId: string, view: EditorView) {
   if (held?.fileId !== fileId) return
   const { doc, edits } = held
   held = null
-  if (view.state.doc.toString() !== doc) return
+  if (editorText(view) !== doc) return
   view.dispatch({
     changes: { from: 0, to: view.state.doc.length },
     annotations: [remoteSync.of(true), Transaction.addToHistory.of(false)],

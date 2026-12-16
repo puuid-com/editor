@@ -1,6 +1,7 @@
 import { useSelector } from '@tanstack/react-store'
 
 import { ShortcutKeys } from './ShortcutKeys'
+import { searchCommands } from './search-commands'
 import { setShortcutsOpen, uiStore } from './ui-store'
 import {
   Dialog,
@@ -62,6 +63,10 @@ function groups(): Array<Group> {
           keys: isMac ? [shortcuts.redo] : [shortcuts.redo, shortcuts.redoAlt],
         },
         { label: m.action_format(), keys: [shortcuts.format] },
+        ...searchCommands.map(({ label, shortcut }) => ({
+          label: label(),
+          keys: [shortcut],
+        })),
         { label: m.highlight_at_cursor(), keys: [shortcuts.highlight] },
         { label: m.defaults_apply(), keys: [shortcuts.applyDefaults] },
         { label: m.vars_resolve(), keys: [shortcuts.resolveVars] },

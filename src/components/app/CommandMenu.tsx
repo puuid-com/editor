@@ -45,8 +45,8 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { downloadBackup, pickBackup } from './backup'
 import { FILE_TYPES, canReadAs, setFileType, useFileType } from './file-type'
 import { FindInFiles } from './FindInFiles'
+import { searchCommands } from './search-commands'
 import { openSearchMatch } from './search-match'
-import type { FileMatch } from './file-search'
 import { FileIcon } from './FileIcon'
 import {
   newFile,
@@ -58,7 +58,7 @@ import {
 import { openFolder } from './disk-workspace'
 import { readLastCommand, saveLastCommand } from './last-command'
 import { readLastPrefix, saveLastPrefix } from './last-prefix'
-import { openSettings } from './settings-tab'
+import { openSettings, settingsTab } from './settings-tab'
 import {
   askDeleteProfile,
   askRename,
@@ -83,7 +83,7 @@ import {
   undoActive,
 } from '#/components/editor/actions'
 import { saveAs } from '#/components/editor/disk'
-import { editorStore } from '#/components/editor/editor-store'
+import { editorStore, getFileView } from '#/components/editor/editor-store'
 import {
   switchProfile,
   switchToNextProfile,
@@ -141,7 +141,12 @@ export function CommandMenu({
 }) {
   const palette = useSelector(uiStore, (s) => s.palette)
   const open = palette !== null
-  const match = useRef<FileMatch | null>(null)
+  // Search results and editor panels take focus once Radix releases it.
+  const afterClose = useRef<(() => void) | null>(null)
+  const closeAndFocus = (action: () => void) => {
+    afterClose.current = action
+    setPalette(null)
+  }
   const returnFocus = useRef<HTMLElement | null>(null)
 
   // Runs before Radix moves focus into the dialog, so ⌘K then Escape lands
@@ -159,10 +164,11 @@ export function CommandMenu({
         showCloseButton={false}
         className="top-1/2 -translate-y-1/2 overflow-hidden rounded-xl p-0 sm:max-w-xl"
         onCloseAutoFocus={(e) => {
-          if (match.current) {
+          if (afterClose.current) {
             e.preventDefault()
-            void openSearchMatch(match.current)
-            match.current = null
+            const action = afterClose.current
+            afterClose.current = null
+            action()
             return
           }
           if (!returnFocus.current?.isConnected) return
@@ -180,14 +186,12 @@ export function CommandMenu({
         </DialogHeader>
         {palette === 'find' ? (
           <FindInFiles
-            onSelect={(hit) => {
-              match.current = hit
-              setPalette(null)
-            }}
+            onSelect={(hit) => closeAndFocus(() => void openSearchMatch(hit))}
           />
         ) : (
           open && (
             <FileCommands
+              closeAndFocus={closeAndFocus}
               files={files}
               activeId={activeId}
               onOpenFromDisk={onOpenFromDisk}
@@ -204,7 +208,9 @@ function FileCommands({
   files,
   activeId,
   onOpenFromDisk,
+  closeAndFocus,
 }: {
+  closeAndFocus: (action: () => void) => void
   files: Array<WorkspaceFile>
   activeId: string | null
   onOpenFromDisk: () => void
@@ -230,10 +236,10 @@ function FileCommands({
     return () => cancelAnimationFrame(frame)
   }, [])
 
-  const run = (fn: () => void) => {
+  const run: Run = (fn, focus) => {
     if (page === 'root') saveLastCommand(value)
+    if (focus === 'editor') return closeAndFocus(fn)
     setPalette(null)
-    // Let the dialog hand focus back to the editor before fn moves it.
     requestAnimationFrame(fn)
   }
 
@@ -417,7 +423,7 @@ function TypeCommands({
   )
 }
 
-type Run = (fn: () => void) => void
+type Run = (fn: () => void, focus?: 'editor') => void
 
 function RootCommands({
   files,
@@ -514,10 +520,42 @@ function CurrentFile({
   const type = useFileType(activeId)
   const writesDisk = useCanWriteDisk()
   const activeFile = files.find((f) => f.id === activeId)
+  const settings = useSelector(settingsTab, (s) => s.active)
+  const view = !comparing && !settings ? getFileView(activeId) : undefined
   return (
     <>
       <CommandSeparator />
       <CommandGroup heading={m.palette_current()}>
+        {view &&
+          searchCommands.map(
+            ({ label, shortcut, icon: Icon, command, needsSelection }) => (
+              <CommandItem
+                key={shortcut.key}
+                disabled={
+                  needsSelection &&
+                  (view.state.selection.main.empty ||
+                    view.state.selection.ranges.length > 1)
+                }
+                onSelect={() =>
+                  run(() => {
+                    if (
+                      getFileView(activeId) !== view ||
+                      sessionStore.state.activeId !== activeId
+                    )
+                      return
+                    view.focus()
+                    command(view)
+                  }, 'editor')
+                }
+              >
+                <Icon />
+                {label()}
+                <CommandShortcut>
+                  <ShortcutKeys shortcut={shortcut} />
+                </CommandShortcut>
+              </CommandItem>
+            ),
+          )}
         <CommandItem onSelect={() => run(() => askRename(activeId))}>
           <IconPencil />
           {m.file_rename()}

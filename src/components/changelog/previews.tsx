@@ -82,6 +82,7 @@ import {
   Tabs,
 } from './kit'
 import { sql } from './sql'
+import { SearchFilters } from '#/components/app/SearchFilters'
 import { Logo } from '#/components/Logo'
 import { colorLabel } from '#/components/highlights/color-label'
 import { codeColorStyle } from '#/components/markdown/code-colors'
@@ -5288,16 +5289,22 @@ function MovablePanes() {
 function SearchExample({
   all = false,
   searching = false,
+  filtered = false,
 }: {
   all?: boolean
   searching?: boolean
+  filtered?: boolean
 }) {
   return (
     <>
-      <div className="flex items-center justify-between px-3 pt-2 font-medium">
-        {all ? m.find_in_files() : m.find_open_files()}
-        <IconLetterCase className="size-4" />
-      </div>
+      {filtered ? (
+        <SearchFilters scope="tabs" wholeWord matchCase={false} />
+      ) : (
+        <div className="flex items-center justify-between px-3 pt-2 font-medium">
+          {all ? m.find_in_files() : m.find_open_files()}
+          <IconLetterCase className="size-4" />
+        </div>
+      )}
       <div className="flex items-center gap-2 border-b px-3 py-2 font-mono">
         <IconSearch className="size-4 text-muted-foreground" />
         4821
@@ -5835,6 +5842,13 @@ function SkipDefaults() {
 }
 
 export const previews: Record<string, ComponentType> = {
+  '2.7.0': () => (
+    <Figure>
+      <Shot className="mx-auto w-full max-w-lg">
+        <SearchExample filtered />
+      </Shot>
+    </Figure>
+  ),
   '2.6.0': figure(SkipDefaults),
   '2.5.0': () => (
     <Figure>

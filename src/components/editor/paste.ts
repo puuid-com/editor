@@ -18,6 +18,15 @@ function isStarter(text: string) {
   return STARTERS.has(text.replace(/\s+/g, ''))
 }
 
+// A paste at several cursors edits those ranges even in a starter file.
+function singlePaste(tr: Transaction) {
+  return (
+    tr.docChanged &&
+    tr.isUserEvent('input.paste') &&
+    tr.startState.selection.ranges.length === 1
+  )
+}
+
 function insertedText(tr: Transaction) {
   let inserted = ''
   tr.changes.iterChanges((_fromA, _toA, _fromB, _toB, text) => {
@@ -31,7 +40,7 @@ function insertedText(tr: Transaction) {
  * file or over a full selection; otherwise null.
  */
 export function pastedWhole(tr: Transaction): string | null {
-  if (!tr.docChanged || !tr.isUserEvent('input.paste')) return null
+  if (!singlePaste(tr)) return null
   const inserted = insertedText(tr).trim()
   // Pasted into a document with more in it: no need to copy all of it.
   if (inserted === '' || keptText(tr)) return null
@@ -52,7 +61,7 @@ function keptText(tr: Transaction) {
 
 /** Pasting into an untouched starter template replaces the template. */
 export const pasteOverStarter = EditorState.transactionFilter.of((tr) => {
-  if (!tr.docChanged || !tr.isUserEvent('input.paste')) return tr
+  if (!singlePaste(tr)) return tr
   if (tr.startState.doc.length > STARTER_MAX_LENGTH) return tr
   const before = tr.startState.doc.toString()
   if (before.trim() === '' || !isStarter(before)) return tr

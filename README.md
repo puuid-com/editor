@@ -18,6 +18,8 @@ Pushing `main` runs every check, then deploys to Cloudflare Workers (`.githooks/
 ## Features
 
 - Edit XML and JSON in CodeMirror, or edit values in the searchable structure tree.
+- Select text and press ⌘D (Ctrl+D) to add its next occurrence or ⇧⌘L (Ctrl+Shift+L) to select all occurrences. Type once to change the selections together. Press Esc to keep just the main cursor.
+- Use ⇧⌘F (Ctrl+Shift+F) to search all files or just open tabs, with optional case and whole-word matching. Search results open directly at the match. The command menu also offers **Find and replace** and **Go to line**.
 - Open multiple files, retain undo history across tabs, and compare two tabs in a git-style diff: split or unified, hunks with expandable context, word-level changes, and jumps between changes.
 - Keep formatting settings, tag highlights, pinned fields, defaults, and variables in profiles.
 - Use `{{name}}`, `<<name>>` and `${name}` variables in every text file type, filled in from the profile's values.
@@ -40,7 +42,9 @@ TanStack DB collections keep files, profiles, and rules in IndexedDB and synchro
 
 TanStack Store holds UI and session state. CodeMirror owns the live document, selection, and undo history. `editor-session.ts` coordinates file switching, cached editor states, and collection updates; `editor-store.ts` exposes parsed documents and cursor state to the rest of the interface.
 
-Content edits update optimistically and persist after a 400 ms typing pause. Collection mutators expose TanStack transactions when a caller needs to await `isPersisted.promise`; profile creation, cloning, and deletion return promises. Forms retain their drafts on failed writes and confirm saves only after persistence succeeds. Multi-collection operations are not a single atomic IndexedDB transaction; backup restore attempts to roll back completed writes on failure.
+Content edits appear immediately and persist after a 400 ms typing pause. Reloading before the save finishes can lose the latest edit.
+
+Collection mutators expose TanStack transactions when a caller needs to await `isPersisted.promise`. Profile creation, cloning, and deletion return promises. Forms retain their drafts on failed writes and confirm saves only after persistence succeeds. Multi-collection operations are not a single atomic IndexedDB transaction; backup restore attempts to roll back completed writes on failure.
 
 ## Loading
 

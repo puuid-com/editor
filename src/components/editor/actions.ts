@@ -12,6 +12,7 @@ import {
   revealRange,
 } from './editor-store'
 import { tagNameNear } from './syntax'
+import { editorText } from './text'
 import { redoIn, undoIn } from './undo'
 import { copyText } from '#/components/app/clipboard'
 import { notify } from '#/components/app/notice-store'
@@ -103,7 +104,7 @@ export function formatActive() {
         .filter((r) => r.enabled)
         .map((r) => r.tag)
     : []
-  const text = view.state.doc.toString()
+  const text = editorText(view)
   const result = formatDocument(text, activeLanguage(), {
     removeEmptyLines,
     joinLines,
@@ -138,7 +139,7 @@ export function formatActive() {
 async function formatMarkdownActive(view: EditorView) {
   const { fileId } = editorStore.state
   const doc = view.state.doc
-  const text = doc.toString()
+  const text = editorText(view)
   // With Prettier and its grammars, which only this asks for.
   const { formatMarkdown } = await import('#/lib/markdown-format')
   const { text: formatted, skipped } = await formatMarkdown(text)
@@ -238,7 +239,7 @@ export function resolveVarsActive() {
       return
     // Only errors the values brought in are worth a warning.
     const wasValid = parseActive().errors.length === 0
-    const original = doc.toString()
+    const original = editorText(view)
     const result = resolveVars(original, {
       faker,
       now: new Date(),
@@ -269,7 +270,7 @@ export function commitVarsPreview({
   const view = getView()
   // The preview was made from this file's text, so it only applies there.
   if (!view || editorStore.state.fileId !== fileId) return
-  const current = view.state.doc.toString()
+  const current = editorText(view)
   if (current !== original) {
     notify.info(m.vars_preview_stale())
     return
@@ -302,7 +303,7 @@ export function commitVarsPreview({
 export function convertVarsActive(style: VarStyle) {
   const view = getView()
   if (!view || !hasVariables(activeLanguage()) || !activeVars()) return
-  const text = view.state.doc.toString()
+  const text = editorText(view)
   const result = convertVars(text, style)
   if (result.count === 0) {
     notify.info(m.vars_convert_none())
@@ -336,9 +337,8 @@ export function downloadFile(id: string) {
 
 /** The file's text, with the edits its editor holds that may not be saved yet. */
 function currentText(id: string) {
-  return (
-    getFileView(id)?.state.doc.toString() ?? filesCollection.get(id)?.content
-  )
+  const view = getFileView(id)
+  return view ? editorText(view) : filesCollection.get(id)?.content
 }
 
 /** Copies the file's text. */

@@ -1,4 +1,26 @@
+import { EditorState } from '@codemirror/state'
 import { ViewPlugin } from '@codemirror/view'
+
+import { m } from '#/paraglide/messages'
+
+/** Use the app's labels in CodeMirror's find and line panels. */
+export function searchPhrases() {
+  return EditorState.phrases.of({
+    'Go to line': m.edit_line(),
+    go: m.search_go(),
+    Find: m.search_find(),
+    Replace: m.search_replace(),
+    next: m.search_next(),
+    previous: m.search_previous(),
+    all: m.search_all(),
+    'match case': m.find_match_case(),
+    regexp: m.search_regexp(),
+    'by word': m.find_word(),
+    replace: m.search_replace(),
+    'replace all': m.search_replace_all(),
+    close: m.palette_hint_close(),
+  })
+}
 
 /**
  * Stops the browser from offering past entries in the find and replace

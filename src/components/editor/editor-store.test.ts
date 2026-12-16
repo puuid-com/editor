@@ -13,6 +13,14 @@ import {
 afterEach(() => setView(null))
 
 describe('editor store', () => {
+  it('reports added cursors even when the main cursor stays put', () => {
+    publishCursor(4, 1)
+    publishCursor(4, 1, 3)
+    expect(editorStore.state.cursors).toBe(3)
+    publishCursor(4, 1)
+    expect(editorStore.state.cursors).toBe(1)
+  })
+
   it('updates the line when an edit preserves the cursor offset', () => {
     publishCursor(10, 1)
     publishCursor(10, 2)
