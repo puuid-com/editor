@@ -1,5 +1,11 @@
 # Changelog
 
+## [2.8.0] - 2026-12-15
+
+### Changed
+
+- Opening the editor in a new browser tab or window picks up where you left off: the file you last worked on is in front, with your split panes and collapsed nodes as you had them.
+
 ## [2.7.1] - 2026-12-15
 
 ### Fixed

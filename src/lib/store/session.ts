@@ -25,7 +25,9 @@ export function isOwnWriter(id: string) {
 }
 
 // Per browser tab: which file is active and which tree nodes are collapsed.
-// Kept in sessionStorage so a reload restores it without leaking to other tabs.
+// Kept in sessionStorage so a reload restores it without leaking to other
+// tabs. The last change of any tab is also kept in localStorage, so a new
+// visit opens on the file and panes that were last in use.
 interface SessionState {
   activeId: string | null
   /** Collapsed tree paths, by file id. */
@@ -42,6 +44,7 @@ export const sessionStore = persistedStore<SessionState>(
   'session',
   () => sessionStorage,
   { activeId: null, collapsed: {}, panelOpen: true },
+  { fallback: () => localStorage },
 )
 
 export function setActive(activeId: string | null) {

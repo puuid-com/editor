@@ -320,23 +320,31 @@ async function upgrade({ name, schema, collection, options }: Registered) {
  * A store saved to `storage` under `xml-editor:<name>` on every change, and
  * restored from it on load. Stored fields override `initial`, so settings
  * added later get their default. With `undoable`, its changes join the undo
- * history.
+ * history. With `fallback`, every change is also saved there, and a load that
+ * finds nothing in `storage` starts from it instead.
  */
 export function persistedStore<T extends object>(
   name: string,
   storage: () => Storage,
   initial: T,
-  { undoable = false }: { undoable?: boolean } = {},
+  {
+    undoable = false,
+    fallback,
+  }: { undoable?: boolean; fallback?: () => Storage } = {},
 ) {
   return singleton(name, () => {
     const key = STORAGE_PREFIX + name
-    const store = new Store<T>(load(storage, key, initial))
+    const storages = fallback ? [storage, fallback] : [storage]
+    const store = new Store<T>(load(storages, key, initial))
     if (undoable) watchStore(store)
     store.subscribe(() => {
-      try {
-        storage().setItem(key, JSON.stringify(store.state))
-      } catch {
-        // Ignore quota or unavailable storage.
+      const raw = JSON.stringify(store.state)
+      for (const target of storages) {
+        try {
+          target().setItem(key, raw)
+        } catch {
+          // Ignore quota or unavailable storage.
+        }
       }
     })
     return store
@@ -344,15 +352,17 @@ export function persistedStore<T extends object>(
 }
 
 function load<T extends object>(
-  storage: () => Storage,
+  storages: Array<() => Storage>,
   key: string,
   initial: T,
 ): T {
-  try {
-    const raw = storage().getItem(key)
-    if (raw) return { ...initial, ...(JSON.parse(raw) as Partial<T>) }
-  } catch {
-    // No storage (SSR, private mode); start from `initial`.
+  for (const storage of storages) {
+    try {
+      const raw = storage().getItem(key)
+      if (raw) return { ...initial, ...(JSON.parse(raw) as Partial<T>) }
+    } catch {
+      // No storage (SSR, private mode); try the next or start from `initial`.
+    }
   }
   return initial
 }

@@ -5841,7 +5841,25 @@ function SkipDefaults() {
   )
 }
 
+/** A new visit to the editor, with orders.xml first and rates.json last used. */
+function NewVisit({ resumed }: { resumed?: boolean }) {
+  return (
+    <>
+      <Tabs>
+        <Tab name="orders.xml" active={!resumed} />
+        <Tab name="rates.json" active={resumed} />
+      </Tabs>
+      <Code lines={resumed ? PASTED_JSON : ORDER} />
+    </>
+  )
+}
+
 export const previews: Record<string, ComponentType> = {
+  '2.8.0': () => (
+    <Figure>
+      <BeforeAfter before={<NewVisit />} after={<NewVisit resumed />} />
+    </Figure>
+  ),
   '2.7.1': () => (
     <Figure>
       <BeforeAfter
