@@ -82,6 +82,8 @@ export function MixedWorkspace({
   compareId: string | null
   wide: boolean
 }) {
+  const sync = useSelector(editorPrefs, (s) => s.syncScroll)
+  const mirrored = useRef(new WeakMap<HTMLElement, number>())
   const storedPanes = useSelector(sessionStore, (s) => s.panes)
   const storedLayout = useSelector(sessionStore, (s) => s.layout)
   const zoomed = useSelector(sessionStore, (s) => !!s.zoomed)
@@ -145,7 +147,38 @@ export function MixedWorkspace({
     )
   }
   if (alone || !layout) return shown ? pane(shown.id) : null
-  return <Arrangement layout={layout} pane={pane} />
+  return (
+    <div
+      className="h-full min-h-0 w-full"
+      onScrollCapture={
+        sync
+          ? (event) => {
+              const source = event.target
+              if (
+                !(source instanceof HTMLElement) ||
+                !source.matches('.cm-scroller')
+              )
+                return
+              const previous = mirrored.current.get(source)
+              mirrored.current.delete(source)
+              const range = source.scrollHeight - source.clientHeight
+              if (previous === source.scrollTop || range <= 0) return
+              const fraction = source.scrollTop / range
+              for (const target of event.currentTarget.querySelectorAll<HTMLElement>(
+                '.cm-scroller',
+              )) {
+                if (target === source || !target.clientHeight) continue
+                target.scrollTop =
+                  fraction * (target.scrollHeight - target.clientHeight)
+                mirrored.current.set(target, target.scrollTop)
+              }
+            }
+          : undefined
+      }
+    >
+      <Arrangement layout={layout} pane={pane} />
+    </div>
+  )
 }
 
 /** The panes laid out in their rows and columns, a handle between each. */

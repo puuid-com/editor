@@ -22,6 +22,7 @@ import { newFile, newZplFile } from './files'
 import { askRename } from './ui-store'
 import { CommandMenuButton } from './CommandMenuButton'
 import { TabStrip } from './TabStrip'
+import { editorPrefs } from '#/components/editor/word-wrap'
 import { Button } from '#/components/ui/button'
 import {
   DropdownMenu,
@@ -192,28 +193,36 @@ function SplitMenu({
 }) {
   const panes = useSelector(sessionStore, (s) => s.panes ?? NO_PANES)
   const visible = new Set(panes.map((p) => p.activeId))
+  const other = allFiles.filter((file) => !visible.has(file.id))
+  if (count === 1 && other.length === 1) {
+    return (
+      <Button variant="ghost" size="sm" onClick={() => openBeside(other[0].id)}>
+        <IconLayoutColumns />
+        {m.pane_side_by_side()}
+      </Button>
+    )
+  }
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button
           variant="ghost"
-          size="icon-sm"
+          size={count === 1 ? 'sm' : 'icon-sm'}
           className="shrink-0"
-          aria-label={m.pane_split()}
+          aria-label={m.pane_side_by_side()}
           disabled={count >= MAX_PANES}
           onClick={onOpen}
         >
           <IconLayoutColumns />
+          {count === 1 && m.pane_side_by_side()}
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
-        {allFiles
-          .filter((f) => !visible.has(f.id))
-          .map((f) => (
-            <DropdownMenuItem key={f.id} onSelect={() => openBeside(f.id)}>
-              {f.name}
-            </DropdownMenuItem>
-          ))}
+        {other.map((f) => (
+          <DropdownMenuItem key={f.id} onSelect={() => openBeside(f.id)}>
+            {f.name}
+          </DropdownMenuItem>
+        ))}
         <DropdownMenuSeparator />
         <DropdownMenuItem
           onSelect={() => {
@@ -280,10 +289,19 @@ function PaneMenuItems({
   paneId: string
   zoomed: boolean
 }) {
+  const sync = useSelector(editorPrefs, (s) => s.syncScroll)
   const layout = useSelector(sessionStore, (s) => s.layout)
   return (
     <>
       <DropdownMenuSeparator />
+      <DropdownMenuCheckboxItem
+        checked={sync}
+        onCheckedChange={(syncScroll) =>
+          editorPrefs.setState((s) => ({ ...s, syncScroll }))
+        }
+      >
+        {m.pane_sync_scroll()}
+      </DropdownMenuCheckboxItem>
       <DropdownMenuCheckboxItem checked={zoomed} onCheckedChange={setZoomed}>
         {m.pane_maximize()}
       </DropdownMenuCheckboxItem>

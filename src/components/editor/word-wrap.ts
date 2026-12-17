@@ -19,6 +19,7 @@ export const editorPrefs = persistedStore(
   {
     /** Soft wrapping in every file but Markdown, which always wraps. */
     wordWrap: false,
+    syncScroll: false,
     codeFont: 'geist-mono',
     codeSize: DEFAULT_CODE_SIZE,
     /** Markdown renders in the editor, as Obsidian's live preview, with no preview panel. */

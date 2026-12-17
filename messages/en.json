@@ -988,6 +988,8 @@
   "zpl_help_item": "Item",
   "zpl_help_bar_height": ", {height} dots tall",
   "pane_actions": "Pane actions",
+  "pane_side_by_side": "Side by side",
+  "pane_sync_scroll": "Sync scrolling",
   "pane_split": "Split",
   "pane_move_to": "Move to pane {number}",
   "parse_unexpected_input": "Unexpected input",

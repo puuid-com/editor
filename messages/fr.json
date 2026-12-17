@@ -988,6 +988,8 @@
   "zpl_help_item": "Élément",
   "zpl_help_bar_height": ", {height} points de haut",
   "pane_actions": "Actions du volet",
+  "pane_side_by_side": "Côte à côte",
+  "pane_sync_scroll": "Synchroniser le défilement",
   "pane_split": "Diviser",
   "pane_move_to": "Déplacer vers le volet {number}",
   "parse_unexpected_input": "Contenu inattendu",

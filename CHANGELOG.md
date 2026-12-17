@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.9.0] - 2026-12-17
+
+### Added
+
+- Click Side by side to split two open files in one step. With more tabs, choose which file to open beside you.
+- Turn on Sync scrolling in a pane’s menu to move through open editors together.
+
 ## [2.8.0] - 2026-12-15
 
 ### Changed

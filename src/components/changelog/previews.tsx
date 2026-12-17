@@ -5855,6 +5855,24 @@ function NewVisit({ resumed }: { resumed?: boolean }) {
 }
 
 export const previews: Record<string, ComponentType> = {
+  '2.9.0': () => (
+    <Figure>
+      <Shot>
+        <div className="flex items-center gap-2 border-b p-2 text-xs [&_svg]:size-4">
+          <IconLayoutColumns />
+          {m.pane_side_by_side()}
+          <span className="ml-auto flex items-center gap-1">
+            <IconCheck />
+            {m.pane_sync_scroll()}
+          </span>
+        </div>
+        <div className="grid grid-cols-2 divide-x">
+          <Code lines={ORDER} />
+          <Code lines={ORDER} />
+        </div>
+      </Shot>
+    </Figure>
+  ),
   '2.8.0': () => (
     <Figure>
       <BeforeAfter before={<NewVisit />} after={<NewVisit resumed />} />
