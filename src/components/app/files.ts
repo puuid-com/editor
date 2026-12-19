@@ -6,7 +6,9 @@ import {
   deleteFolder,
 } from '#/lib/store/folders'
 import { errorDetail, notify } from './notice-store'
-import { setDiskLink } from '#/lib/store/disk'
+import { diskRoot, locationOf, setDiskLink } from '#/lib/store/disk'
+import { desktop } from '#/lib/desktop'
+import { baseName } from '#/lib/disk-tree'
 import { LANGUAGE_EXTENSIONS } from '#/lib/languages'
 import { dropEditorState } from '#/components/editor/editor-session'
 import {
@@ -265,12 +267,33 @@ export async function pickFromDisk() {
   await importHandles(handles)
 }
 
+/** Opens a file that is in an open folder as one of that folder's. */
+async function openFromFolder(handle: FileSystemFileHandle) {
+  const location = await locationOf(handle)
+  const root = diskRoot(location?.rootId)
+  if (!location || !root) return
+  const { openDiskFile } = await import('./disk-workspace')
+  const { path } = location
+  return openDiskFile(root, {
+    name: baseName(path),
+    path,
+    kind: 'file',
+    handle,
+  })
+}
+
 /** Opens files on disk in tabs linked to them. */
 async function importHandles(handles: ReadonlyArray<FileSystemFileHandle>) {
   const open = fileOpener()
   let last: string | null = null
   for (const handle of handles) {
     try {
+      // react-doctor-disable-next-line react-doctor/async-await-in-loop
+      const shown = desktop() ? await openFromFolder(handle) : undefined
+      if (shown) {
+        last = shown
+        continue
+      }
       // One at a time, so the tabs keep the picked order.
       // react-doctor-disable-next-line react-doctor/async-await-in-loop
       const file = await handle.getFile()

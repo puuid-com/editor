@@ -2,6 +2,7 @@ import { executeTransaction, getAll, openDatabase } from '@tanstack/react-db'
 import { Store } from '@tanstack/store'
 
 import { singleton } from './singleton'
+import { reviveHandle } from '#/lib/desktop'
 
 // Tabs opened from a file on disk keep its handle, so ⌘S writes back to it.
 // Only Chromium browsers hand out handles (File System Access API). Handles
@@ -61,6 +62,7 @@ async function storedLinks() {
   const rows = await executeTransaction(db, STORE, 'readonly', (_, stores) =>
     getAll<StoredLink>(stores[STORE]),
   )
+  for (const row of rows) row.handle = reviveHandle(row.handle)
   return { db, rows }
 }
 
@@ -193,6 +195,9 @@ function rootChanged(id: string) {
   if (!rootsLoads.loaded) rootsLoads.changed.add(id)
 }
 
+/** Whether the stored folders were read, so that none open means none. */
+export const rootsLoaded = () => rootsLoads.loaded
+
 /** Whether this browser can open a folder to read and write its files. */
 export function canOpenFolders() {
   return typeof window !== 'undefined' && 'showDirectoryPicker' in window
@@ -232,15 +237,15 @@ export async function loadDiskRoots() {
     )
     rows.sort((a, b) => a.added - b.added)
     const roots = await Promise.all(
-      rows.map(async ({ id, name, handle }) => ({
-        id,
-        name,
-        handle,
-        access: await accessOf(handle),
-      })),
+      rows.map(async ({ id, name, handle: stored }) => {
+        const handle = reviveHandle(stored)
+        return { id, name, handle, access: await accessOf(handle) }
+      }),
     )
     if (load !== rootsLoads.latest) return
     const { loaded, changed } = rootsLoads
+    // First, for what the new state is checked against.
+    rootsLoads.loaded = true
     rootsStore.setState((current) =>
       loaded
         ? roots
@@ -249,7 +254,6 @@ export async function loadDiskRoots() {
             ...current.filter((root) => changed.has(root.id)),
           ],
     )
-    rootsLoads.loaded = true
     changed.clear()
   } catch (error) {
     console.error('Could not load the folders opened from disk', error)
@@ -316,6 +320,15 @@ export async function requestRootAccess(root: DiskRoot) {
   }
   setRootAccess(root.id, access)
   return access === 'granted'
+}
+
+/** Where a file is in the open folders, or undefined if it is in none. */
+export async function locationOf(handle: FileSystemFileHandle) {
+  for (const root of rootsStore.state) {
+    // react-doctor-disable-next-line react-doctor/async-await-in-loop
+    const names = await root.handle.resolve(handle)
+    if (names?.length) return { rootId: root.id, path: names.join('/') }
+  }
 }
 
 /** Finds an open folder by id. */

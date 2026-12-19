@@ -3,16 +3,25 @@ import { downloadFile, formatActiveAsync } from './actions'
 import { editorStore, getText, getView } from './editor-store'
 import { errorDetail, notify } from '#/components/app/notice-store'
 import { isAbort } from '#/lib/file-io'
+import { desktop } from '#/lib/desktop'
 import { writeFile } from '#/lib/disk-tree'
 import {
   canWriteDisk,
   diskRoot,
   diskStore,
+  locationOf,
   requestRootAccess,
+  rootsStore,
   setDiskLink,
 } from '#/lib/store/disk'
-import { filesCollection, relocateFile, renameFile } from '#/lib/store/files'
+import {
+  fileAt,
+  filesCollection,
+  relocateFile,
+  renameFile,
+} from '#/lib/store/files'
 import { activeFormat } from '#/lib/store/profiles'
+import { browserQueryClient } from '#/integrations/tanstack-query/root-provider'
 import { m } from '#/paraglide/messages'
 
 // Saving back to files on disk. Every tab also saves to the browser as you
@@ -113,7 +122,9 @@ export async function saveAs(id: string) {
   try {
     handle = await window.showSaveFilePicker({
       suggestedName: file.name,
-      startIn: diskStore.state[id]?.handle,
+      startIn:
+        diskStore.state[id]?.handle ??
+        (desktop() ? rootsStore.state.at(0)?.handle : undefined),
     })
   } catch (error) {
     if (!isAbort(error)) {
@@ -127,6 +138,7 @@ export async function saveAs(id: string) {
     const saved = await write(id, handle)
     // Saved elsewhere, it no longer belongs to the folder it came from.
     if (saved && file.location) await relocateFile(id, undefined)
+    if (saved && desktop()) await joinFolder(id, handle)
     if (saved && handle.name !== file.name) renameFile(id, handle.name)
   } catch (error) {
     notify.error(m.disk_save_failed({ name: handle.name }), {
@@ -135,15 +147,26 @@ export async function saveAs(id: string) {
   }
 }
 
+/** Puts a tab saved inside an open folder with that folder's files. */
+async function joinFolder(id: string, handle: FileSystemFileHandle) {
+  const location = await locationOf(handle)
+  if (!location) return
+  // Saved over a file open in another tab, which takes the new text instead.
+  if (!fileAt(location.rootId, location.path)) await relocateFile(id, location)
+  await browserQueryClient().invalidateQueries({ queryKey: ['disk'] })
+}
+
 /**
  * ⌘S. Tabs save to the browser as you type, so this formats when that
- * option is on, then writes to the tab's file on disk if it has one.
+ * option is on, then writes to the tab's file on disk if it has one. The
+ * macOS and Windows app asks where to save the others.
  */
 export function saveActive() {
   const id = editorStore.state.fileId
   void (async () => {
     if (activeFormat().formatOnSave) await formatActiveAsync()
     if (id && diskStore.state[id]) await saveToDisk(id)
+    else if (id && desktop()) await saveAs(id)
     else notify.success(m.saved_locally())
   })()
   return true

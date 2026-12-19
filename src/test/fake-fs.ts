@@ -134,6 +134,19 @@ class FakeDirectory extends FakeHandle {
     return Promise.resolve()
   }
 
+  resolve(other: FileSystemHandle) {
+    const { node } = other as unknown as FakeHandle
+    const search = (folder: DirectoryNode): Array<string> | null => {
+      for (const [name, child] of folder.children) {
+        if (child === node) return [name]
+        const below = child.kind === 'directory' ? search(child) : null
+        if (below) return [name, ...below]
+      }
+      return null
+    }
+    return Promise.resolve(node === this.node ? [] : search(this.node))
+  }
+
   async *values() {
     for (const [name, node] of [...this.node.children]) {
       yield this.child(name, node)

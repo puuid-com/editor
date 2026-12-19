@@ -15,13 +15,13 @@ import type { ReactNode } from 'react'
 
 import {
   closeFolder,
-  createDiskEntry,
   deleteDiskEntry,
   openDiskFile,
   reconnectFolder,
   reloadFromDisk,
   renameDiskEntry,
 } from './disk-workspace'
+import { newDiskEntry } from './disk-requests'
 import {
   diskKeys,
   directoryQuery,
@@ -72,12 +72,7 @@ import {
   parentPath,
 } from '#/lib/disk-tree'
 import type { DiskEntry, EntryKind } from '#/lib/disk-tree'
-import {
-  isAttachmentFolder,
-  isExcluded,
-  isMarkdownName,
-  noteName,
-} from '#/lib/obsidian'
+import { isAttachmentFolder, isExcluded, isMarkdownName } from '#/lib/obsidian'
 import type { Vault } from '#/lib/obsidian'
 import type { DiskRoot } from '#/lib/store/disk'
 import { cn } from '#/lib/utils'
@@ -184,30 +179,13 @@ export function DiskWorkspace({
       onOpened()
     },
     create: (parent, kind) =>
-      askName({
-        key: `new:${kind}:${root.id}/${parent}`,
-        title: kind === 'file' ? m.file_new() : m.explorer_new_folder(),
-        name:
-          kind === 'directory'
-            ? ''
-            : vault
-              ? m.file_untitled_md()
-              : m.file_untitled(),
-        submit: async (name) => {
-          const done = await createDiskEntry(
-            root,
-            parent,
-            vault && kind === 'file' ? noteName(name) : name,
-            kind,
-          )
-          if (done) {
-            setOpen(true)
-            if (parent) expand(parent)
-            await refresh()
-          }
-          return done
-        },
-      }),
+      askName(
+        newDiskEntry(root, vault, parent, kind, async () => {
+          setOpen(true)
+          if (parent) expand(parent)
+          await refresh()
+        }),
+      ),
     rename: (entry) =>
       askName({
         key: `rename:${root.id}/${entry.path}`,

@@ -6,9 +6,11 @@ import { useSelector } from '@tanstack/react-store'
 import { useEffect, useMemo, useRef, useState } from 'react'
 
 import SearchWorker from './file-search.worker?worker&inline'
+import { searchResponder } from './file-search'
 import type { SearchReply, SearchSources, SearchTerms } from './file-search'
 import { searchFolderQuery, searchSources } from './search-folders'
 import type { FolderContents, SearchScope } from './search-folders'
+import { desktop } from '#/lib/desktop'
 import { rootsStore } from '#/lib/store/disk'
 import { filesCollection } from '#/lib/store/files'
 
@@ -89,12 +91,36 @@ export function useFileSearch(
   }
 }
 
+interface Search {
+  send: (message: SearchSources | SearchTerms) => void
+  stop: () => void
+}
+
+function startSearch(
+  onReply: (reply: SearchReply) => void,
+  onError: () => void,
+): Search {
+  if (desktop()) {
+    // The app's handles only read files in the page. Each reply is a copy, as
+    // from a worker, since the search keeps adding to its results.
+    const send = searchResponder((reply) => onReply(structuredClone(reply)))
+    return { send, stop: () => send({ files: [], disk: [] }) }
+  }
+  const worker = new SearchWorker()
+  worker.onmessage = ({ data }: MessageEvent<SearchReply>) => onReply(data)
+  worker.onerror = onError
+  return {
+    send: (message) => worker.postMessage(message),
+    stop: () => worker.terminate(),
+  }
+}
+
 /** Searches `sources` in a worker, which keeps the text between keystrokes. */
 function useSearchWorker(
   sources: SearchSources | null,
   { query, matchCase, wholeWord }: SearchTerms,
 ) {
-  const worker = useRef<Worker | null>(null)
+  const running = useRef<Search | null>(null)
   const [reply, setReply] = useState<
     (SearchReply & { sources: SearchSources }) | null
   >(null)
@@ -102,27 +128,28 @@ function useSearchWorker(
   useEffect(() => {
     if (!sources) return
     // Send the text once per snapshot. Keystrokes send only the search terms.
-    let search: Worker
+    let search: Search
     try {
-      search = new SearchWorker()
+      search = startSearch(
+        (data) => {
+          setFailed(false)
+          setReply({ ...data, sources })
+        },
+        () => setFailed(true),
+      )
     } catch {
       setFailed(true)
       return
     }
-    worker.current = search
-    search.onmessage = ({ data }: MessageEvent<SearchReply>) => {
-      setFailed(false)
-      setReply({ ...data, sources })
-    }
-    search.onerror = () => setFailed(true)
-    search.postMessage(sources)
+    running.current = search
+    search.send(sources)
     return () => {
-      search.terminate()
-      worker.current = null
+      search.stop()
+      running.current = null
     }
   }, [sources])
   useEffect(() => {
-    worker.current?.postMessage({ query, matchCase, wholeWord })
+    running.current?.send({ query, matchCase, wholeWord })
   }, [sources, query, matchCase, wholeWord])
   return {
     failed,

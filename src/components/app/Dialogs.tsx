@@ -4,6 +4,7 @@ import { useSyncExternalStore } from 'react'
 import { Once } from './Once'
 import { uiStore } from './ui-store'
 import { exportStore } from '#/components/markdown/pdf/export-store'
+import { useDesktop } from '#/hooks/use-desktop'
 import { lazyPart } from '#/lib/lazy'
 import { isShareHash } from '#/lib/share'
 import { hasZplLink } from '#/lib/zpl/tags'
@@ -57,6 +58,9 @@ const VariableValueDialog = lazyPart(() =>
 const VarsConfirmDialog = lazyPart(() =>
   import('./on-demand').then((mod) => mod.VarsConfirmDialog),
 )
+const WorkspaceDialog = lazyPart(() =>
+  import('./on-demand').then((mod) => mod.WorkspaceDialog),
+)
 
 function onHashChange(notify: () => void) {
   window.addEventListener('hashchange', notify)
@@ -93,11 +97,13 @@ export function Dialogs({
   const highlight = useSelector(uiStore, (s) => s.quickHighlight !== null)
   const share = useSelector(uiStore, (s) => s.shareOpen)
   const pdf = useSelector(exportStore, (s) => s !== null)
+  const desktop = useDesktop()
   // The dialog itself reads the link, and watches for the next one.
   const link = useSyncExternalStore(onHashChange, hasLink, () => false)
 
   return (
     <>
+      {desktop && <WorkspaceDialog desktop={desktop} />}
       <Once shown={pdf}>
         <PdfExportDialog />
       </Once>

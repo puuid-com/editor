@@ -5855,6 +5855,32 @@ function NewVisit({ resumed }: { resumed?: boolean }) {
 }
 
 export const previews: Record<string, ComponentType> = {
+  '2.10.0': () => (
+    <Figure>
+      <Shot>
+        <div className="flex flex-col gap-3 p-4 text-xs">
+          <div className="flex flex-col gap-1">
+            <span className="text-sm font-medium">{m.workspace_title()}</span>
+            <span className="text-muted-foreground">
+              {m.workspace_description()}
+            </span>
+          </div>
+          <span className="flex items-center gap-2 rounded-md border px-3 py-2 font-mono">
+            <IconFolderRoot className="size-4 text-muted-foreground" />
+            ~/Editor
+          </span>
+          <span className="flex flex-wrap justify-end gap-2">
+            <span className="rounded-md border px-2.5 py-1.5">
+              {m.workspace_choose()}
+            </span>
+            <span className="rounded-md bg-primary px-2.5 py-1.5 text-primary-foreground">
+              {m.workspace_use()}
+            </span>
+          </span>
+        </div>
+      </Shot>
+    </Figure>
+  ),
   '2.9.1': () => (
     <BeforeAfter
       className="p-3"

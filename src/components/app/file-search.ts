@@ -166,3 +166,18 @@ export async function searchWorkspace(
   }
   publish(false)
 }
+
+/**
+ * Answers messages with `send`: new text to look through, then each search of
+ * it. A message drops the search before it.
+ */
+export function searchResponder(send: (reply: SearchReply) => void) {
+  let sources: SearchSources = { files: [], disk: [] }
+  let generation = 0
+  return (message: SearchSources | SearchTerms) => {
+    const current = ++generation
+    if ('files' in message) sources = message
+    else
+      void searchWorkspace(sources, message, send, () => current !== generation)
+  }
+}

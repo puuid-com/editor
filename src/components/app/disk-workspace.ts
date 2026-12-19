@@ -14,6 +14,7 @@ import {
   removeEntry,
   renameEntry,
 } from '#/lib/disk-tree'
+import { desktop } from '#/lib/desktop'
 import { isAbort } from '#/lib/file-io'
 import type { DiskEntry, EntryKind } from '#/lib/disk-tree'
 import {
@@ -50,13 +51,21 @@ import { m } from '#/paraglide/messages'
 const DISK_SAVE_MS = 600
 
 /** Asks for a folder and adds it as a workspace. */
-export async function openFolder() {
+export const openFolder = () =>
+  addFolder(() =>
+    window.showDirectoryPicker({ id: 'workspace', mode: 'readwrite' }),
+  )
+
+/** Adds the folder the macOS and Windows app suggests as a workspace. */
+export async function openDefaultFolder() {
+  const app = desktop()
+  if (app) await addFolder(app.createDefaultWorkspace)
+}
+
+async function addFolder(pick: () => Promise<FileSystemDirectoryHandle>) {
   let handle: FileSystemDirectoryHandle
   try {
-    handle = await window.showDirectoryPicker({
-      id: 'workspace',
-      mode: 'readwrite',
-    })
+    handle = await pick()
   } catch (error) {
     if (!isAbort(error))
       notify.error(m.folder_open_failed(), { detail: errorDetail(error) })
@@ -420,6 +429,17 @@ async function syncFile(file: XmlFile) {
   }
 }
 
+/** Writes every edit still waiting to go to disk. */
+async function flushDiskSaves() {
+  // An edit counts as unsaved once the editor handed it over.
+  await settleContentSave()
+  await Promise.all(
+    [...filesCollection.values()]
+      .filter(writable)
+      .map((file) => flushDiskSave(file.id)),
+  )
+}
+
 /**
  * Starts writing this page's edits to disk, and catching up with other apps
  * whenever the page regains focus. Returns how to stop.
@@ -443,7 +463,15 @@ export function startDiskSync() {
   )
   const sync = () => void syncFromDisk()
   window.addEventListener('focus', sync)
+  const app = desktop()
+  if (app) {
+    app.beforeQuit = flushDiskSaves
+    // What didn't reach the disk if the app was stopped, then what changed
+    // while it was closed.
+    void flushDiskSaves().then(syncFromDisk)
+  }
   return () => {
+    if (app) app.beforeQuit = null
     subscription.unsubscribe()
     window.removeEventListener('focus', sync)
   }

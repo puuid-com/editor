@@ -1162,5 +1162,12 @@
   "download_pdf": "Download PDF…",
   "download_png": "Download PNG…",
   "file_copy_base64": "Copy as base64",
-  "zpl_settings_summary": "{width} × {height} in · {dpi} dpi"
+  "zpl_settings_summary": "{width} × {height} in · {dpi} dpi",
+  "workspace_title": "Choose a workspace",
+  "workspace_description": "Editor keeps your files in a folder on this computer. You can open other folders too, at any time.",
+  "workspace_choose": "Choose another folder…",
+  "workspace_use": "Use this folder",
+  "explorer_open_hint": "Saves back to the same files",
+  "explorer_other": "Other files",
+  "explorer_other_hint": "Not in an open folder"
 }

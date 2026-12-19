@@ -15,8 +15,11 @@ import {
   IconPlus,
 } from '@tabler/icons-react'
 import { useLiveQuery } from '@tanstack/react-db'
+import { useQueryClient } from '@tanstack/react-query'
 import { useSelector } from '@tanstack/react-store'
 import { useRef, useState } from 'react'
+import { vaultQuery } from './disk-queries'
+import { newDiskEntry } from './disk-requests'
 import { openFolder } from './disk-workspace'
 import { DiskWorkspace } from './DiskWorkspace'
 import {
@@ -92,6 +95,7 @@ import {
   DialogFooter,
 } from '#/components/ui/dialog'
 import { useCanOpenFolders } from '#/hooks/use-can-open-folders'
+import { useDesktop } from '#/hooks/use-desktop'
 import type { WorkspaceFile } from '#/hooks/use-files'
 import { createFile, filesCollection, renameFile } from '#/lib/store/files'
 import {
@@ -196,6 +200,8 @@ type BrowserFile = WorkspaceFile
 
 /** What the browser's tree rows need from the explorer around them. */
 interface Explorer {
+  /** What the tree's top level is called. */
+  home: string
   activeId: string | null
   folders: ReadonlyArray<FolderRow>
   foldersIn: Map<string | null, Array<FolderRow>>
@@ -333,6 +339,8 @@ export function FileExplorer({
   }
   const newEntry = (kind: Edit['kind'], parentId: string | null) =>
     edit({ kind, parentId, name: kind === 'file' ? m.file_untitled() : '' })
+  const app = useDesktop()
+  const { workspace, newInWorkspace } = useAppWorkspace(setNameRequest, run)
   const move = (id: string, folder: boolean, parentId: string | null) =>
     run(async () => {
       if (folder) {
@@ -347,6 +355,7 @@ export function FileExplorer({
       })
     })
   const explorer: Explorer = {
+    home: app ? m.explorer_other() : m.explorer_browser(),
     activeId,
     folders,
     foldersIn: groupBy(folders, (folder) => folder.parentId),
@@ -436,7 +445,10 @@ export function FileExplorer({
         <ExplorerHeader
           search={search}
           onSearch={setSearch}
-          onNew={(kind) => newEntry(kind, null)}
+          workspace={workspace?.name}
+          onNew={(kind) =>
+            workspace ? newInWorkspace(kind) : newEntry(kind, null)
+          }
           onImport={onImport}
           onImportFolder={() => directoryInput.current?.click()}
           onOpenFolder={() => run(openFolder)}
@@ -445,35 +457,16 @@ export function FileExplorer({
           className="px-2 pb-2 group-data-[collapsible=icon]:invisible"
           {...explorer.drop(null)}
         >
-          <Collapsible open={browserOpen} onOpenChange={setBrowserOpen}>
-            <WorkspaceHeader
-              icon={<IconBrowser />}
-              name={m.explorer_browser()}
-              title={m.explorer_browser_hint()}
-              open={browserOpen}
-            >
-              <BrowserActions
-                count={shownFiles.length}
-                onNew={(kind) => newEntry(kind, null)}
-                onImport={onImport}
-                onImportFolder={() => directoryInput.current?.click()}
-              />
-            </WorkspaceHeader>
-            <CollapsibleContent className={nestClass} {...explorer.drop(null)}>
-              {found ? (
-                found.map((file) => (
-                  <FileRow key={file.id} explorer={explorer} file={file} />
-                ))
-              ) : (
-                <FolderTree explorer={explorer} parentId={null} />
-              )}
-              {files.length === 0 && folders.length === 0 ? (
-                <p className="p-2 text-xs text-muted-foreground">
-                  {m.explorer_empty()}
-                </p>
-              ) : null}
-            </CollapsibleContent>
-          </Collapsible>
+          <BrowserWorkspace
+            explorer={explorer}
+            count={shownFiles.length}
+            found={found}
+            empty={files.length === 0 && folders.length === 0}
+            open={browserOpen}
+            onOpenChange={setBrowserOpen}
+            onImport={onImport}
+            onImportFolder={() => directoryInput.current?.click()}
+          />
           {roots.map((root) => (
             <DiskWorkspace
               key={root.id}
@@ -504,16 +497,110 @@ export function FileExplorer({
   )
 }
 
+/**
+ * The macOS and Windows app's workspace: its first folder, where new files
+ * and folders go. The website's is in the browser.
+ */
+function useAppWorkspace(
+  askName: (request: NameRequest) => void,
+  run: (action: () => Promise<unknown>) => void,
+) {
+  const app = useDesktop()
+  const queryClient = useQueryClient()
+  const granted = useSelector(rootsStore, (roots) =>
+    roots.find((root) => root.access === 'granted'),
+  )
+  const workspace = app && granted
+  const newInWorkspace = (kind: Edit['kind']) => {
+    if (!workspace) return
+    run(async () => {
+      const vault = await queryClient.fetchQuery(vaultQuery(workspace))
+      askName(
+        newDiskEntry(
+          workspace,
+          vault,
+          '',
+          kind === 'folder' ? 'directory' : 'file',
+          () => queryClient.invalidateQueries({ queryKey: ['disk'] }),
+        ),
+      )
+    })
+  }
+  return { workspace, newInWorkspace }
+}
+
+/**
+ * Files kept in the browser. In the app, only those outside the open folders,
+ * so it shows when there are some.
+ */
+function BrowserWorkspace({
+  explorer,
+  count,
+  found,
+  empty,
+  open,
+  onOpenChange,
+  onImport,
+  onImportFolder,
+}: {
+  explorer: Explorer
+  count: number
+  /** What the search found, or null without one. */
+  found: ReadonlyArray<BrowserFile> | null
+  empty: boolean
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  onImport: () => void
+  onImportFolder: () => void
+}) {
+  const app = useDesktop()
+  if (app && empty) return null
+  return (
+    <Collapsible open={open} onOpenChange={onOpenChange}>
+      <WorkspaceHeader
+        icon={<IconBrowser />}
+        name={explorer.home}
+        title={app ? m.explorer_other_hint() : m.explorer_browser_hint()}
+        open={open}
+      >
+        <BrowserActions
+          count={count}
+          onNew={(kind) => explorer.newEntry(kind, null)}
+          onImport={onImport}
+          onImportFolder={onImportFolder}
+        />
+      </WorkspaceHeader>
+      <CollapsibleContent className={nestClass} {...explorer.drop(null)}>
+        {found ? (
+          found.map((file) => (
+            <FileRow key={file.id} explorer={explorer} file={file} />
+          ))
+        ) : (
+          <FolderTree explorer={explorer} parentId={null} />
+        )}
+        {empty ? (
+          <p className="p-2 text-xs text-muted-foreground">
+            {m.explorer_empty()}
+          </p>
+        ) : null}
+      </CollapsibleContent>
+    </Collapsible>
+  )
+}
+
 /** The sidebar's toggle, search field and New menu. */
 function ExplorerHeader({
   search,
   onSearch,
+  workspace,
   onNew,
   onImport,
   onImportFolder,
   onOpenFolder,
 }: {
   search: string
+  /** The folder new files go to, in the app. */
+  workspace: string | undefined
   onSearch: (search: string) => void
   onNew: (kind: Edit['kind']) => void
   onImport: () => void
@@ -584,7 +671,9 @@ function ExplorerHeader({
           <DropdownMenuContent align="end" className="w-60">
             <DropdownMenuGroup>
               <DropdownMenuLabel className="text-xs text-muted-foreground">
-                {m.explorer_in_browser()}
+                {workspace
+                  ? m.explorer_in_folder({ name: workspace })
+                  : m.explorer_in_browser()}
               </DropdownMenuLabel>
               <DropdownMenuItem onSelect={() => onNew('file')}>
                 <IconFilePlus />
@@ -602,16 +691,20 @@ function ExplorerHeader({
               </DropdownMenuLabel>
               <MenuEntry
                 icon={<IconUpload />}
-                label={m.explorer_import()}
-                description={m.explorer_import_hint()}
+                label={workspace ? m.file_open_disk() : m.explorer_import()}
+                description={
+                  workspace ? m.explorer_open_hint() : m.explorer_import_hint()
+                }
                 onSelect={onImport}
               />
-              <MenuEntry
-                icon={<IconFolderUp />}
-                label={m.explorer_import_folder()}
-                description={m.explorer_import_folder_hint()}
-                onSelect={onImportFolder}
-              />
+              {!workspace && (
+                <MenuEntry
+                  icon={<IconFolderUp />}
+                  label={m.explorer_import_folder()}
+                  description={m.explorer_import_folder_hint()}
+                  onSelect={onImportFolder}
+                />
+              )}
               {canOpenFolders ? (
                 <MenuEntry
                   icon={<IconFolderRoot />}
@@ -855,7 +948,7 @@ function MoveMenu({
           disabled={!entry.parentId}
           onSelect={() => explorer.move(entry.id, folder, null)}
         >
-          {m.explorer_browser()}
+          {explorer.home}
         </DropdownMenuItem>
         {explorer.folders
           .filter((f) => !folder || canMoveFolder(entry.id, f.id))

@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.10.0] - 2026-12-19
+
+### Added
+
+- In the macOS and Windows app, your files live in a workspace folder on your computer. Pick one the first time you open it, and open more folders whenever you like.
+- In the app, ⌘S (Ctrl+S) on a new file asks where to save it, starting in your workspace.
+
 ## [2.9.1] - 2026-12-18
 
 ### Fixed

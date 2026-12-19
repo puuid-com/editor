@@ -1,0 +1,32 @@
+// The editor also runs as a macOS and Windows app (puuid-com/editor-app),
+// which loads these pages with a bridge to its native side. There, files live
+// in folders on disk rather than in the browser: a workspace folder is always
+// open, and saving goes to a file in it.
+
+/** What the app adds to the page before the editor loads. */
+export interface Desktop {
+  /** The path suggested for the first workspace folder. */
+  defaultWorkspace: () => Promise<string>
+  /** Creates that folder if it's missing. */
+  createDefaultWorkspace: () => Promise<FileSystemDirectoryHandle>
+  /**
+   * Makes a handle read from IndexedDB work again. The app's handles are its
+   * own objects, and storing one keeps only its data.
+   */
+  reviveHandle: <T extends FileSystemHandle>(stored: T) => T
+  /** Awaited before the app closes. */
+  beforeQuit: (() => Promise<void>) | null
+}
+
+declare global {
+  interface Window {
+    editorDesktop?: Desktop
+  }
+}
+
+/** The bridge to the app around the page, or undefined on the website. */
+export const desktop = () =>
+  typeof window === 'undefined' ? undefined : window.editorDesktop
+
+export const reviveHandle = <T extends FileSystemHandle>(stored: T): T =>
+  desktop()?.reviveHandle(stored) ?? stored

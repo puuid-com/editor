@@ -1162,5 +1162,12 @@
   "download_pdf": "Télécharger le PDF…",
   "download_png": "Télécharger le PNG…",
   "file_copy_base64": "Copier en base64",
-  "zpl_settings_summary": "{width} × {height} po · {dpi} ppp"
+  "zpl_settings_summary": "{width} × {height} po · {dpi} ppp",
+  "workspace_title": "Choisir un espace de travail",
+  "workspace_description": "Editor conserve vos fichiers dans un dossier de cet ordinateur. Vous pouvez aussi ouvrir d’autres dossiers à tout moment.",
+  "workspace_choose": "Choisir un autre dossier…",
+  "workspace_use": "Utiliser ce dossier",
+  "explorer_open_hint": "Enregistre dans les mêmes fichiers",
+  "explorer_other": "Autres fichiers",
+  "explorer_other_hint": "Hors des dossiers ouverts"
 }
