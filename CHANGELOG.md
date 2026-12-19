@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.9.1] - 2026-12-18
+
+### Fixed
+
+- Saving a linked file now checks for edits made on disk while your save was being prepared and asks before overwriting them.
+- Expanding release notes keeps the correct numbering when a list starts at zero.
+
 ## [2.9.0] - 2026-12-17
 
 ### Added

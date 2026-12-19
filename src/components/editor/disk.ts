@@ -32,31 +32,38 @@ async function canWrite(handle: FileSystemFileHandle) {
   return (await handle.requestPermission(mode)) === 'granted'
 }
 
-async function write(id: string, handle: FileSystemFileHandle, quiet = false) {
+async function write(
+  id: string,
+  handle: FileSystemFileHandle,
+  quiet = false,
+  saved?: string,
+) {
   const text = textOf(id)
   // The file can disappear while a picker or permission prompt is open.
   if (text === undefined) return false
-  await writeFile(handle, isImageData(text) ? contentBlob(text) : text)
+  const committed = await writeFile(
+    handle,
+    isImageData(text) ? contentBlob(text) : text,
+    saved === undefined
+      ? undefined
+      : async () => {
+          const current = await readFileContent(await handle.getFile())
+          return current === saved || current === text
+        },
+  )
+  if (!committed) {
+    notify.error(m.disk_changed({ name: handle.name }), {
+      action: {
+        label: m.disk_overwrite(),
+        run: () => void saveToDisk(id, true),
+      },
+    })
+    return false
+  }
   const { lastModified } = await handle.getFile()
   await setDiskLink(id, { handle, saved: text, modified: lastModified })
   if (!quiet) notify.success(m.saved_to_disk({ name: handle.name }))
   return true
-}
-
-/**
- * Whether the file changed on disk since it was last read or written here.
- * A newer time with the same text, such as another page of the site saving
- * the same edit, doesn't count.
- */
-async function changedOnDisk(id: string) {
-  const link = diskStore.state[id]
-  if (!link) return false
-  const file = await link.handle.getFile()
-  if (file.lastModified === link.modified) return false
-  const text = await readFileContent(file)
-  if (text !== link.saved && text !== textOf(id)) return true
-  await setDiskLink(id, { ...link, saved: text, modified: file.lastModified })
-  return false
 }
 
 /**
@@ -82,16 +89,7 @@ export async function saveToDisk(id: string, force = false, quiet = false) {
       notify.error(m.disk_permission_denied({ name: handle.name }))
       return
     }
-    if (!force && (await changedOnDisk(id))) {
-      notify.error(m.disk_changed({ name: handle.name }), {
-        action: {
-          label: m.disk_overwrite(),
-          run: () => void saveToDisk(id, true),
-        },
-      })
-      return
-    }
-    await write(id, handle, quiet)
+    await write(id, handle, quiet, force ? undefined : link.saved)
   } catch (error) {
     notify.error(m.disk_save_failed({ name: handle.name }), {
       detail: errorDetail(error),

@@ -62,7 +62,7 @@ function fold(tokens: Token[], keep: number): [Token[], Token[]] {
         rest.push({
           ...list,
           items: list.items.slice(left),
-          start: list.ordered ? Number(list.start || 1) + left : list.start,
+          start: list.ordered ? Number(list.start) + left : list.start,
         })
         left = 0
         continue

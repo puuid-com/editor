@@ -189,11 +189,20 @@ async function entryAt(directory: FileSystemDirectoryHandle, name: string) {
 export async function writeFile(
   handle: FileSystemFileHandle,
   data: string | Blob,
+  canCommit?: () => Promise<boolean>,
 ) {
-  const stream = await handle.createWritable()
+  const options = { keepExistingData: false, mode: 'exclusive' }
+  const stream = await handle.createWritable(canCommit ? options : undefined)
   try {
     await stream.write(data)
+    // The replacement is still private until close. Recheck the original
+    // under the browser's writer lock, after even a slow staged write.
+    if (canCommit && !(await canCommit())) {
+      await stream.abort()
+      return false
+    }
     await stream.close()
+    return true
   } catch (error) {
     // Discard the temporary write without hiding the original failure if the
     // stream has already errored and aborting also rejects.

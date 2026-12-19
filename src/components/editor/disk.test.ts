@@ -53,6 +53,7 @@ describe('saving to disk', () => {
     quiet()
     const file = createFile('a.xml', '<a>new</a>')
     const { disk, handle } = fakeHandle('a.xml', 5)
+    disk.text = '<a/>'
     diskStore.setState(() => ({
       [file.id]: { handle, saved: '<a/>', modified: 5 },
     }))
@@ -82,6 +83,32 @@ describe('saving to disk', () => {
 
     notice?.action?.run()
     await vi.waitFor(() => expect(disk.text).toBe('<b>mine</b>'))
+  })
+
+  it('keeps an external edit that lands while a save is being staged', async () => {
+    const file = createFile('race.xml', 'local')
+    const { disk, handle, stream } = fakeHandle('race.xml', 5)
+    diskStore.setState(() => ({
+      [file.id]: { handle, saved: '', modified: 5 },
+    }))
+    stream.write.mockImplementationOnce(() => {
+      disk.text = 'external'
+      // Two writes can share a modification timestamp.
+      return Promise.resolve()
+    })
+
+    await saveToDisk(file.id)
+
+    expect(handle.createWritable).toHaveBeenCalledWith(
+      expect.objectContaining({ mode: 'exclusive' }),
+    )
+    expect(stream.abort).toHaveBeenCalledOnce()
+    expect(stream.close).not.toHaveBeenCalled()
+    expect(disk.text).toBe('external')
+    expect(diskStore.state[file.id]?.saved).toBe('')
+    expect(noticeStore.state?.message).toBe(
+      'race.xml changed on disk since it was opened here',
+    )
   })
 
   it("doesn't write without permission", async () => {
@@ -180,6 +207,7 @@ describe('saving to disk', () => {
     async (operation) => {
       const file = createFile('failed.xml', '<new/>')
       const { disk, handle, stream } = fakeHandle('failed.xml', 1)
+      disk.text = '<old/>'
       const failure = new Error('Disk is full')
       stream[operation].mockRejectedValue(failure)
       stream.abort.mockRejectedValue(new Error('Already errored'))
@@ -190,7 +218,7 @@ describe('saving to disk', () => {
       await saveToDisk(file.id)
 
       expect(stream.abort).toHaveBeenCalledWith(failure)
-      expect(disk.text).toBe('')
+      expect(disk.text).toBe('<old/>')
       expect(diskStore.state[file.id]?.saved).toBe('<old/>')
       expect(noticeStore.state).toMatchObject({
         tone: 'error',

@@ -26,6 +26,16 @@ describe('parseChangelog', () => {
     expect(entries.at(-1)?.date).toBe('2026-10-24')
   })
 
+  it('continues a zero-based ordered list across the fold', () => {
+    const bullets = Array.from(
+      { length: FOLD_OVER + 1 },
+      (_, i) => `${i}. Item ${i}`,
+    ).join('\n')
+    const [entry] = parseChangelog(`## [1.0.0] - 2026-12-18\n\n${bullets}\n`)
+    expect(entry.html).toContain('<ol start="0">')
+    expect(entry.more?.html).toContain(`<ol start="${FOLD_KEEP}">`)
+  })
+
   it('folds long releases after their first bullets, splitting a list', () => {
     const bullets = (from: number, count: number) =>
       Array.from({ length: count }, (_, i) => `- Change ${from + i}.`).join(

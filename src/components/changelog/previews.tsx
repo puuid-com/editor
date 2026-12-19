@@ -5855,6 +5855,20 @@ function NewVisit({ resumed }: { resumed?: boolean }) {
 }
 
 export const previews: Record<string, ComponentType> = {
+  '2.9.1': () => (
+    <BeforeAfter
+      className="p-3"
+      before={<span>{m.saved_to_disk({ name: 'notes.txt' })}</span>}
+      after={
+        <div className="grid gap-2">
+          <span>{m.disk_changed({ name: 'notes.txt' })}</span>
+          <span className="w-fit rounded border px-2 py-1">
+            {m.disk_overwrite()}
+          </span>
+        </div>
+      }
+    />
+  ),
   '2.9.0': () => (
     <Figure>
       <Shot>
