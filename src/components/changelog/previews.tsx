@@ -164,6 +164,21 @@ function SqlFormat() {
   )
 }
 
+const TABLE = `CREATE TABLE pets (
+\tid INTEGER PRIMARY KEY,
+\tname TEXT NOT NULL
+);
+
+INSERT INTO pets (id, name) VALUES
+(1, 'Milo'),
+(2, 'Luna');`
+
+const TABLE_BEFORE = `CREATE TABLE pets (id INTEGER PRIMARY KEY, name TEXT NOT NULL);
+
+INSERT INTO pets (id, name)
+VALUES (1, 'Milo')
+\t, (2, 'Luna');`
+
 /** The five feature tiles, as a ruled grid of their titles. */
 function MiniBento({ className }: { className?: string }) {
   const tiles = [
@@ -5855,6 +5870,12 @@ function NewVisit({ resumed }: { resumed?: boolean }) {
 }
 
 export const previews: Record<string, ComponentType> = {
+  '2.11.0': () => (
+    <BeforeAfter
+      before={<Code lines={sql(TABLE_BEFORE, 'roles')} wrap />}
+      after={<Code lines={sql(TABLE, 'roles')} />}
+    />
+  ),
   '2.10.0': () => (
     <Figure>
       <Shot>

@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.11.0] - 2026-12-19
+
+### Changed
+
+- Formatting SQL gives each column of a `CREATE TABLE` its own indented line.
+- Formatted `INSERT` statements keep `VALUES` at the end of the first line, with each row on its own line below and the comma last.
+
 ## [2.10.0] - 2026-12-19
 
 ### Added

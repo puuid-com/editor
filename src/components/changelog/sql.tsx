@@ -3,7 +3,7 @@ import type { CSSProperties, ReactNode } from 'react'
 import type { Line } from './kit'
 
 const SQL_KEYWORDS = new Set(
-  'SELECT FROM JOIN INNER LEFT ON WHERE AND OR AS ORDER BY DESC ASC GROUP LIMIT'.split(
+  'SELECT FROM JOIN INNER LEFT ON WHERE AND OR AS ORDER BY DESC ASC GROUP LIMIT CREATE TABLE PRIMARY KEY NOT NULL INSERT INTO VALUES'.split(
     ' ',
   ),
 )

@@ -119,6 +119,72 @@ describe('formatSql', () => {
     )
   })
 
+  it('gives each column and inserted row a line, comma last', () => {
+    const expected = `BEGIN TRANSACTION;
+
+CREATE TABLE purchases (
+\tpurchase_id INTEGER PRIMARY KEY,
+\tprice DECIMAL(10, 2) NOT NULL,
+\tFOREIGN KEY (customer_id) REFERENCES customers(customer_id)
+);
+
+INSERT INTO purchases (purchase_id, price) VALUES
+(101, 129.99),
+(102, 34.50);
+
+COMMIT;
+`
+    expect(formatSql(expected)).toBe(expected)
+    expect(formatSql(expected.replace(/\s+/g, ' ').trim() + '\n')).toBe(
+      expected,
+    )
+  })
+
+  it('opens the column list of any CREATE TABLE, and nothing else', () => {
+    expect(
+      formatSql(
+        'create temp table if not exists "t"(a int, b int) partition by range (a, b)',
+      ),
+    ).toBe(
+      'CREATE temp TABLE if NOT EXISTS "t" (\n\ta int,\n\tb int\n) PARTITION BY range (a, b)',
+    )
+    expect(formatSql('create table t as select f(a, b) from u')).toBe(
+      'CREATE TABLE t AS\nSELECT f(a, b)\nFROM u',
+    )
+    expect(formatSql('create index i on t (a, b)')).toBe(
+      'CREATE INDEX i ON t (a, b)',
+    )
+  })
+
+  it('keeps comments beside the column or row they describe', () => {
+    const sql = [
+      'CREATE TABLE t ( -- table',
+      '\ta int, -- first',
+      '\t-- above',
+      '\tb int, /* second */',
+      '\tc int -- last',
+      ');',
+      '',
+      'INSERT INTO t (a) VALUES',
+      '(1), -- one',
+      '-- above',
+      '(2);',
+    ].join('\n')
+    expect(formatSql(sql)).toBe(sql)
+  })
+
+  it('handles the other ways to insert', () => {
+    expect(formatSql('insert into t default values;')).toBe(
+      'INSERT INTO t default VALUES;',
+    )
+    expect(
+      formatSql('insert or replace into t (a) values (1), (2) returning a, b'),
+    ).toBe('INSERT OR replace INTO t (a) VALUES\n(1),\n(2)\nRETURNING a\n\t, b')
+    expect(formatSql('insert into t (a, b) select a, b from u')).toBe(
+      'INSERT INTO t (a, b)\nSELECT a\n\t, b\nFROM u',
+    )
+  })
+
   it('gives the same text when run again', () => {
     const once = formatSql(
       'insert into t (a, b) values (1, 2), (3, 4); update t set a = 1, b = 2 where c = 3',
