@@ -2,7 +2,7 @@ import { useForm } from '@tanstack/react-form'
 import { useQueryClient } from '@tanstack/react-query'
 import { useSelector } from '@tanstack/react-store'
 
-import { renameDiskFile } from './disk-workspace'
+import { renameAnywhere } from './rename-file'
 import { askRename, uiStore } from './ui-store'
 import { Button } from '#/components/ui/button'
 import {
@@ -15,7 +15,7 @@ import {
 } from '#/components/ui/dialog'
 import { Input } from '#/components/ui/input'
 import { Label } from '#/components/ui/label'
-import { filesCollection, renameFile } from '#/lib/store/files'
+import { filesCollection } from '#/lib/store/files'
 import { m } from '#/paraglide/messages'
 
 export function RenameDialog() {
@@ -41,21 +41,8 @@ function RenameForm({ id, name }: { id: string; name: string }) {
   const form = useForm({
     defaultValues: { name },
     onSubmit: async ({ value }) => {
-      // A file of a folder on disk is renamed there too.
-      if (filesCollection.get(id)?.location) {
-        if (await renameDiskFile(id, value.name)) {
-          askRename(null)
-          // The explorer lists the folder as read from disk.
-          await queryClient.invalidateQueries({ queryKey: ['disk'] })
-        }
-        return
-      }
-      return renameFile(id, value.name)?.isPersisted.promise.then(
-        () => askRename(null),
-        () => {
-          // The workspace reports the failed write; keep the draft open.
-        },
-      )
+      // On failure the draft stays open.
+      if (await renameAnywhere(id, value.name, queryClient)) askRename(null)
     },
   })
 

@@ -33,6 +33,7 @@ import {
   IconFolderPlus,
   IconFolderRoot,
   IconFolderUp,
+  IconGitCompare,
   IconGripVertical,
   IconInfoCircle,
   IconLayoutBottombar,
@@ -4550,6 +4551,109 @@ function ShellRedesign() {
   )
 }
 
+/**
+ * Since 2.12.0 each file is its own sheet, a clasp between two holds what they
+ * share, and a file's name opens the card of everything to do with it.
+ */
+function FileSheets() {
+  const body = 'border bg-background [&_pre]:h-64'
+  const header =
+    'relative z-10 flex h-8 min-w-0 flex-1 items-center rounded-t-lg border border-b-0 bg-background px-1'
+  const name = (file: string, open?: boolean) => (
+    <span
+      className={cn(
+        'flex h-6 min-w-0 items-center gap-1.5 rounded-md px-2 text-[11px] font-medium',
+        open && 'bg-muted',
+      )}
+    >
+      <IconFileCode className="size-3.5 shrink-0 text-(--hl-amber)" />
+      <span className="truncate">{file}</span>
+      <IconChevronDown className="size-3 shrink-0 text-muted-foreground" />
+    </span>
+  )
+  const tiles = [
+    { icon: <IconWand />, label: m.action_format() },
+    { icon: <IconCopy />, label: m.card_copy() },
+    { icon: <IconShare />, label: m.card_share() },
+    { icon: <IconDownload />, label: m.file_download() },
+  ]
+  const actions = [
+    { icon: <IconGitCompare />, label: m.compare_with() },
+    { icon: <IconLayoutColumns />, label: m.card_place() },
+  ]
+  return (
+    <Figure>
+      <Shot className="bg-sidebar p-2">
+        <div className="flex">
+          <div className={cn(header, 'after:sheet-fillet-right')}>
+            {name('order.xml', true)}
+          </div>
+          <div className="relative w-28 shrink-0">
+            <div className="absolute inset-x-1.5 top-0.5 flex h-6 items-center justify-center gap-1.5 rounded-full border bg-background text-[11px] font-medium [&_svg]:size-3.5">
+              <IconGitCompare />
+              {m.seam_compare()}
+              <IconChevronDown className="text-muted-foreground" />
+            </div>
+          </div>
+          <div className={cn(header, 'before:sheet-fillet-left')}>
+            {name('order-new.xml')}
+          </div>
+        </div>
+        <div className="grid grid-cols-2 gap-2">
+          <div className={cn(body, 'rounded-lg rounded-tl-none')}>
+            <Code lines={ORDER} />
+          </div>
+          <div className={cn(body, 'rounded-lg rounded-tr-none')}>
+            <Code
+              lines={ORDER.map((line) => line.replace('shipped', 'delivered'))}
+            />
+          </div>
+        </div>
+        <div className="absolute top-11 left-3 z-20 grid w-64 max-w-[calc(100%-1.5rem)] gap-2 rounded-lg border bg-popover p-2 shadow-md [&_svg]:size-3.5 [&_svg]:shrink-0">
+          <span className="flex h-7 items-center gap-1.5 rounded-md border px-2 font-medium">
+            <IconFileCode className="text-(--hl-amber)" />
+            order.xml
+            <span className="ml-auto flex items-center gap-1 font-normal text-muted-foreground">
+              XML
+              <IconChevronDown />
+            </span>
+          </span>
+          <span className="grid grid-cols-4 gap-1">
+            {tiles.map(({ icon, label }) => (
+              <span
+                key={label}
+                className="grid h-11 min-w-0 place-items-center content-center gap-1 rounded-md bg-secondary px-0.5 text-[10px]"
+              >
+                {icon}
+                <span className="max-w-full truncate">{label}</span>
+              </span>
+            ))}
+          </span>
+          <span className="flex items-center justify-between px-1 text-muted-foreground">
+            {m.card_panel()}
+            <Switch size="sm" defaultChecked />
+          </span>
+          <span className="-mx-2 grid grid-cols-2 border-t px-2 pt-2">
+            {actions.map(({ icon, label }) => (
+              <span
+                key={label}
+                className="flex min-w-0 items-center gap-1.5 px-1 [&_svg]:text-muted-foreground"
+              >
+                {icon}
+                <span className="truncate">{label}</span>
+              </span>
+            ))}
+          </span>
+          <span className="-mx-2 flex items-center justify-between border-t px-3 pt-2">
+            {m.card_close()}
+            <span className="text-destructive">{m.explorer_delete_file()}</span>
+          </span>
+        </div>
+      </Shot>
+    </Figure>
+  )
+}
+
 /** Since 1.50.0 the About page leads with a headline and two actions. */
 function AboutHero() {
   const copy = (
@@ -5870,6 +5974,7 @@ function NewVisit({ resumed }: { resumed?: boolean }) {
 }
 
 export const previews: Record<string, ComponentType> = {
+  '2.12.0': () => <FileSheets />,
   '2.11.0': () => (
     <BeforeAfter
       before={<Code lines={sql(TABLE_BEFORE, 'roles')} wrap />}

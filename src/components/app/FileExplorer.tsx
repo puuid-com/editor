@@ -40,7 +40,7 @@ import {
 } from './explorer-rows'
 import type { NameRequest } from './NameDialog'
 import { Once } from './Once'
-import { deleteFolders, importFiles, showFile } from './files'
+import { deleteFolders, duplicateFile, importFiles, showFile } from './files'
 import { FileIcon } from './FileIcon'
 import { ToolbarButton } from './ToolbarButton'
 import { askDelete, closeTab, setPalette } from './ui-store'
@@ -97,7 +97,7 @@ import {
 import { useCanOpenFolders } from '#/hooks/use-can-open-folders'
 import { useDesktop } from '#/hooks/use-desktop'
 import type { WorkspaceFile } from '#/hooks/use-files'
-import { createFile, filesCollection, renameFile } from '#/lib/store/files'
+import { createFile, renameFile } from '#/lib/store/files'
 import {
   foldersCollection,
   saveFolder,
@@ -246,18 +246,6 @@ function expandTo(collapsed: ReadonlySet<string>, folderId: string | null) {
     id = foldersCollection.get(id)?.parentId ?? null
   }
   return next
-}
-
-async function duplicateFile(id: string, parentId: string | null) {
-  const file = filesCollection.get(id)
-  if (!file) return
-  const copy = createFile(file.name, file.content, file.profileId)
-  if (file.zplSettings)
-    await filesCollection.update(copy.id, (draft) => {
-      draft.zplSettings = file.zplSettings
-    }).isPersisted.promise
-  await moveFile(copy.id, parentId)
-  setActive(copy.id)
 }
 
 export function FileExplorer({

@@ -30,6 +30,10 @@ export function TabClose({ file, active }: { file: TabFile; active: boolean }) {
   )
 }
 
+/** A small button at the end of a tab. */
+export const tabButtonClass =
+  'relative grid size-5 shrink-0 place-items-center rounded-sm text-muted-foreground outline-none after:absolute after:-inset-y-1.5 after:inset-x-0 hover:bg-foreground/10 hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 max-md:size-8'
+
 /** The close button's look, shared by file tabs and the settings tab. */
 export function TabCloseButton({
   label,
@@ -49,9 +53,11 @@ export function TabCloseButton({
       aria-label={label}
       onClick={onClick}
       className={cn(
-        'group/close relative grid size-5 shrink-0 place-items-center rounded-sm text-muted-foreground outline-none after:absolute after:-inset-1.5 hover:bg-foreground/10 hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 max-md:after:-inset-3',
+        tabButtonClass,
+        'group/close',
         hidden &&
-          'max-md:hidden md:opacity-0 md:group-hover/tab:opacity-100 md:focus-visible:opacity-100',
+          // Over the end of the name, so tabs don't hold room for it.
+          'max-md:hidden md:absolute md:right-1 md:bg-muted md:opacity-0 md:group-hover/tab:opacity-100 md:hover:bg-[color-mix(in_oklch,var(--muted),var(--foreground)_10%)] md:focus-visible:opacity-100',
       )}
     >
       {children ?? <IconX className="size-3" />}

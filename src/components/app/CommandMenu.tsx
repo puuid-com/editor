@@ -1,43 +1,44 @@
 import { exportMarkdownPdf } from '#/components/markdown/pdf/export-store'
 import {
-  IconSettings,
-  IconListSearch,
   IconArchive,
   IconArrowBackUp,
   IconArrowForwardUp,
+  IconArrowsMaximize,
+  IconArrowsMinimize,
   IconCheck,
-  IconTextSize,
-  IconTypography,
   IconClipboard,
+  IconColumnsOff,
   IconCopy,
   IconDatabaseExport,
   IconDatabaseImport,
   IconDeviceFloppy,
   IconDownload,
+  IconEyeEdit,
   IconFilePlus,
   IconFileSettings,
   IconFolderOpen,
   IconFolderRoot,
   IconGitCompare,
   IconHighlight,
-  IconLink,
-  IconMoon,
-  IconArrowsMaximize,
-  IconArrowsMinimize,
-  IconColumnsOff,
-  IconTextWrap,
   IconLayoutSidebar,
   IconLayoutSidebarRight,
+  IconLink,
+  IconListSearch,
+  IconMarkdown,
+  IconMoon,
   IconPencil,
   IconPlus,
   IconReplace,
+  IconSettings,
   IconTagMinus,
+  IconTextSize,
+  IconTextWrap,
   IconTrash,
-  IconUserCircle,
-  IconEyeEdit,
-  IconMarkdown,
   IconTxt,
+  IconTypography,
+  IconUserCircle,
   IconVariable,
+  IconWand,
 } from '@tabler/icons-react'
 import { useSelector } from '@tanstack/react-store'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
@@ -75,6 +76,7 @@ import {
   applyDefaultsActive,
   copyFile,
   downloadFile,
+  formatActive,
   highlightAtCursor,
   historyDepth,
   redoActive,
@@ -125,7 +127,7 @@ import {
 } from '#/components/editor/word-wrap'
 import { codeFonts, codeSizes } from '#/lib/code-font'
 import { m } from '#/paraglide/messages'
-import { hasVariables, isPlain } from '#/lib/document'
+import { canFormat, hasVariables, isPlain } from '#/lib/document'
 import type { DocLanguage } from '#/lib/document'
 
 /** Centered palette of files and actions, opened with ⌘K or the logo. */
@@ -556,6 +558,15 @@ function CurrentFile({
               </CommandItem>
             ),
           )}
+        {type && canFormat(type.language) && (
+          <CommandItem onSelect={() => run(formatActive)}>
+            <IconWand />
+            {m.action_format()}
+            <CommandShortcut>
+              <ShortcutKeys shortcut={shortcuts.format} />
+            </CommandShortcut>
+          </CommandItem>
+        )}
         <CommandItem onSelect={() => run(() => askRename(activeId))}>
           <IconPencil />
           {m.file_rename()}

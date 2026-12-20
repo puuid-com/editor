@@ -348,6 +348,89 @@ export function paneNeighbor(
   return best?.id
 }
 
+/** Where two panes touch: side by side in a row, or one above the other. */
+export interface PaneSeam {
+  direction: 'row' | 'column'
+  /** The pane on the left, or above. */
+  a: string
+  /** The pane on the right, or below. */
+  b: string
+}
+
+/** The pane at the start of the edge `node` shares with the next one. */
+export function edgePane(
+  node: PaneLayout,
+  direction: PaneSeam['direction'],
+): string {
+  if (isLeaf(node)) return node.pane
+  const child =
+    node.direction === direction ? node.children.at(-1) : node.children[0]
+  return edgePane(child ?? node.children[0], direction)
+}
+
+/** One seam per boundary, between the two panes that meet where it starts. */
+export function paneSeams(layout: PaneLayout | undefined): Array<PaneSeam> {
+  if (!layout || isLeaf(layout)) return []
+  const { direction, children } = layout
+  return children.flatMap((child, i) => [
+    ...(i > 0
+      ? [
+          {
+            direction,
+            a: edgePane(children[i - 1], direction),
+            b: layoutPanes(child)[0],
+          },
+        ]
+      : []),
+    ...paneSeams(child),
+  ])
+}
+
+/** How wide each pane is when the whole arrangement is `width` wide. */
+export function paneWidths(
+  layout: PaneLayout | undefined,
+  width: number,
+): ReadonlyMap<string, number> {
+  if (!layout) return new Map()
+  if (isLeaf(layout)) return new Map([[layout.pane, width]])
+  const parts = shares(layout)
+  return new Map(
+    layout.children.flatMap((child, i) => [
+      ...paneWidths(
+        child,
+        layout.direction === 'row' ? (width * parts[i]) / 100 : width,
+      ),
+    ]),
+  )
+}
+
+/** The arrangement with `gone` left out and its room given to `keep`. */
+export function coverPane(
+  layout: PaneLayout | undefined,
+  gone: string,
+  keep: string,
+): PaneLayout | undefined {
+  const cover = (node: PaneLayout): PaneLayout => {
+    if (isLeaf(node)) return node
+    const at = (pane: string) =>
+      node.children.findIndex((c) => isLeaf(c) && c.pane === pane)
+    const [from, to] = [at(gone), at(keep)]
+    if (from < 0 || to < 0)
+      return splitOf(node, node.children.map(cover), shares(node))
+    const sizes = shares(node)
+    sizes[to] += sizes[from]
+    const rest = <T>(list: Array<T>) => list.filter((_, i) => i !== from)
+    const children = rest(node.children)
+    return children.length === 1
+      ? children[0]
+      : splitOf(node, children, rest(sizes))
+  }
+  const covered = layout && cover(layout)
+  return layoutPanes(covered).includes(gone)
+    ? removePane(layout, gone)
+    : covered
+}
+
 /** The panes and their arrangement, matched to the open files. */
 export function normalizeWorkspace(
   stored: {

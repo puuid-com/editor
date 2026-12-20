@@ -14,6 +14,7 @@ import type {
   FilePaneGroup,
   PaneEdge,
   PaneLayout,
+  PaneSeam,
 } from '#/lib/store/pane-layout'
 
 export { MAX_PANES }
@@ -130,6 +131,31 @@ export function swapPane(paneId: string, edge: PaneEdge) {
   if (other) savePanes(panes, undefined, swapPanes(layout, paneId, other))
 }
 
+/** Trades the places of two panes. */
+export function swapPair(a: string, b: string) {
+  const { panes, layout } = current()
+  savePanes(panes, undefined, swapPanes(layout, a, b))
+}
+
+/** Puts `paneId` against `targetId`: under it, or on its right. */
+export function turnPair(
+  targetId: string,
+  paneId: string,
+  direction: PaneSeam['direction'],
+) {
+  const { panes, layout } = current()
+  savePanes(
+    panes,
+    undefined,
+    dockPane(
+      layout,
+      paneId,
+      targetId,
+      direction === 'row' ? 'right' : 'bottom',
+    ),
+  )
+}
+
 /** Puts every tab back in one pane, in pane order, keeping the active file. */
 export function joinPanes() {
   const { panes } = current()
@@ -152,7 +178,7 @@ export function joinPanes() {
 }
 
 /** Moves a pane's tabs into `targetId` and takes the pane away. */
-function mergePane(paneId: string, targetId: string) {
+export function mergePane(paneId: string, targetId: string) {
   const { panes, layout } = current()
   const closed = panes.find((p) => p.id === paneId)
   const target = panes.find((p) => p.id === targetId)
@@ -165,14 +191,6 @@ function mergePane(paneId: string, targetId: string) {
     undefined,
     removePane(layout, paneId),
   )
-}
-
-/** Closing a pane merges its tabs into its neighbour, preserving every file. */
-export function hidePane(paneId: string) {
-  const { panes } = current()
-  const index = panes.findIndex((p) => p.id === paneId)
-  if (panes.length < 2 || index < 0) return
-  mergePane(paneId, panes[index === 0 ? 1 : index - 1].id)
 }
 
 /** Keeps the sizes a split's panes were dragged to. */

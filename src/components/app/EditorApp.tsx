@@ -125,8 +125,11 @@ export function EditorApp() {
         activeId={activeId}
         onImport={openFromDisk}
       />
-      {/* The workspace sheet: panes above, the active file's bar below. */}
-      <SidebarInset id="main" className="min-h-0 min-w-0 overflow-hidden">
+      {/* The files' sheets on the frame, the active file's bar under them. */}
+      <SidebarInset
+        id="main"
+        className="min-h-0 min-w-0 overflow-hidden bg-sidebar md:peer-data-[variant=inset]:mb-0 md:peer-data-[variant=inset]:rounded-none md:peer-data-[variant=inset]:border-0"
+      >
         <div className="min-h-0 flex-1">
           {activeId ? (
             <MixedWorkspace

@@ -1,5 +1,19 @@
 # Changelog
 
+## [2.12.0] - 2026-12-20
+
+### Added
+
+- Files on screen together are joined by one control between them: compare them, scroll them together, swap them, stack them or put them back in one pane.
+- Click the name of the file you're on to open its card: rename it, change its type, format, copy, share, download, compare, move, close or delete it.
+- Run Format from the command menu (⌘K, Ctrl+K).
+
+### Changed
+
+- Each file on screen is its own sheet. The buttons that were along the bottom and in each pane's menu are now in the file's card, or between the two files they act on.
+- Comparing two files on screen joins them into one sheet, with the number of differences between their names. Press Done or Esc to go back to editing.
+- Right-clicking a tab opens the file's card instead of a menu.
+
 ## [2.11.0] - 2026-12-19
 
 ### Changed

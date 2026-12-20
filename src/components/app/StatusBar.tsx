@@ -2,7 +2,6 @@ import { simplifySelection } from '@codemirror/commands'
 import { Suspense, lazy } from 'react'
 import { useSelector } from '@tanstack/react-store'
 
-import { ActionBar } from './ActionBar'
 import { CenterMenu } from './CenterMenu'
 import { MarkdownLiveToggle } from './MarkdownLiveToggle'
 import { StatusNotice } from './StatusNotice'
@@ -11,9 +10,8 @@ import { editorStore, getView } from '#/components/editor/editor-store'
 import { HighlightsBar } from '#/components/highlights/HighlightsBar'
 import { Button } from '#/components/ui/button'
 import { Kbd } from '#/components/ui/kbd'
-import { Separator } from '#/components/ui/separator'
 import { useFileEmpty } from '#/hooks/use-files'
-import { hasVariables, isPlain } from '#/lib/document'
+import { isPlain } from '#/lib/document'
 import { m } from '#/paraglide/messages'
 
 const ZplStatusControls = lazy(() =>
@@ -23,10 +21,10 @@ const ZplStatusControls = lazy(() =>
 )
 
 /**
- * Bottom bar of the workspace, laid out the same for every file type: the
- * draft's controls or highlights on the left, then the latest notice in the
- * free space; on the right the file's profile, variables and actions, then
- * the settings of its type, like a note's live preview or a label's size.
+ * The line under the sheets, on the app's frame: the draft's controls or the
+ * highlights on the left, the latest notice in the free space, and on the
+ * right the settings of the file's type, like a note's live preview or a
+ * label's size. What there is to do with a file is in its card.
  */
 export function StatusBar({
   leading,
@@ -46,7 +44,7 @@ export function StatusBar({
   const plain = isPlain(language)
 
   const footer =
-    'flex h-12 shrink-0 items-center gap-1 overflow-x-auto border-t px-1.5 text-[11px] whitespace-nowrap text-muted-foreground [scrollbar-width:none] md:h-9'
+    'flex h-12 shrink-0 items-center gap-1 overflow-x-auto px-1.5 text-[11px] whitespace-nowrap text-muted-foreground [scrollbar-width:none] max-md:border-t max-md:bg-background md:h-9'
   if (settings)
     return (
       <footer className={footer}>
@@ -60,18 +58,13 @@ export function StatusBar({
       <CursorCount />
       {typed && !plain && <HighlightsBar />}
       <StatusNotice local={language !== 'zpl'} />
-      {typed && hasVariables(language) && <ActionBar />}
       {typed && language === 'zpl' && (
-        <>
-          <Divider />
-          <Suspense>
-            <ZplStatusControls fileId={activeId} />
-          </Suspense>
-        </>
+        <Suspense>
+          <ZplStatusControls fileId={activeId} />
+        </Suspense>
       )}
       {activeId && language === 'md' && (
         <>
-          {typed && <Divider />}
           <MarkdownLiveToggle />
           <CenterMenu />
         </>
@@ -102,15 +95,5 @@ function CursorCount() {
       <Kbd>Esc</Kbd>
       <span className="sr-only">{m.edit_single_cursor()}</span>
     </Button>
-  )
-}
-
-/** A hairline between two groups of the bar's controls. */
-function Divider() {
-  return (
-    <Separator
-      orientation="vertical"
-      className="mx-1 data-vertical:h-4 data-vertical:self-center"
-    />
   )
 }

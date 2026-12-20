@@ -365,3 +365,16 @@ export async function importFiles(list: FileList | Array<File>) {
   }
   if (last) setActive(last)
 }
+
+/** Copies a file kept in this browser, label settings included, and opens the copy. */
+export async function duplicateFile(id: string, parentId: string | null) {
+  const file = filesCollection.get(id)
+  if (!file) return
+  const copy = createFile(file.name, file.content, file.profileId)
+  if (file.zplSettings)
+    await filesCollection.update(copy.id, (draft) => {
+      draft.zplSettings = file.zplSettings
+    }).isPersisted.promise
+  await moveFile(copy.id, parentId)
+  setActive(copy.id)
+}

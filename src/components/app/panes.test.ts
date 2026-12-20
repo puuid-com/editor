@@ -4,26 +4,32 @@ import { createFile, filesCollection } from '#/lib/store/files'
 import { settleWrites } from '#/lib/store/persist'
 import { workspaceReady } from '#/lib/store/workspace'
 import {
+  coverPane,
   dockPane,
+  edgePane,
   layoutPanes,
   movePaneTab,
   normalizeLayout,
   normalizePanes,
   paneNeighbor,
+  paneSeams,
+  paneWidths,
   removePane,
   swapPanes,
 } from '#/lib/store/pane-layout'
 import {
   dropPane,
   dropTab,
-  hidePane,
   joinPanes,
+  mergePane,
   moveTab,
   openBeside,
   savePanes,
   saveSplitSizes,
   setZoomed,
+  swapPair,
   swapPane,
+  turnPair,
 } from './panes'
 import type { PaneLayout } from '#/lib/store/pane-layout'
 import { closeTabs } from './files'
@@ -141,6 +147,34 @@ describe('pane arrangement', () => {
     expect(paneNeighbor(grid, 'a', 'bottom')).toBeUndefined()
     expect(shape(swapPanes(grid, 'a', 'd'))).toEqual(['d', ['b', 'a'], 'c'])
   })
+  it('joins the panes that meet at the top of each boundary', () => {
+    const grid = dockPane(row, 'd', 'b', 'bottom')
+    expect(paneSeams(grid)).toEqual([
+      { direction: 'row', a: 'a', b: 'b' },
+      { direction: 'column', a: 'b', b: 'd' },
+      { direction: 'row', a: 'b', b: 'c' },
+    ])
+    expect(edgePane(grid, 'row')).toBe('c')
+    expect(paneSeams({ pane: 'a' })).toEqual([])
+    expect(paneSeams(undefined)).toEqual([])
+  })
+  it('works out how wide each pane is', () => {
+    const split = dockPane({ pane: 'a' }, 'b', 'a', 'right')
+    expect([...paneWidths(dockPane(split, 'c', 'b', 'bottom'), 900)]).toEqual([
+      ['a', 450],
+      ['b', 450],
+      ['c', 450],
+    ])
+    expect(paneWidths(undefined, 900).size).toBe(0)
+  })
+  it('gives a covered pane’s room to the one over it', () => {
+    const covered = coverPane(row, 'a', 'b')
+    expect(shape(covered)).toEqual(['b', 'c'])
+    expect(sizes(covered)?.b).toBeCloseTo(200 / 3)
+    const grid = dockPane(row, 'd', 'b', 'bottom')
+    expect(shape(coverPane(grid, 'b', 'd'))).toEqual(['a', 'd', 'c'])
+    expect(shape(coverPane(grid, 'a', 'd'))).toEqual([['b', 'd'], 'c'])
+  })
 })
 
 describe('pane actions', () => {
@@ -173,7 +207,7 @@ describe('pane actions', () => {
       [a],
       [b, c],
     ])
-    hidePane(right)
+    mergePane(right, 'left')
     expect(sessionStore.state.panes).toEqual([group('left', [a, b, c], c)])
     expect(
       [a, b, c].every((id) => filesCollection.get(id)?.deletedAt === null),
@@ -270,10 +304,21 @@ describe('pane actions', () => {
       [a],
     ])
     expect(sessionStore.state.zoomed).toBe(true)
-    hidePane('one')
+    mergePane('one', 'two')
     expect(sessionStore.state.panes).toEqual([group('two', [b, c, a], a)])
     expect(sessionStore.state.layout).toEqual({ pane: 'two' })
     expect(sessionStore.state.zoomed).toBe(false)
+  })
+  it('swaps, stacks and unstacks two panes that touch', () => {
+    const [a, b] = ['a.xml', 'b.xml'].map((name) => createFile(name).id)
+    savePanes([group('one', [a]), group('two', [b])], a)
+    swapPair('one', 'two')
+    expect(shape(sessionStore.state.layout)).toEqual(['two', 'one'])
+    turnPair('two', 'one', 'column')
+    expect(shape(sessionStore.state.layout)).toEqual(['two', 'one'])
+    expect(direction(sessionStore.state.layout)).toBe('column')
+    turnPair('two', 'one', 'row')
+    expect(direction(sessionStore.state.layout)).toBe('row')
   })
   it('shows a new pane even when another was maximized', () => {
     const [a, b, c] = ['a.xml', 'b.xml', 'c.xml'].map(

@@ -191,6 +191,39 @@
   --sql-operator: oklch(0.74 0 0);
 }
 
+/* Where a sheet's header stops short of its body, the corner between the two
+   curves out to meet the body's edge. Used on `before` and `after`. */
+@utility sheet-fillet-left {
+  --fillet-at: 0 0;
+  right: 100%;
+  @apply sheet-fillet;
+}
+@utility sheet-fillet-right {
+  --fillet-at: 100% 0;
+  left: 100%;
+  @apply sheet-fillet;
+}
+@utility sheet-fillet {
+  position: absolute;
+  bottom: -1px;
+  width: 9px;
+  height: 9px;
+  pointer-events: none;
+  content: '';
+  background:
+    radial-gradient(
+      circle at var(--fillet-at),
+      transparent 7.75px,
+      var(--border) 8.25px 8.75px,
+      transparent 9.25px
+    ),
+    radial-gradient(
+      circle at var(--fillet-at),
+      transparent 8px,
+      var(--background) 8.5px
+    );
+}
+
 @theme inline {
   --font-sans: 'Geist Variable', ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--code-font);

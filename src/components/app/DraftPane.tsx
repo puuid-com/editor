@@ -14,6 +14,7 @@ import { useEffect, useRef } from 'react'
 import { CommandMenuButton } from './CommandMenuButton'
 import { openFolder } from './disk-workspace'
 import { FILE_TYPES } from './file-type'
+import { sheetClass } from './seam'
 import {
   draftName,
   draftStore,
@@ -136,7 +137,7 @@ export function DraftPane() {
 
   const name = draftName(language)
   return (
-    <section aria-label={name} className="flex h-full min-w-0 flex-col">
+    <section aria-label={name} className={sheetClass}>
       <header className="flex h-12 shrink-0 items-center gap-0.5 border-b px-1.5 md:h-10">
         <SidebarTrigger className="shrink-0 text-muted-foreground max-md:size-11 md:hidden" />
         <span className="flex h-9 max-w-56 min-w-0 items-center rounded-md bg-muted px-2.5 text-xs font-medium text-foreground md:h-7">

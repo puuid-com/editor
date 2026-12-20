@@ -48,6 +48,15 @@ function rows() {
   )
 }
 
+function openOptions() {
+  fireEvent.keyDown(
+    screen.getByRole('button', { name: 'Comparison options' }),
+    {
+      key: 'Enter',
+    },
+  )
+}
+
 // jsdom lays nothing out; the list needs a height to show rows in.
 const sizes = ['clientHeight', 'clientWidth'] as const
 beforeAll(() => {
@@ -104,7 +113,8 @@ describe('CompareView', () => {
     setDiffLayout('split')
     open('<r/>', '<s/>')
     await screen.findByText('Lines added: 1, removed: 1, in 1 changes')
-    fireEvent.click(screen.getByRole('radio', { name: 'Unified' }))
+    openOptions()
+    fireEvent.click(screen.getByRole('menuitemradio', { name: 'Unified' }))
     expect(editorPrefs.state.diffLayout).toBe('unified')
     expect(rows()).toEqual(['@@ -1,1 +1,1 @@', '1-<r/>', '1+<s/>'])
   })
@@ -113,8 +123,10 @@ describe('CompareView', () => {
     setDiffLayout('split')
     open('<r/>', '<s/>', false)
     await screen.findByText('Lines added: 1, removed: 1, in 1 changes')
-    expect(screen.queryByRole('radio', { name: 'Split' })).toBeNull()
     expect(rows()).toHaveLength(3)
+    openOptions()
+    expect(screen.getAllByRole('menuitemcheckbox')).toHaveLength(2)
+    expect(screen.queryByRole('menuitemradio', { name: 'Split' })).toBeNull()
   })
 
   it('marks the changed words', async () => {

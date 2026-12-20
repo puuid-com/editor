@@ -1,13 +1,11 @@
 import {
   IconAdjustmentsHorizontal,
   IconAlertTriangle,
-  IconArrowRight,
   IconArrowsExchange,
   IconChevronDown,
   IconChevronUp,
   IconLayoutColumns,
   IconLayoutRows,
-  IconX,
 } from '@tabler/icons-react'
 import { useHotkey } from '@tanstack/react-hotkeys'
 import { useSelector } from '@tanstack/react-store'
@@ -15,6 +13,8 @@ import { useMemo, useRef, useState } from 'react'
 
 import { DiffBody } from './DiffBody'
 import { SideSyntax, syntaxRules } from './highlight'
+import { FileIcon } from '#/components/app/FileIcon'
+import { claspClass } from '#/components/app/seam'
 import { ToolbarButton } from '#/components/app/ToolbarButton'
 import {
   endCompare,
@@ -25,10 +25,14 @@ import {
 } from '#/components/app/ui-store'
 import { getView } from '#/components/editor/editor-store'
 import { editorPrefs, setDiffLayout } from '#/components/editor/word-wrap'
+import { Button } from '#/components/ui/button'
 import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
   DropdownMenuContent,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '#/components/ui/dropdown-menu'
 import {
@@ -37,18 +41,11 @@ import {
   EmptyHeader,
   EmptyTitle,
 } from '#/components/ui/empty'
-import { Separator } from '#/components/ui/separator'
-import { ToggleGroup, ToggleGroupItem } from '#/components/ui/toggle-group'
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from '#/components/ui/tooltip'
 import { useFileContent } from '#/hooks/use-files'
 import { useHighlights } from '#/hooks/use-highlights'
 import { useFormatSettings } from '#/hooks/use-profiles'
 import { compareTexts } from '#/lib/compare'
-import { diffLines, diffRows, diffStat, reveal } from '#/lib/diff'
+import { diffLines, diffRows, reveal } from '#/lib/diff'
 import { languageOf } from '#/lib/document'
 import { shortcuts } from '#/lib/shortcuts'
 import { cn } from '#/lib/utils'
@@ -216,106 +213,91 @@ function CompareFiles({
   return (
     <section
       aria-label={m.compare_label({ a: original.name, b: changed.name })}
-      className="flex h-full min-h-0 flex-col"
+      className="@container flex h-full min-h-0 flex-col"
     >
       {/* The editor's syntax colours, even with no editor on the page. */}
       <style>{syntaxRules}</style>
-      <div className="flex h-11 shrink-0 items-center gap-1 border-b pr-1 pl-3 text-[11px] text-muted-foreground md:h-8">
-        <Stats
-          added={fileDiff.added}
-          removed={fileDiff.removed}
-          changes={changes}
+      {/* The files' names take their own line where one can't hold it all. */}
+      <header className="flex shrink-0 flex-wrap items-center gap-x-2 gap-y-1 border-b px-3 py-1.5 @xl:grid @xl:h-12 @xl:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] @xl:py-0 @xl:md:h-10">
+        <SideName
+          name={original.name}
+          count={fileDiff.removed}
+          side="removed"
         />
-        {texts.unparsed !== null && (
-          <span className="ml-2 flex min-w-0 items-center gap-1 text-foreground">
-            <IconAlertTriangle className="size-3.5 shrink-0" />
-            <span className="truncate">
-              {m.compare_unparsed({ name: texts.unparsed })}
+        <div
+          role="toolbar"
+          aria-label={m.compare_changes({ count: changes })}
+          className={claspClass}
+        >
+          <ToolbarButton
+            label={m.compare_previous()}
+            shortcut={shortcuts.previousChange}
+            disabled={!changes}
+            onClick={() => nav.current?.previous()}
+          >
+            <IconChevronUp />
+          </ToolbarButton>
+          <span aria-live="polite" className="px-1 tabular-nums">
+            <span className="sr-only">
+              {changes
+                ? m.compare_stats({
+                    added: fileDiff.added,
+                    removed: fileDiff.removed,
+                    count: changes,
+                  })
+                : m.compare_no_changes()}
+            </span>
+            <span aria-hidden className="font-medium">
+              {changes
+                ? m.compare_changes({ count: changes })
+                : m.compare_no_changes()}
             </span>
           </span>
-        )}
-        <div className="flex-1" />
-        <ToolbarButton
-          label={m.compare_previous()}
-          shortcut={shortcuts.previousChange}
-          disabled={!changes}
-          onClick={() => nav.current?.previous()}
-        >
-          <IconChevronUp />
-        </ToolbarButton>
-        <ToolbarButton
-          label={m.compare_next()}
-          shortcut={shortcuts.nextChange}
-          disabled={!changes}
-          onClick={() => nav.current?.next()}
-        >
-          <IconChevronDown />
-        </ToolbarButton>
-        <Separator
-          orientation="vertical"
-          className="mx-1 data-vertical:h-4 data-vertical:self-center"
-        />
-        {wide && <LayoutToggle layout={layout} />}
-        <ToolbarButton
-          label={m.compare_swap()}
-          hint={m.compare_swap_hint()}
-          onClick={swapCompare}
-        >
-          <IconArrowsExchange />
-        </ToolbarButton>
-        <DropdownMenu>
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <DropdownMenuTrigger asChild>
-                <ToolbarButton label={m.compare_options()}>
-                  <IconAdjustmentsHorizontal />
-                </ToolbarButton>
-              </DropdownMenuTrigger>
-            </TooltipTrigger>
-            <TooltipContent>{m.compare_options()}</TooltipContent>
-          </Tooltip>
-          <DropdownMenuContent align="end" className="w-60">
-            <DropdownMenuCheckboxItem
-              checked={ignoreWhitespace}
-              onCheckedChange={setCompareIgnoreWhitespace}
+          <ToolbarButton
+            label={m.compare_next()}
+            shortcut={shortcuts.nextChange}
+            disabled={!changes}
+            onClick={() => nav.current?.next()}
+          >
+            <IconChevronDown />
+          </ToolbarButton>
+          <span aria-hidden className="mx-0.5 h-3.5 w-px bg-border" />
+          <ToolbarButton
+            label={m.compare_swap()}
+            hint={m.compare_swap_hint()}
+            onClick={swapCompare}
+          >
+            <IconArrowsExchange />
+          </ToolbarButton>
+        </div>
+        <div className="contents min-w-0 items-center gap-1 @xl:flex">
+          <SideName name={changed.name} count={fileDiff.added} side="added" />
+          <div className="-mr-1 ml-auto flex shrink-0 items-center gap-1">
+            <CompareOptions
+              layout={wide ? layout : null}
+              ignoreWhitespace={ignoreWhitespace}
+              ignoreFormatting={ignoreFormatting}
+            />
+            <Button
+              variant="secondary"
+              size="sm"
+              aria-label={m.compare_close()}
+              className="max-md:h-11"
+              onClick={closeCompare}
             >
-              {m.compare_ignore_whitespace()}
-            </DropdownMenuCheckboxItem>
-            <DropdownMenuCheckboxItem
-              checked={ignoreFormatting}
-              onCheckedChange={setCompareIgnoreFormatting}
-            >
-              {m.compare_ignore_formatting()}
-            </DropdownMenuCheckboxItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
-        <Separator
-          orientation="vertical"
-          className="mx-1 data-vertical:h-4 data-vertical:self-center"
-        />
-        <ToolbarButton label={m.compare_close()} onClick={closeCompare}>
-          <IconX />
-        </ToolbarButton>
-      </div>
-      <div
-        className={cn(
-          'shrink-0 border-b font-mono text-[11px]',
-          layout === 'split' ? 'grid grid-cols-2' : 'flex min-w-0 items-center',
-        )}
-      >
-        <SideName name={original.name} side="removed" />
-        {layout === 'unified' && (
-          <IconArrowRight
-            aria-hidden
-            className="size-3 shrink-0 text-muted-foreground"
-          />
-        )}
-        <SideName
-          name={changed.name}
-          side="added"
-          className={layout === 'split' ? 'border-l' : undefined}
-        />
-      </div>
+              {m.compare_done()}
+            </Button>
+          </div>
+        </div>
+      </header>
+      {texts.unparsed !== null && (
+        <p className="flex shrink-0 items-center gap-1.5 border-b bg-muted/50 px-3 py-1.5 text-[11px]">
+          <IconAlertTriangle className="size-3.5 shrink-0" />
+          <span className="truncate">
+            {m.compare_unparsed({ name: texts.unparsed })}
+          </span>
+        </p>
+      )}
       {changes ? (
         <DiffBody
           diff={rows}
@@ -345,106 +327,91 @@ function CompareFiles({
   )
 }
 
-/** `+12 −4` and five squares, as GitHub sums up a file's changes. */
-function Stats({
-  added,
-  removed,
-  changes,
+/** How the comparison reads: in two columns or one, and what it leaves out. */
+function CompareOptions({
+  layout,
+  ignoreWhitespace,
+  ignoreFormatting,
 }: {
-  added: number
-  removed: number
-  changes: number
+  /** The columns in use, or nothing where there's only room for one. */
+  layout: DiffLayout | null
+  ignoreWhitespace: boolean
+  ignoreFormatting: boolean
 }) {
-  const squares = diffStat(added, removed)
   return (
-    <span aria-live="polite" className="flex shrink-0 items-center gap-2">
-      <span className="sr-only">
-        {changes
-          ? m.compare_stats({ added, removed, count: changes })
-          : m.compare_no_changes()}
-      </span>
-      <span aria-hidden className="flex items-center gap-1.5 font-mono">
-        <span className="font-medium text-(--hl-green)">+{added}</span>
-        <span className="font-medium text-destructive">−{removed}</span>
-        <span className="flex gap-px">
-          {Array.from({ length: 5 }, (_, i) => (
-            <span
-              key={i}
-              className={cn(
-                'size-2 rounded-[1px]',
-                i < squares.added
-                  ? 'bg-(--hl-green)'
-                  : i < squares.added + squares.removed
-                    ? 'bg-destructive'
-                    : 'bg-muted-foreground/25',
-              )}
-            />
-          ))}
-        </span>
-      </span>
-      <span aria-hidden className="max-sm:hidden">
-        {changes
-          ? m.compare_changes({ count: changes })
-          : m.compare_no_changes()}
-      </span>
-    </span>
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <ToolbarButton label={m.compare_options()} size="icon-sm">
+          <IconAdjustmentsHorizontal />
+        </ToolbarButton>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-60">
+        {layout && (
+          <>
+            <DropdownMenuRadioGroup
+              value={layout}
+              onValueChange={(value) => setDiffLayout(value as DiffLayout)}
+            >
+              <DropdownMenuRadioItem value="split">
+                <IconLayoutColumns />
+                {m.compare_split()}
+              </DropdownMenuRadioItem>
+              <DropdownMenuRadioItem value="unified">
+                <IconLayoutRows />
+                {m.compare_unified()}
+              </DropdownMenuRadioItem>
+            </DropdownMenuRadioGroup>
+            <DropdownMenuSeparator />
+          </>
+        )}
+        <DropdownMenuCheckboxItem
+          checked={ignoreWhitespace}
+          onCheckedChange={setCompareIgnoreWhitespace}
+        >
+          {m.compare_ignore_whitespace()}
+        </DropdownMenuCheckboxItem>
+        <DropdownMenuCheckboxItem
+          checked={ignoreFormatting}
+          onCheckedChange={setCompareIgnoreFormatting}
+        >
+          {m.compare_ignore_formatting()}
+        </DropdownMenuCheckboxItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
   )
 }
 
-/** Side by side or in one column, kept for the next comparison. */
-function LayoutToggle({ layout }: { layout: DiffLayout }) {
-  return (
-    <ToggleGroup
-      type="single"
-      size="sm"
-      spacing={0}
-      value={layout}
-      onValueChange={(value) => {
-        if (value) setDiffLayout(value as DiffLayout)
-      }}
-      aria-label={m.compare_layout()}
-      className="mr-1"
-    >
-      <ToggleGroupItem
-        value="split"
-        className="h-6 gap-1.5 px-2 text-[11px] font-normal"
-      >
-        <IconLayoutColumns className="size-3.5" />
-        {m.compare_split()}
-      </ToggleGroupItem>
-      <ToggleGroupItem
-        value="unified"
-        className="h-6 gap-1.5 px-2 text-[11px] font-normal"
-      >
-        <IconLayoutRows className="size-3.5" />
-        {m.compare_unified()}
-      </ToggleGroupItem>
-    </ToggleGroup>
-  )
-}
-
+/** A side's file, with how many of its lines the other one doesn't have. */
 function SideName({
   name,
+  count,
   side,
-  className,
 }: {
   name: string
+  count: number
   side: 'removed' | 'added'
-  className?: string
 }) {
   return (
     <div
-      className={cn('flex h-7 min-w-0 items-center gap-2 px-3', className)}
+      className="order-1 flex min-w-0 flex-1 basis-2/5 items-center gap-2 @xl:order-0 @xl:flex-initial @xl:basis-auto"
       title={name}
     >
-      <span
-        aria-hidden
-        className={cn(
-          'h-3 w-0.5 shrink-0',
-          side === 'removed' ? 'bg-destructive' : 'bg-(--hl-green)',
-        )}
-      />
-      <span className="truncate">{name}</span>
+      <span className="contents [&>svg]:size-4 [&>svg]:shrink-0">
+        <FileIcon file={{ name, empty: false }} />
+      </span>
+      <span className="truncate text-xs font-medium">{name}</span>
+      {count > 0 && (
+        <span
+          aria-hidden
+          className={cn(
+            'font-mono text-[11px] font-medium tabular-nums',
+            side === 'removed' ? 'text-destructive' : 'text-(--hl-green)',
+          )}
+        >
+          {side === 'removed' ? '−' : '+'}
+          {count}
+        </span>
+      )}
     </div>
   )
 }

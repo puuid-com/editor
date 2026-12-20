@@ -13,6 +13,8 @@ import type { ResolvedVar } from '#/lib/xml/dynamic-vars'
 // Transient dialog state for the editor screen.
 interface UiState {
   palette: 'commands' | 'find' | null
+  /** The open tab whose card of actions shows. */
+  cardId: string | null
   renameId: string | null
   /** Browser files waiting for confirmation before they're deleted. */
   deleteIds: Array<string> | null
@@ -98,6 +100,7 @@ interface QuickHighlight {
 
 export const uiStore = new Store<UiState>({
   palette: null,
+  cardId: null,
   renameId: null,
   deleteIds: null,
   tabListOpen: false,
@@ -125,6 +128,7 @@ function setter<TKey extends keyof UiState>(key: TKey) {
 }
 
 export const setPalette = setter('palette')
+export const setCard = setter('cardId')
 export const askRename = setter('renameId')
 export const setTabListOpen = setter('tabListOpen')
 export const setArchiveOpen = setter('archiveOpen')

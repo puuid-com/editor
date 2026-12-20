@@ -33,18 +33,29 @@ import {
 import { endPaneDrag, paneDrag } from './pane-drag'
 import { PanelFrame } from './PanelFrame'
 import { PanelSplit } from './PanelSplit'
+import { CLASP_WIDTH } from './seam'
 import { AppHeader } from './AppHeader'
-import { DownloadMenu } from './DownloadMenu'
+import { Clasp } from './Clasp'
 import { lazyPart } from '#/lib/lazy'
 import { cn } from '#/lib/utils'
 import { m } from '#/paraglide/messages'
 import { PasteBar } from './PasteBar'
-import { layoutKey, normalizeWorkspace } from '#/lib/store/pane-layout'
+import {
+  coverPane,
+  edgePane,
+  layoutKey,
+  layoutPanes,
+  normalizeWorkspace,
+  paneSeams,
+  paneWidths,
+} from '#/lib/store/pane-layout'
 import type {
   FilePaneGroup,
   PaneEdge,
   PaneLayout,
+  PaneSeam,
 } from '#/lib/store/pane-layout'
+import type { HeaderSeams } from './seam'
 import type { DocLanguage } from '#/lib/xml/model'
 import type { PaneZone } from './panes'
 
@@ -53,11 +64,6 @@ const SettingsPage = lazyPart(() =>
 )
 const ZplPane = lazy(() =>
   import('#/components/zpl/ZplPane').then((mod) => ({ default: mod.ZplPane })),
-)
-const ZplMenuItems = lazy(() =>
-  import('#/components/zpl/pane-actions').then((mod) => ({
-    default: mod.ZplMenuItems,
-  })),
 )
 const MarkdownPreview = lazy(() =>
   import('#/components/markdown/MarkdownPreview').then((mod) => ({
@@ -119,6 +125,8 @@ export function MixedWorkspace({
     }
   }, [])
 
+  const [widthRef, { width }] = useElementSize<HTMLDivElement>()
+
   // Phones show one pane, and so does a pane that was maximized.
   const alone = !wide || zoomed || panes.length < 2
   const settings = useSelector(settingsTab, (s) => s)
@@ -128,27 +136,66 @@ export function MixedWorkspace({
     : alone
       ? shown?.id
       : settingsPane(settings.paneId, panes, fileId)?.id
+  // Two files on screen are compared in one sheet, over the room of both.
+  const other = alone ? undefined : panes.find((p) => p.activeId === compareId)
+  const joined = !!other && !!shown && other !== shown
+  const arranged =
+    joined && layout ? coverPane(layout, other.id, shown.id) : layout
+  // The comparison has its controls where a clasp would be.
+  const seams = paneSeams(arranged).filter(
+    (seam) => !joined || (seam.a !== shown.id && seam.b !== shown.id),
+  )
+  const widths = paneWidths(arranged, width)
+  const tight = (seam: PaneSeam) =>
+    [seam.a, seam.b].some((id) => isNarrow(widths.get(id) ?? 0))
+  const byId = new Map(panes.map((p) => [p.id, p]))
   const pane = (paneId: string) => {
-    const group = panes.find((p) => p.id === paneId)
+    const group = byId.get(paneId)
     if (!group) return null
+    const left = seams.find((s) => s.direction === 'row' && s.b === paneId)
+    const right = seams.find((s) => s.direction === 'row' && s.a === paneId)
+    const above = seams.find((s) => s.direction === 'column' && s.b === paneId)
     return (
       <FilePane
         files={files}
         pane={group}
         active={group.activeId === fileId}
         compareId={group.activeId === fileId ? compareId : null}
+        joined={joined && group === shown}
         wide={wide}
         settings={settingsId === group.id}
         settingsActive={settingsId === group.id && settings.active}
         count={panes.length}
         first={alone || group.id === panes[0].id}
+        opens={alone || (!!arranged && edgePane(arranged, 'row') === group.id)}
         zoomed={wide && zoomed && panes.length > 1}
+        seams={{
+          left: !alone && !!left,
+          right: !alone && !!right,
+          compact: [left, right].some((s) => s && tight(s)),
+        }}
+        clasp={!alone && above ? clasp(above) : null}
       />
     )
   }
-  if (alone || !layout) return shown ? pane(shown.id) : null
+  /** What joins the two panes of a seam, once neither is being compared. */
+  const clasp = (seam: PaneSeam, className?: string) => {
+    const [a, b] = [byId.get(seam.a), byId.get(seam.b)]
+    if (!a || !b) return null
+    return (
+      <Clasp
+        direction={seam.direction}
+        a={a}
+        b={b}
+        compact={tight(seam)}
+        className={className}
+      />
+    )
+  }
+  if (alone || !arranged) return shown ? pane(shown.id) : null
   return (
     <div
+      ref={widthRef}
       className="h-full min-h-0 w-full"
       onScrollCapture={
         sync
@@ -176,38 +223,71 @@ export function MixedWorkspace({
           : undefined
       }
     >
-      <Arrangement layout={layout} pane={pane} />
+      <Arrangement
+        layout={arranged}
+        pane={pane}
+        clasp={(paneId) => {
+          const seam = seams.find(
+            (s) => s.direction === 'row' && s.b === paneId,
+          )
+          return (
+            seam &&
+            clasp(seam, 'absolute top-1.5 -left-1 z-20 -translate-x-1/2')
+          )
+        }}
+      />
     </div>
   )
 }
 
-/** The panes laid out in their rows and columns, a handle between each. */
+/**
+ * The sheets laid out in their rows and columns. The gap between two is the
+ * handle that resizes them; where they meet at the top, a clasp joins them.
+ */
 function Arrangement({
   layout,
   pane,
+  clasp,
 }: {
   layout: PaneLayout
   pane: (paneId: string) => React.ReactNode
+  /** What joins a pane to the one on its left. */
+  clasp: (paneId: string) => React.ReactNode
 }) {
   if ('pane' in layout) return pane(layout.pane)
+  const row = layout.direction === 'row'
   return (
     <ResizablePanelGroup
       id={layout.id}
-      orientation={layout.direction === 'row' ? 'horizontal' : 'vertical'}
+      orientation={row ? 'horizontal' : 'vertical'}
       defaultLayout={layout.sizes}
       onLayoutChanged={(sizes) => saveSplitSizes(layout.id, sizes)}
     >
       {layout.children.map((child, index) => (
         <Fragment key={layoutKey(child)}>
-          {index > 0 && <ResizableHandle />}
-          <ResizablePanel id={layoutKey(child)} minSize="15%">
-            <Arrangement layout={child} pane={pane} />
+          {index > 0 && (
+            <ResizableHandle className={cn(gapClass, row && 'mt-10')} />
+          )}
+          <ResizablePanel
+            id={layoutKey(child)}
+            minSize="15%"
+            // The clasp reaches over the gap, into the sheet before.
+            style={{ overflow: 'visible' }}
+          >
+            <div className="relative h-full">
+              <Arrangement layout={child} pane={pane} clasp={clasp} />
+              {index > 0 && row ? clasp(layoutPanes(child)[0]) : null}
+            </div>
           </ResizablePanel>
         </Fragment>
       ))}
     </ResizablePanelGroup>
   )
 }
+
+/** The gap between two sheets: the frame shows through, with a grip on hover. */
+const gapClass =
+  'w-2 bg-transparent after:rounded-full aria-[orientation=horizontal]:h-2'
 
 /** An image file, read whole only here: the pane above needs just its kind. */
 function ImagePane({ fileId, active }: { fileId: string; active: boolean }) {
@@ -227,17 +307,23 @@ function FilePane({
   pane,
   active,
   compareId,
+  joined,
   wide,
   settings,
   settingsActive,
   count,
   first,
+  opens,
   zoomed,
+  seams,
+  clasp,
 }: {
   files: Array<WorkspaceFile>
   pane: FilePaneGroup
   active: boolean
   compareId: string | null
+  /** The comparison stands in for both files' sheets, names and all. */
+  joined: boolean
   wide: boolean
   /** The settings tab sits in this pane. */
   settings: boolean
@@ -246,31 +332,23 @@ function FilePane({
   count: number
   /** The first pane in reading order, which holds the sheet's own buttons. */
   first: boolean
+  /** The pane at the end of the top row, which opens files beside it. */
+  opens: boolean
   /** The pane was maximized over the others. */
   zoomed: boolean
+  seams: HeaderSeams
+  /** What joins the pane to the one above it. */
+  clasp: React.ReactNode
 }) {
   const fileId = pane.activeId
   const file = useFileKind(fileId)
-  const language = file?.language ?? 'xml'
   const image = !!file?.image
-  const panelOpen = useSelector(sessionStore, (s) => s.panelOpen)
-  const live = useSelector(editorPrefs, (s) => s.markdownLive)
-  const side = useSelector(editorPrefs, (s) => s.panelSide)
-  const zpl = language === 'zpl'
-  const hasPanel = !image && hasSidePanel(language, live)
+  const [sizeRef, size] = useElementSize<HTMLElement>()
+  const panel = usePanel(file, { width: size.width, wide, count })
   // Every label on screen shows, to compare and zoom them together; other
   // panels follow the focused file.
   const showPanel =
-    panelOpen && hasPanel && (zpl || (active && !!file?.hasContent))
-  const [sizeRef, size] = useElementSize<HTMLElement>()
-  const edge = panelEdge(side, {
-    roomy: isRoomy(size.width, wide, count),
-    phone: !wide,
-    // A flat file's records are wide tables.
-    wideContent: language === 'flat',
-    // A label reads first, so stacked it goes over its code.
-    above: zpl,
-  })
+    panel.open && !joined && (panel.zpl || (active && !!file?.hasContent))
   useShowOpenedFile(fileId, settings)
   return (
     <section
@@ -280,54 +358,75 @@ function FilePane({
       onPointerDownCapture={() => setActive(fileId)}
       onFocusCapture={() => setActive(fileId)}
     >
-      <AppHeader
-        paneId={pane.id}
-        fileId={fileId}
-        files={wide ? paneFiles(pane, files) : files}
-        allFiles={files}
-        active={active}
-        count={count}
-        first={first}
-        zoomed={zoomed}
-        wide={wide}
-        hasPanel={hasPanel}
-        settings={settings}
-        settingsActive={settingsActive}
-        actions={
-          file && !settingsActive ? (
-            <DownloadMenu
-              fileId={fileId}
-              file={file}
-              onOpen={() => setActive(fileId)}
-            />
-          ) : null
-        }
-        menuItems={
-          zpl ? (
-            <Suspense>
-              <ZplMenuItems fileId={fileId} />
-            </Suspense>
-          ) : null
-        }
-      />
-      {!image && !settingsActive ? <PasteBar fileId={fileId} /> : null}
-      <div className="relative flex min-h-0 flex-1 flex-col">
+      {joined ? null : (
+        <AppHeader
+          paneId={pane.id}
+          fileId={fileId}
+          files={wide ? paneFiles(pane, files) : files}
+          allFiles={files}
+          active={active}
+          count={count}
+          first={first}
+          opens={opens}
+          seams={seams}
+          narrow={isNarrow(size.width)}
+          zoomed={zoomed}
+          wide={wide}
+          hasPanel={panel.exists}
+          settings={settings}
+          settingsActive={settingsActive}
+        >
+          {clasp}
+        </AppHeader>
+      )}
+      <SheetBody
+        // The header stops short of these corners, or isn't there.
+        left={joined || seams.left}
+        right={joined || seams.right || !!clasp}
+      >
+        {!image && !settingsActive ? <PasteBar fileId={fileId} /> : null}
         <UnderSettings settings={settingsActive}>
           <PaneBody
             fileId={fileId}
-            kind={bodyKind(image, language)}
+            kind={bodyKind(image, panel.language)}
             active={active}
             compareId={compareId}
             wide={wide}
-            edge={edge}
+            edge={panel.edge}
             showPanel={showPanel}
           />
         </UnderSettings>
         {wide && !zoomed ? <DropZones paneId={pane.id} /> : null}
-      </div>
+      </SheetBody>
     </section>
   )
 }
+
+/** A sheet under its header, rounded at the top corners the header leaves bare. */
+function SheetBody({
+  left,
+  right,
+  children,
+}: {
+  left: boolean
+  right: boolean
+  children: React.ReactNode
+}) {
+  return (
+    <div
+      className={cn(
+        'relative flex min-h-0 flex-1 flex-col overflow-hidden border-t bg-background md:rounded-b-xl md:border',
+        left && 'md:rounded-tl-xl',
+        right && 'md:rounded-tr-xl',
+      )}
+    >
+      {children}
+    </div>
+  )
+}
+
+/** Too narrow for a clasp's labels, once measured. */
+const isNarrow = (width: number) => width > 0 && width < CLASP_WIDTH
 
 /**
  * Whether a file of `language` has a panel beside its code: the structure,
@@ -338,6 +437,28 @@ function FilePane({
 function hasSidePanel(language: DocLanguage, live: boolean) {
   if (language === 'sql' || language === 'txt') return false
   return !(language === 'md' && live)
+}
+
+/** The side panel of a pane's file: whether it has one, and where it goes. */
+function usePanel(
+  file: ReturnType<typeof useFileKind>,
+  { width, wide, count }: { width: number; wide: boolean; count: number },
+) {
+  const panelOpen = useSelector(sessionStore, (s) => s.panelOpen)
+  const live = useSelector(editorPrefs, (s) => s.markdownLive)
+  const side = useSelector(editorPrefs, (s) => s.panelSide)
+  const language = file?.language ?? 'xml'
+  const zpl = language === 'zpl'
+  const exists = !file?.image && hasSidePanel(language, live)
+  const edge = panelEdge(side, {
+    roomy: isRoomy(width, wide, count),
+    phone: !wide,
+    // A flat file's records are wide tables.
+    wideContent: language === 'flat',
+    // A label reads first, so stacked it goes over its code.
+    above: zpl,
+  })
+  return { language, zpl, exists, open: panelOpen && exists, edge }
 }
 
 /** Opening another file in the pane, from the sidebar or a new tab, shows it over the settings page. */
