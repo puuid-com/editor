@@ -1,5 +1,11 @@
 # Changelog
 
+## [2.15.1] - 2026-12-20
+
+### Fixed
+
+- Moving the cursor in a CSV no longer rebuilds the rows of its table, only the cell it marks.
+
 ## [2.15.0] - 2026-12-20
 
 ### Added

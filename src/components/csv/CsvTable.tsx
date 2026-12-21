@@ -137,12 +137,16 @@ function Rows({ csv }: { csv: CsvFile }) {
     : 0
 
   // Only the rows on screen are split into fields.
-  const data = items.flatMap(({ index }): Array<Row> => {
-    const row = csv.rows.at(index)
-    if (!row) return []
-    const { line, to } = row
-    return [{ line, to, fields: csvFields(csv.text, row, csv.delimiter) }]
-  })
+  const data = useMemo(
+    () =>
+      items.flatMap(({ index }): Array<Row> => {
+        const row = csv.rows.at(index)
+        if (!row) return []
+        const { line, to } = row
+        return [{ line, to, fields: csvFields(csv.text, row, csv.delimiter) }]
+      }),
+    [csv, items],
+  )
   const table = useTable({ features, columns: tableColumns, data })
 
   // The cell the cursor is in: the last one that starts before it.
