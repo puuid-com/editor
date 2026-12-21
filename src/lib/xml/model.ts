@@ -1,3 +1,4 @@
+import type { CsvFile } from '#/lib/csv/parse'
 import type { FlatFile } from '#/lib/flat/parse'
 
 // Positions are offsets into the document text (UTF-16 code units), matching
@@ -5,7 +6,7 @@ import type { FlatFile } from '#/lib/flat/parse'
 // same model: each property or array item is an element (see `JsonInfo`).
 
 export type DocLanguage =
-  'xml' | 'json' | 'flat' | 'sql' | 'zpl' | 'md' | 'txt' | 'image'
+  'xml' | 'json' | 'flat' | 'csv' | 'sql' | 'zpl' | 'md' | 'txt' | 'image'
 
 export type JsonType =
   | 'object'
@@ -99,6 +100,8 @@ export interface XmlDocument {
   errors: Array<XmlError>
   /** Records of a flat file, which has no element tree. */
   flat?: FlatFile
+  /** Rows of a delimited file, which has none either. */
+  csv?: CsvFile
 }
 
 export function isElement(node: XmlNode): node is XmlElement {

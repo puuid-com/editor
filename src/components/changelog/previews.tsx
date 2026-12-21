@@ -607,6 +607,77 @@ function flat(line: string) {
   })
 }
 
+const CSV = [
+  'sku;name;price',
+  'A-102;Bolt;2,40',
+  'B-317;Washer;0,80',
+  'C-040;Nut;1,15',
+]
+const CSV_INKS = ['keyword', 'string', 'table']
+
+function csvLine(line: string) {
+  return line.split(';').map((field, i) => (
+    <span key={CSV_INKS[i]}>
+      {i > 0 && <Syn k="punct">;</Syn>}
+      <span style={{ color: `var(--sql-${CSV_INKS[i]})` }}>{field}</span>
+    </span>
+  ))
+}
+
+function CsvFiles() {
+  const [header, ...rows] = CSV.map((line) => line.split(';'))
+  return (
+    <Shot className="grid sm:grid-cols-[1fr_1fr]">
+      <Code lines={CSV} format={csvLine} marks={{ 2: 'active' }} />
+      <div className="flex flex-col border-t bg-muted/20 sm:border-t-0 sm:border-l">
+        <table className="w-full font-mono text-[11px]">
+          <thead>
+            <tr className="border-b">
+              {[m.flat_line(), ...header].map((name, c) => (
+                <th
+                  key={name}
+                  className={cn(
+                    'border-r px-3 py-1 text-left font-medium',
+                    c === 0 && 'font-sans text-muted-foreground',
+                  )}
+                >
+                  {name}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map(([sku, name, price], r) => (
+              <tr key={sku} className={cn('border-b', r === 1 && 'bg-muted')}>
+                <td className="border-r px-3 py-1 text-muted-foreground">
+                  {r + 2}
+                </td>
+                <td className="border-r px-3 py-1">{sku}</td>
+                <td
+                  className={cn(
+                    'border-r px-3 py-1',
+                    r === 1 && 'outline outline-foreground -outline-offset-1',
+                  )}
+                >
+                  {name}
+                </td>
+                <td className="border-r px-3 py-1">{price}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <p className="mt-auto border-t px-3 py-1 font-mono text-[11px] text-muted-foreground">
+          {m.csv_summary({
+            rows: rows.length,
+            columns: header.length,
+            delimiter: m.csv_semicolon(),
+          })}
+        </p>
+      </div>
+    </Shot>
+  )
+}
+
 function FlatFiles() {
   return (
     <Shot className="grid sm:grid-cols-[1fr_1fr]">
@@ -6025,6 +6096,7 @@ function TopLine({ aligned = false }: { aligned?: boolean }) {
 }
 
 export const previews: Record<string, ComponentType> = {
+  '2.15.0': figure(CsvFiles),
   '2.14.2': () => (
     <Figure>
       <BeforeAfter before={<TopLine />} after={<TopLine aligned />} />

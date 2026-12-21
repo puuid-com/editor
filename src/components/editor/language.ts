@@ -6,6 +6,7 @@ import { Compartment, Facet } from '@codemirror/state'
 import { ViewPlugin } from '@codemirror/view'
 import { Parser } from '@lezer/common'
 
+import { csvSupport } from './csv-language'
 import { zplHelpCompartment } from '#/components/zpl/editor-support'
 import { zpl, zplHelp } from '#/components/zpl/zpl-language'
 import { once, preloadWhenIdle } from '#/lib/lazy'
@@ -196,6 +197,7 @@ const LAZY: Partial<Record<DocLanguage, ReturnType<typeof lazySupport>>> = {
 const SUPPORT: Partial<Record<DocLanguage, Extension>> = {
   xml: xmlSupport,
   json: jsonSupport,
+  csv: csvSupport,
   zpl: [zpl(), zplHelpCompartment.of(zplHelp({ dpi: 203, explain: true }))],
 }
 

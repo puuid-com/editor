@@ -33,6 +33,11 @@ describe('detectLanguage', () => {
     expect(detectLanguage('#hashtag')).toBeNull()
   })
 
+  it('reads rows with a delimiter as CSV', () => {
+    expect(detectLanguage('id;name\n1;Ana')).toBe('csv')
+    expect(detectLanguage('id,name\n1,Ana')).toBe('csv')
+  })
+
   it('gives up on content with nothing to go by', () => {
     expect(detectLanguage('hello')).toBeNull()
     expect(detectLanguage('')).toBeNull()
@@ -82,6 +87,13 @@ describe('languageOf', () => {
     expect(languageOf('records.txt', 'SH|001\nPC|002')).toBe('flat')
   })
 
+  it('reads CSV by extension, even when its rows look like flat records', () => {
+    expect(languageOf('orders.csv', 'a,b\n1,2')).toBe('csv')
+    expect(languageOf('orders.TSV', '{"a"\t1}')).toBe('csv')
+    expect(languageOf('orders.psv', 'ID|NAME\n12|ANA')).toBe('csv')
+    expect(languageOf('untitled', 'a,b\n1,2')).toBe('md')
+  })
+
   it('reads an untitled file that starts with a heading as Markdown', () => {
     expect(languageOf('untitled', '# Title')).toBe('md')
   })
@@ -100,6 +112,7 @@ describe('isPlain', () => {
     expect(isPlain('txt')).toBe(true)
     expect(isPlain('sql')).toBe(true)
     expect(isPlain('zpl')).toBe(true)
+    expect(isPlain('csv')).toBe(true)
     expect(isPlain('xml')).toBe(false)
     expect(isPlain('json')).toBe(false)
     expect(isPlain('flat')).toBe(false)
@@ -112,6 +125,7 @@ describe('hasVariables', () => {
       'xml',
       'json',
       'flat',
+      'csv',
       'sql',
       'zpl',
       'md',
@@ -129,6 +143,7 @@ describe('canFormat', () => {
     expect(canFormat('sql')).toBe(true)
     expect(canFormat('md')).toBe(true)
     expect(canFormat('flat')).toBe(false)
+    expect(canFormat('csv')).toBe(false)
     expect(canFormat('zpl')).toBe(false)
     expect(canFormat('txt')).toBe(false)
   })

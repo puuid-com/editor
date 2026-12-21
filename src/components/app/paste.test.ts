@@ -60,6 +60,14 @@ describe('askPasteChoice', () => {
     await expect.poll(() => filesCollection.get(id)?.name).toBe('Untitled.md')
   })
 
+  it('names pasted rows, but asks before changing a named file', async () => {
+    const id = paste('Untitled', 'id;name\n1;Ana')
+    expect(offer()).toBeNull()
+    await expect.poll(() => filesCollection.get(id)?.name).toBe('Untitled.csv')
+    paste('log.txt', 'id;name\n1;Ana')
+    expect(offer()).toMatchObject({ current: 'txt', detected: 'csv' })
+  })
+
   it('clears an earlier offer when a later paste needs none', () => {
     paste('first.xml', '{"a": 1}')
     paste('second.xml', '<b/>')

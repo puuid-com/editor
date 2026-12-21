@@ -430,7 +430,7 @@ const isNarrow = (width: number) => width > 0 && width < CLASP_WIDTH
 
 /**
  * Whether a file of `language` has a panel beside its code: the structure,
- * a flat file's records, a note's preview or a label's. SQL and plain text
+ * a flat file's records, a CSV's table, a note's preview or a label's. SQL and plain text
  * have nothing to show beside them, and live Markdown renders in the editor
  * itself.
  */
@@ -453,8 +453,8 @@ function usePanel(
   const edge = panelEdge(side, {
     roomy: isRoomy(width, wide, count),
     phone: !wide,
-    // A flat file's records are wide tables.
-    wideContent: language === 'flat',
+    // Flat records and CSV rows are wide tables.
+    wideContent: language === 'flat' || language === 'csv',
     // A label reads first, so stacked it goes over its code.
     above: zpl,
   })

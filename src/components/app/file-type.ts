@@ -10,6 +10,7 @@ export const FILE_TYPES: Array<{ value: DocLanguage; label: () => string }> = [
   { value: 'xml', label: m.paste_type_xml },
   { value: 'json', label: m.paste_type_json },
   { value: 'flat', label: m.paste_type_flat },
+  { value: 'csv', label: m.paste_type_csv },
   { value: 'sql', label: m.paste_type_sql },
   { value: 'zpl', label: m.paste_type_zpl },
   { value: 'md', label: m.paste_type_md },
@@ -18,11 +19,11 @@ export const FILE_TYPES: Array<{ value: DocLanguage; label: () => string }> = [
 
 /**
  * Whether a file can be read as `language`. Fixed-width records read as such
- * whatever the name says, and nothing else does. An empty file can be any.
+ * unless named as CSV, and nothing else does. An empty file can be any.
  */
 export function canReadAs(content: string, language: DocLanguage) {
   if (isImageData(content)) return false
-  if (content.trim() === '') return true
+  if (content.trim() === '' || language === 'csv') return true
   return isFlatFile(content) === (language === 'flat')
 }
 

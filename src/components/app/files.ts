@@ -29,7 +29,7 @@ import { SAMPLE_LABEL } from '#/components/zpl/sample-label'
 
 const NEW_JSON_CONTENT = '{\n  \n}\n'
 
-const { xml, json, flat, sql, zpl, md, txt } = LANGUAGE_EXTENSIONS
+const { xml, json, flat, csv, sql, zpl, md, txt } = LANGUAGE_EXTENSIONS
 
 const STRUCTURED_TYPES = [
   ...xml,
@@ -48,6 +48,9 @@ export const ACCEPTED_TYPES = [
   ...Object.keys(IMAGE_TYPES),
   ...new Set([...flat, ...txt]),
   'text/plain',
+  ...csv,
+  'text/csv',
+  'text/tab-separated-values',
   ...sql,
   ...zpl,
   'application/sql',
@@ -58,12 +61,13 @@ export const ACCEPTED_TYPES = [
 /** File types for the open picker, as the File System Access API wants them. */
 const PICKER_TYPES: Array<FilePickerAcceptType> = [
   {
-    description: 'XML, JSON, TXT, SQL, ZPL, MD',
+    description: 'XML, JSON, CSV, TXT, SQL, ZPL, MD',
     accept: {
       ...IMAGE_TYPES,
       'application/xml': [...xml],
       'application/json': [...json],
       'text/plain': [...new Set([...flat, ...txt, ...zpl])],
+      'text/csv': [...csv],
       'application/sql': [...sql],
       'text/markdown': [...md],
     },

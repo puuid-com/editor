@@ -3,6 +3,7 @@ import { EditorView } from '@codemirror/view'
 import { tags as t } from '@lezer/highlight'
 
 import { codeSize } from './code-font'
+import { csvColumnTags } from './csv-language'
 
 // Colours come from CSS tokens, so one theme serves light and dark.
 const theme = EditorView.theme({
@@ -244,7 +245,18 @@ const theme = EditorView.theme({
   '.cm-sql-column': { color: 'var(--sql-column)' },
 })
 
+/** One colour per column of a delimited file, in order. */
+const CSV_COLUMNS = [
+  'var(--sql-keyword)',
+  'var(--sql-string)',
+  'var(--sql-table)',
+  'var(--sql-alias)',
+  'var(--sql-number)',
+  'var(--sql-comment)',
+]
+
 export const highlightStyle = HighlightStyle.define([
+  ...csvColumnTags.map((tag, i) => ({ tag, color: CSV_COLUMNS[i] })),
   // Leaf colour; tags that contain elements are re-inked by `parentTags`.
   { tag: t.tagName, color: 'var(--syntax-leaf)' },
   { tag: t.attributeName, color: 'var(--syntax-attr)' },

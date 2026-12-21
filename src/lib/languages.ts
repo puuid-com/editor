@@ -23,6 +23,7 @@ export const LANGUAGE_EXTENSIONS = {
   ],
   json: ['.json', '.geojson', '.jsonld', '.webmanifest', '.har', '.ipynb'],
   flat: ['.txt', '.dat'],
+  csv: ['.csv', '.tsv', '.tab', '.psv'],
   sql: ['.sql', '.ddl', '.dml'],
   zpl: ['.zpl'],
   md: ['.md', '.markdown'],

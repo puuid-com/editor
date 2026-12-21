@@ -1,6 +1,11 @@
 import { setFileType } from './file-type'
 import { setPasteChoice } from './ui-store'
-import { detectLanguage, languageOf, typedName } from '#/lib/document'
+import {
+  detectLanguage,
+  languageOf,
+  typedName,
+  untypedName,
+} from '#/lib/document'
 import { filesCollection, setFileProfile } from '#/lib/store/files'
 import { learnSample, profileGuesser } from '#/lib/store/profiles'
 import type { PasteChoice } from './ui-store'
@@ -16,7 +21,13 @@ export function askPasteChoice(fileId: string, text: string) {
   const detected = detectLanguage(text)
   const current = languageOf(file.name, text)
   // Labels and Markdown have no profile to pick, so they switch on their own.
-  if (detected === 'zpl' || detected === 'md' || detected === current) {
+  // So do rows of data, unless the file's name already gives it a type.
+  if (
+    detected === 'zpl' ||
+    detected === 'md' ||
+    detected === current ||
+    (detected === 'csv' && untypedName(file.name) === file.name)
+  ) {
     setPasteChoice(null)
     void setFileType(fileId, detected)
     return

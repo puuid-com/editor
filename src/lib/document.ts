@@ -3,6 +3,7 @@
 
 import { imageMime, isImageData } from './image-file'
 import { LANGUAGE_EXTENSIONS } from './languages'
+import { isCsv, parseCsv } from './csv/parse'
 import { isFlatFile, parseFlat } from './flat/parse'
 import { setJsonValue } from './json/edit'
 import { formatJson } from './json/format'
@@ -42,6 +43,8 @@ const SQL_START =
 export function languageOf(name: string, content: string): DocLanguage {
   if (isImageData(content) || (imageMime(name) && !/\.svg$/i.test(name)))
     return 'image'
+  // Rows delimited with `|` can look like flat records, so the name decides.
+  if (EXT.csv.test(name)) return 'csv'
   // A flat file is never valid XML or JSON, so its content beats the name.
   if (isFlatFile(content)) return 'flat'
   for (const language of ['zpl', 'json', 'xml', 'sql', 'md'] as const) {
@@ -65,6 +68,7 @@ export function detectLanguage(content: string): DocLanguage | null {
   if (ZPL_START.test(content)) return 'zpl'
   if (SQL_START.test(content)) return 'sql'
   if (MD_START.test(content)) return 'md'
+  if (isCsv(content)) return 'csv'
   return null
 }
 
@@ -95,6 +99,7 @@ export function downloadName(name: string, language: DocLanguage) {
  */
 export function isPlain(language: DocLanguage) {
   return (
+    language === 'csv' ||
     language === 'sql' ||
     language === 'zpl' ||
     language === 'md' ||
@@ -110,7 +115,7 @@ export function hasVariables(language: DocLanguage) {
 
 /**
  * Languages the Format action rewrites. Fixed-width records are already
- * aligned, and ZPL and plain text are kept as written.
+ * aligned, and delimited rows, ZPL and plain text are kept as written.
  */
 export function canFormat(language: DocLanguage) {
   return (
@@ -134,6 +139,7 @@ export function parseDocument(
       root: null,
       errors: [],
       ...(language === 'flat' && { flat: parseFlat(text) }),
+      ...(language === 'csv' && { csv: parseCsv(text) }),
     }
   }
   return language === 'json'
@@ -170,6 +176,7 @@ export const MIME_TYPES: Record<DocLanguage, string> = {
   xml: 'application/xml',
   json: 'application/json',
   flat: 'text/plain',
+  csv: 'text/csv',
   sql: 'application/sql',
   zpl: 'application/octet-stream',
   md: 'text/markdown',

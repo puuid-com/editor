@@ -1,6 +1,6 @@
 # Editor
 
-A browser-based XML, JSON, TXT, SQL and ZPL editor with a synchronized structure tree, file tabs, formatting, comparisons, and reusable profiles. Files and settings are saved in this browser’s IndexedDB. ZPL previews and image exports send label content to Labelary. Once the production editor has loaded, everything else works offline, as do labels rendered before. Markdown images must come from the open folder or embedded data.
+A browser-based XML, JSON, CSV, TXT, SQL and ZPL editor with a synchronized structure tree, file tabs, formatting, comparisons, and reusable profiles. Files and settings are saved in this browser’s IndexedDB. ZPL previews and image exports send label content to Labelary. Once the production editor has loaded, everything else works offline, as do labels rendered before. Markdown images must come from the open folder or embedded data.
 
 The production page’s Content Security Policy blocks remote images and every HTTP connection from scripts except to Labelary. Development uses Vite’s network connection for hot reload. Opening a link or reloading the page can still make requests. Share links include the file in the URL fragment. Anyone with the link or access to the browser profile can read the corresponding saved content.
 
@@ -18,6 +18,7 @@ Pushing `main` runs every check, then deploys to Cloudflare Workers (`.githooks/
 ## Features
 
 - Edit XML and JSON in CodeMirror, or edit values in the searchable structure tree.
+- Open CSV files delimited with commas, semicolons, tabs, pipes or whatever a first `sep=` line names. The delimiter is read from the content (`src/lib/csv/parse.ts`), each column has its colour, and the side panel shows the rows as a table that follows the cursor.
 - Select text and press ⌘D (Ctrl+D) to add its next occurrence or ⇧⌘L (Ctrl+Shift+L) to select all occurrences. Type once to change the selections together. Press Esc to keep just the main cursor.
 - Use ⇧⌘F (Ctrl+Shift+F) to search all files or just open tabs, with optional case and whole-word matching. Search results open directly at the match. The command menu also offers **Find and replace** and **Go to line**.
 - Open multiple files, retain undo history across tabs, and compare two tabs in a git-style diff: split or unified, hunks with expandable context, word-level changes, and jumps between changes.

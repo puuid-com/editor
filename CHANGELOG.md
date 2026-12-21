@@ -1,5 +1,14 @@
 # Changelog
 
+## [2.15.0] - 2026-12-20
+
+### Added
+
+- Open, edit and save CSV files. Commas, semicolons, tabs and pipes are recognized on their own, as is any delimiter named on a first `sep=` line.
+- See a CSV as a table beside its text. Click a cell to select its value, or move the cursor to find its cell in the table.
+- Each column has its own colour in the text, so you can follow a value down the rows.
+- Rows pasted into an untitled file from a CSV or a spreadsheet make it a CSV.
+
 ## [2.14.2] - 2026-12-20
 
 ### Fixed
