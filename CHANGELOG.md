@@ -1,5 +1,11 @@
 # Changelog
 
+## [2.14.2] - 2026-12-20
+
+### Fixed
+
+- The search field at the top of the sidebar now lines up with the tabs beside it.
+
 ## [2.14.1] - 2026-12-20
 
 ### Fixed

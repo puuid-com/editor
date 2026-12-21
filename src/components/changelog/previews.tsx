@@ -6002,7 +6002,34 @@ function BottomLine({ aligned = false }: { aligned?: boolean }) {
   )
 }
 
+/** The top of the window, where the tabs meet the sidebar's search. */
+function TopLine({ aligned = false }: { aligned?: boolean }) {
+  return (
+    <div className="flex h-24 bg-sidebar pt-2 text-muted-foreground">
+      <div className="min-w-0 flex-1 rounded-tr-lg border-t border-r bg-background">
+        <div className="flex h-10 items-center border-b px-1.5">
+          <span className="flex h-7 items-center gap-1.5 rounded-md bg-muted px-2 text-foreground">
+            <IconFileCode className="size-3.5" />
+            order.xml
+          </span>
+        </div>
+      </div>
+      <div className={cn('w-32 px-2', aligned ? 'pt-1' : 'pt-2')}>
+        <div className="flex h-8 items-center gap-1.5 rounded-lg border bg-background px-2">
+          <IconSearch className="size-3.5 shrink-0" />
+          <span className="truncate">{m.explorer_search()}</span>
+        </div>
+      </div>
+    </div>
+  )
+}
+
 export const previews: Record<string, ComponentType> = {
+  '2.14.2': () => (
+    <Figure>
+      <BeforeAfter before={<TopLine />} after={<TopLine aligned />} />
+    </Figure>
+  ),
   '2.14.1': () => (
     <Figure>
       <BeforeAfter before={<BottomLine />} after={<BottomLine aligned />} />

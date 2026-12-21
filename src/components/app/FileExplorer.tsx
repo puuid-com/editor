@@ -600,7 +600,8 @@ function ExplorerHeader({
   const canOpenFolders = useCanOpenFolders()
   const { isMobile } = useSidebar()
   return (
-    <SidebarHeader className="gap-2 group-data-[collapsible=icon]:items-center">
+    // The top padding centres the search field on the tabs beside it.
+    <SidebarHeader className="gap-2 group-data-[collapsible=icon]:items-center md:pt-[4.5px]">
       {/* The toggle hugs the screen edge and stays put as the sidebar
           collapses: 3px of margin when open and 2px of top padding when
           collapsed match where the collapsed column centres it. */}
