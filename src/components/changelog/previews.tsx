@@ -5974,7 +5974,40 @@ function NewVisit({ resumed }: { resumed?: boolean }) {
   )
 }
 
+/** The foot of the window, where the sidebar meets the status bar. */
+function BottomLine({ aligned = false }: { aligned?: boolean }) {
+  return (
+    <div className="flex h-24 bg-sidebar text-muted-foreground">
+      <div className="flex min-w-0 flex-1 flex-col">
+        <div className="flex-1 rounded-br-lg border-r border-b bg-background" />
+        <div className="flex h-9 items-center justify-end gap-1 px-2 text-[11px]">
+          <IconLock className="size-3" />
+          {m.local_only()}
+        </div>
+      </div>
+      <div
+        className={cn(
+          'flex h-9 items-center gap-2 self-end px-3 [&_svg]:size-4',
+          !aligned && 'mb-3',
+        )}
+      >
+        <IconArchive />
+        <IconKeyboard />
+        <IconSettings />
+        <span className="ml-3 font-mono text-[11px]">
+          {m.app_version({ version: aligned ? '2.14.1' : '2.14.0' })}
+        </span>
+      </div>
+    </div>
+  )
+}
+
 export const previews: Record<string, ComponentType> = {
+  '2.14.1': () => (
+    <Figure>
+      <BeforeAfter before={<BottomLine />} after={<BottomLine aligned />} />
+    </Figure>
+  ),
   '2.14.0': () => (
     <Figure>
       <Shot className="mx-auto w-full max-w-xs">

@@ -992,7 +992,8 @@ function FileMenuItems({
 
 function ExplorerFooter() {
   return (
-    <SidebarFooter className="flex-row items-center gap-0.5 group-data-[collapsible=icon]:flex-col">
+    // Reaches into the sidebar's padding to sit on the status bar's line.
+    <SidebarFooter className="flex-row items-center gap-0.5 group-data-[collapsible=icon]:flex-col md:-mb-2 md:pb-1">
       <ArchiveButton />
       <ShortcutsButton />
       <SettingsButton />

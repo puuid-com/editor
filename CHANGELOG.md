@@ -1,5 +1,11 @@
 # Changelog
 
+## [2.14.1] - 2026-12-20
+
+### Fixed
+
+- The buttons and version number at the bottom of the sidebar now line up with the status bar beside them.
+
 ## [2.14.0] - 2026-12-20
 
 ### Added
