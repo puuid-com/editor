@@ -77,25 +77,36 @@ describe('lines', () => {
 })
 
 describe('lists', () => {
+  const listItems = (text: string) => t.listRows(text).flat()
+
   it('quotes values for SQL, with a comma after all but the last', () => {
-    expect(t.sqlLines('A1\n  B2\n\nC3')).toBe("'A1',\n'B2',\n'C3'")
-    expect(t.sqlIn('A1\nB2')).toBe("IN ('A1', 'B2')")
-    expect(t.sqlLines("O'Brien\nDoe, John")).toBe("'O''Brien',\n'Doe, John'")
+    expect(t.sqlList('A1\n  B2\n\nC3')).toBe("'A1',\n'B2',\n'C3'")
+    expect(t.sqlList("O'Brien\nDoe, John")).toBe("'O''Brien',\n'Doe, John'")
+  })
+
+  it('keeps values on the lines they were on', () => {
+    expect(t.sqlIn('A1\nB2')).toBe("IN ('A1',\n'B2')")
+    expect(t.commaList('A1\nB2')).toBe('A1,\nB2')
+    expect(t.jsonArray('A1\nB2')).toBe('["A1",\n"B2"]')
+    expect(t.jsonArray("'A1', 'B2',\n'C3'")).toBe('["A1", "B2",\n"C3"]')
+    expect(t.sqlIn('A1, B2')).toBe("IN ('A1', 'B2')")
+    expect(t.sqlList('12 34')).toBe("'12', '34'")
+    expect(t.itemLines('A1, B2')).toBe('A1\nB2')
   })
 
   it('reads values off a single line', () => {
-    expect(t.listItems('a, b;c\td')).toEqual(['a', 'b', 'c', 'd'])
-    expect(t.listItems('12 34 56')).toEqual(['12', '34', '56'])
-    expect(t.listItems('New York')).toEqual(['New York'])
-    expect(t.listItems(`'Doe, John', "x;y"`)).toEqual(['Doe, John', 'x;y'])
+    expect(listItems('a, b;c\td')).toEqual(['a', 'b', 'c', 'd'])
+    expect(listItems('12 34 56')).toEqual(['12', '34', '56'])
+    expect(listItems('New York')).toEqual(['New York'])
+    expect(listItems(`'Doe, John', "x;y"`)).toEqual(['Doe, John', 'x;y'])
   })
 
   it('reads back every list it writes', () => {
     const items = ["O'Brien", 'Doe, John', 'say "hi"', 'x']
     const lines = items.join('\n')
-    for (const write of [t.sqlLines, t.sqlIn, t.jsonArray, t.itemLines])
-      expect(t.listItems(write(lines))).toEqual(items)
-    expect(t.sqlLines(t.sqlLines(lines))).toBe(t.sqlLines(lines))
+    for (const write of [t.sqlList, t.sqlIn, t.jsonArray, t.itemLines])
+      expect(listItems(write(lines))).toEqual(items)
+    expect(t.sqlList(t.sqlList(lines))).toBe(t.sqlList(lines))
     expect(t.commaList("IN ('1', '2')")).toBe('1, 2')
   })
 

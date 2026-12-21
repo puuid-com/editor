@@ -138,11 +138,11 @@ function splitLine(line: string) {
 }
 
 /**
- * The values in a list: one per line, or on a single line between commas,
- * semicolons or tabs. Reads what the list transforms write too, so any of
- * them can follow another.
+ * The values in a list, by the line they're on: one per line, or on a single
+ * line between commas, semicolons or tabs. Reads what the list transforms
+ * write too, so any of them can follow another.
  */
-export function listItems(text: string): Array<string> {
+export function listRows(text: string): Array<Array<string>> {
   const list =
     /^\s*(?:in\s*)?\(([^()]*)\)\s*$/i.exec(text)?.[1] ??
     /^\s*\[([^[\]]*)\]\s*$/.exec(text)?.[1] ??
@@ -152,31 +152,32 @@ export function listItems(text: string): Array<string> {
     .map((line) => line.trim().replace(/\s*[,;]$/, ''))
     .filter(Boolean)
   return lines
-    .flatMap((line) =>
+    .map((line) =>
       lines.length === 1 || QUOTED_LIST.test(line) ? splitLine(line) : [line],
     )
-    .map((item) => unquote(item.trim()))
-    .filter(Boolean)
+    .map((row) => row.map((item) => unquote(item.trim())).filter(Boolean))
+    .filter((row) => row.length > 0)
 }
 
+/** Writes each value with commas between them, on the lines they came on. */
 const listed =
-  (write: (items: Array<string>) => string) =>
+  (write: (item: string) => string, open = '', close = '') =>
   (text: string): string => {
-    const items = listItems(text)
-    return items.length ? write(items) : text
+    const rows = listRows(text)
+    if (rows.length === 0) return text
+    return (
+      open + rows.map((row) => row.map(write).join(', ')).join(',\n') + close
+    )
   }
 
 const sqlString = (value: string) => `'${value.replaceAll("'", "''")}'`
 
-export const sqlLines = listed((items) => items.map(sqlString).join(',\n'))
-export const sqlIn = listed(
-  (items) => `IN (${items.map(sqlString).join(', ')})`,
-)
-export const commaList = listed((items) => items.join(', '))
-export const jsonArray = listed(
-  (items) => `[${items.map((item) => JSON.stringify(item)).join(', ')}]`,
-)
-export const itemLines = listed((items) => items.join('\n'))
+export const sqlList = listed(sqlString)
+export const sqlIn = listed(sqlString, 'IN (', ')')
+export const commaList = listed((item) => item)
+export const jsonArray = listed((item) => JSON.stringify(item), '[', ']')
+export const itemLines = (text: string) =>
+  listRows(text).flat().join('\n') || text
 
 /* ---------------- Encoding ---------------- */
 

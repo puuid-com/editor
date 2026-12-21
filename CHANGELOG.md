@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.17.0] - 2026-12-20
+
+### Changed
+
+- Turning a list into a SQL `IN` condition, a JSON array or comma-separated values keeps its line breaks: values on their own lines stay there, and a list on one line stays on one line.
+- To put the result on a single line, run Join into one line after it.
+
 ## [2.16.0] - 2026-12-20
 
 ### Added

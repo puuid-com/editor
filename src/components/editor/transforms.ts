@@ -27,7 +27,7 @@ import {
   sortLines,
   sortLinesDescending,
   sqlIn,
-  sqlLines,
+  sqlList,
   titleCase,
   trimLines,
   unescapeJson,
@@ -99,10 +99,10 @@ export const transformGroups: Array<TransformGroup> = [
     heading: m.transform_lists,
     transforms: [
       {
-        id: 'sql-lines',
-        label: m.transform_sql_lines,
+        id: 'sql-list',
+        label: m.transform_sql_list,
         keywords: m.transform_sql_keywords,
-        apply: sqlLines,
+        apply: sqlList,
       },
       {
         id: 'sql-in',

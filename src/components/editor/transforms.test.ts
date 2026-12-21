@@ -64,7 +64,7 @@ describe('applyTransform', () => {
 
   it('takes the whole file when nothing is selected, keeping its last line break', () => {
     const view = editor('a\nb\n', [0, 0])
-    expect(run(view, 'sql-lines')).toBe("'a',\n'b'\n")
+    expect(run(view, 'sql-list')).toBe("'a',\n'b'\n")
     expect(view.state.selection.main.empty).toBe(true)
   })
 
@@ -83,7 +83,7 @@ describe('applyTransform', () => {
 describe('previewTransforms', () => {
   it('shows results, without cases when no word is at the cursor', () => {
     const previews = previewTransforms(editor('a\nb\n\n', [4, 4]))
-    expect(previews.get('sql-lines')).toBe("'a', ↵ 'b'")
+    expect(previews.get('sql-list')).toBe("'a', ↵ 'b'")
     expect(previews.has('uppercase')).toBe(false)
   })
 })

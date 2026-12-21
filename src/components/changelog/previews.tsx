@@ -6103,7 +6103,7 @@ const CODES_IN = CODES.map((code) => `'${code}'`)
 function TransformText() {
   const choices = [
     { label: m.transform_lower(), result: CODES.join(' ↵ ').toLowerCase() },
-    { label: m.transform_sql_lines(), result: CODES_IN.join(', ↵ ') },
+    { label: m.transform_sql_list(), result: CODES_IN.join(', ↵ ') },
     { label: m.transform_sql_in(), result: `IN (${CODES_IN.join(', ')})` },
     { label: m.transform_json_array(), result: JSON.stringify(CODES) },
   ]
@@ -6139,6 +6139,14 @@ function TransformText() {
 }
 
 export const previews: Record<string, ComponentType> = {
+  '2.17.0': () => (
+    <Figure>
+      <BeforeAfter
+        before={<Code lines={sql(`IN (${CODES_IN.join(', ')})`, 'roles')} />}
+        after={<Code lines={sql(`IN (${CODES_IN.join(',\n')})`, 'roles')} />}
+      />
+    </Figure>
+  ),
   '2.16.0': figure(TransformText),
   '2.15.0': figure(CsvFiles),
   '2.14.2': () => (
