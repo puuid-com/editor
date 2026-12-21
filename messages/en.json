@@ -314,6 +314,8 @@
   "defaults_confirm_count_label": "Values to change: {count}",
   "defaults_tab": "Defaults",
   "theme_toggle": "Toggle theme",
+  "app_install": "Install app",
+  "app_install_hint": "Open the editor in its own window, like any other app",
   "code_font": "Font",
   "code_font_option": "Font: {font}",
   "code_size": "Size",

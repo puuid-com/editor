@@ -1,8 +1,16 @@
-import { IconArchive, IconKeyboard, IconSettings } from '@tabler/icons-react'
+import {
+  IconArchive,
+  IconDeviceDesktopDown,
+  IconKeyboard,
+  IconSettings,
+} from '@tabler/icons-react'
+import { useSelector } from '@tanstack/react-store'
 
 import { openSettings } from './settings-tab'
 import { ToolbarButton } from './ToolbarButton'
 import { setArchiveOpen, setShortcutsOpen } from './ui-store'
+import { Button } from '#/components/ui/button'
+import { installApp, installStore } from '#/lib/install'
 import { m } from '#/paraglide/messages'
 
 // The sidebar footer's buttons. What they open loads the first time it shows.
@@ -32,6 +40,26 @@ export function SettingsButton() {
     >
       <IconSettings />
     </ToolbarButton>
+  )
+}
+
+/** Installs the editor as an app, while Chrome or Edge offers to. */
+export function InstallButton() {
+  const canInstall = useSelector(installStore, (prompt) => !!prompt)
+  if (!canInstall) return null
+  return (
+    <Button
+      variant="ghost"
+      size="sm"
+      title={m.app_install_hint()}
+      className="gap-1.5 px-2 text-muted-foreground max-md:h-11"
+      onClick={installApp}
+    >
+      <IconDeviceDesktopDown />
+      <span className="group-data-[collapsible=icon]:sr-only">
+        {m.app_install()}
+      </span>
+    </Button>
   )
 }
 

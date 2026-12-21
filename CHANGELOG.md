@@ -1,5 +1,11 @@
 # Changelog
 
+## [2.14.0] - 2026-12-20
+
+### Added
+
+- Install app, at the bottom of the sidebar and in the command menu (⌘K, Ctrl+K), installs Editor in one click while Chrome or Edge can install it.
+
 ## [2.13.0] - 2026-12-20
 
 ### Added

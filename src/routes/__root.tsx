@@ -13,6 +13,9 @@ import TanStackQueryDevtools from '#/integrations/tanstack-query/devtools'
 import { logo } from '#/components/Logo'
 import { TooltipProvider } from '#/components/ui/tooltip'
 import { codeFontScript } from '#/lib/code-font'
+// Listens from startup: Chrome and Edge offer installing only once per load,
+// often before the editor's sidebar has loaded.
+import '#/lib/install'
 import { centerScript } from '#/lib/md-center'
 import { rescueScript } from '#/lib/rescue/script'
 import { seo } from '#/lib/seo'

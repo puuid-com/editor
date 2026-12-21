@@ -11,6 +11,7 @@ import {
   IconCopy,
   IconDatabaseExport,
   IconDatabaseImport,
+  IconDeviceDesktopDown,
   IconDeviceFloppy,
   IconDownload,
   IconEyeEdit,
@@ -118,6 +119,7 @@ import { ShortcutKeys } from './ShortcutKeys'
 import { sessionStore, setActive } from '#/lib/store/session'
 import { joinPanes, setZoomed } from './panes'
 import { toggleTheme } from '#/lib/theme'
+import { installApp, installStore } from '#/lib/install'
 import { setCodeFont, setCodeSize } from '#/components/editor/code-font'
 import {
   editorPrefs,
@@ -819,6 +821,7 @@ function Workspace({
   const codeSize = useSelector(editorPrefs, (s) => s.codeSize)
   const markdownLive = useSelector(editorPrefs, (s) => s.markdownLive)
   const sidebarRight = useSelector(editorPrefs, (s) => s.sidebarRight)
+  const canInstall = useSelector(installStore, (prompt) => !!prompt)
   return (
     <>
       <CommandSeparator />
@@ -895,6 +898,12 @@ function Workspace({
           <IconSettings />
           {m.settings_open()}
         </CommandItem>
+        {canInstall && (
+          <CommandItem onSelect={() => run(installApp)}>
+            <IconDeviceDesktopDown />
+            {m.app_install()}
+          </CommandItem>
+        )}
         <CommandItem onSelect={() => run(toggleTheme)}>
           <IconMoon />
           {m.theme_toggle()}

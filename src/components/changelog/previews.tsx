@@ -20,6 +20,7 @@ import {
   IconColumnsOff,
   IconCopy,
   IconDatabase,
+  IconDeviceDesktopDown,
   IconDots,
   IconDownload,
   IconEyeEdit,
@@ -5974,6 +5975,44 @@ function NewVisit({ resumed }: { resumed?: boolean }) {
 }
 
 export const previews: Record<string, ComponentType> = {
+  '2.14.0': () => (
+    <Figure>
+      <Shot className="mx-auto w-full max-w-xs">
+        <div className="grid gap-0.5 p-2 [&_svg]:size-3.5">
+          <div className="flex items-center gap-1.5 px-1.5 py-1 font-medium">
+            <IconBrowser />
+            {m.explorer_browser()}
+          </div>
+          <div className="ml-3 flex items-center gap-1.5 border-l px-2 py-1 text-muted-foreground">
+            <IconFileCode />
+            order.xml
+          </div>
+          <div className="ml-3 flex items-center gap-1.5 border-l px-2 py-1 text-muted-foreground">
+            <IconJson />
+            rates.json
+          </div>
+        </div>
+        <div className="flex items-center gap-0.5 border-t p-2 text-muted-foreground [&_svg]:size-4">
+          <span className="p-1">
+            <IconArchive />
+          </span>
+          <span className="p-1">
+            <IconKeyboard />
+          </span>
+          <span className="p-1">
+            <IconSettings />
+          </span>
+          <span className="flex items-center gap-1.5 rounded-md bg-muted px-2 py-1 text-foreground">
+            <IconDeviceDesktopDown />
+            {m.app_install()}
+          </span>
+          <span className="ml-auto font-mono text-[11px]">
+            {m.app_version({ version: '2.14.0' })}
+          </span>
+        </div>
+      </Shot>
+    </Figure>
+  ),
   '2.13.0': () => (
     <Figure>
       <Shot>

@@ -314,6 +314,8 @@
   "defaults_confirm_count_label": "Valeurs à modifier : {count}",
   "defaults_tab": "Valeurs",
   "theme_toggle": "Changer de thème",
+  "app_install": "Installer l’app",
+  "app_install_hint": "Ouvrir l’éditeur dans sa propre fenêtre, comme toute autre app",
   "code_font": "Police",
   "code_font_option": "Police : {font}",
   "code_size": "Taille",

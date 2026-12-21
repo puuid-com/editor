@@ -46,6 +46,7 @@ import { ToolbarButton } from './ToolbarButton'
 import { askDelete, closeTab, setPalette } from './ui-store'
 import {
   ArchiveButton,
+  InstallButton,
   SettingsButton,
   ShortcutsButton,
 } from './SidebarButtons'
@@ -995,6 +996,7 @@ function ExplorerFooter() {
       <ArchiveButton />
       <ShortcutsButton />
       <SettingsButton />
+      <InstallButton />
       <Link
         to="/changelog"
         aria-label={m.app_version_label({ version: appVersion })}
