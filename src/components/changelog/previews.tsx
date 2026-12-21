@@ -56,6 +56,7 @@ import {
   IconShare,
   IconTag,
   IconTextWrap,
+  IconTransform,
   IconUpload,
   IconUserCircle,
   IconVariable,
@@ -6095,7 +6096,50 @@ function TopLine({ aligned = false }: { aligned?: boolean }) {
   )
 }
 
+const CODES = ['A-1042', 'A-1043', 'B-2001']
+const CODES_IN = CODES.map((code) => `'${code}'`)
+
+/** The command menu's transforms over a list, and the list it becomes. */
+function TransformText() {
+  const choices = [
+    { label: m.transform_lower(), result: CODES.join(' ↵ ').toLowerCase() },
+    { label: m.transform_sql_lines(), result: CODES_IN.join(', ↵ ') },
+    { label: m.transform_sql_in(), result: `IN (${CODES_IN.join(', ')})` },
+    { label: m.transform_json_array(), result: JSON.stringify(CODES) },
+  ]
+  return (
+    <Shot>
+      <div className="grid grid-cols-2 divide-x border-b">
+        <Code lines={CODES} marks={{ 0: 'code', 1: 'code', 2: 'code' }} />
+        <Code lines={sql(CODES_IN.join(',\n'), 'roles')} />
+      </div>
+      <div className="grid p-1">
+        <span className="flex items-center justify-between px-2 py-1.5 text-muted-foreground">
+          {m.transform_placeholder()}
+          <IconSearch className="size-3.5" />
+        </span>
+        {choices.map(({ label, result }, i) => (
+          <span
+            key={label}
+            className={cn(
+              'flex items-center gap-2 rounded-md px-2 py-1.5',
+              i === 1 && 'bg-muted',
+            )}
+          >
+            <IconTransform className="size-3.5 shrink-0" />
+            <span className="shrink-0">{label}</span>
+            <span className="ml-auto min-w-0 truncate pl-4 font-mono text-[11px] text-muted-foreground">
+              {result}
+            </span>
+          </span>
+        ))}
+      </div>
+    </Shot>
+  )
+}
+
 export const previews: Record<string, ComponentType> = {
+  '2.16.0': figure(TransformText),
   '2.15.0': figure(CsvFiles),
   '2.14.2': () => (
     <Figure>

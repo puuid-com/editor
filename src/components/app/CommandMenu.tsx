@@ -34,6 +34,7 @@ import {
   IconTagMinus,
   IconTextSize,
   IconTextWrap,
+  IconTransform,
   IconTrash,
   IconTxt,
   IconTypography,
@@ -85,6 +86,12 @@ import {
   resolveVarsActive,
   undoActive,
 } from '#/components/editor/actions'
+import {
+  applyTransform,
+  hasSelection,
+  previewTransforms,
+  transformGroups,
+} from '#/components/editor/transforms'
 import { saveAs } from '#/components/editor/disk'
 import { editorStore, getFileView } from '#/components/editor/editor-store'
 import {
@@ -131,6 +138,7 @@ import { codeFonts, codeSizes } from '#/lib/code-font'
 import { m } from '#/paraglide/messages'
 import { canFormat, hasVariables, isPlain } from '#/lib/document'
 import type { DocLanguage } from '#/lib/document'
+import type { EditorView } from '@codemirror/view'
 
 /** Centered palette of files and actions, opened with ⌘K or the logo. */
 export function CommandMenu({
@@ -225,7 +233,9 @@ function FileCommands({
   const comparing = useSelector(uiStore, (s) => s.compare !== null)
   const activeFile = files.find((f) => f.id === activeId)
   // Opens on the command run last, so repeating it is just ↵.
-  const [value, setValue] = useState(readLastCommand)
+  const [lastCommand] = useState(readLastCommand)
+  const [value, setValue] = useState(lastCommand)
+  const view = useShownEditor(activeId)
   const root = useRef<HTMLDivElement>(null)
 
   // cmdk selects nothing when the remembered command isn't listed right now
@@ -246,6 +256,13 @@ function FileCommands({
     setPalette(null)
     requestAnimationFrame(fn)
   }
+
+  const runInEditor: RunInEditor = (command) =>
+    run(() => {
+      if (!view || shownEditor(sessionStore.state.activeId) !== view) return
+      view.focus()
+      command(view)
+    }, 'editor')
 
   const openPage = (next: Page, initial = '') => {
     setPage(next)
@@ -271,15 +288,7 @@ function FileCommands({
       }}
     >
       <CommandInput
-        placeholder={
-          page === 'compare'
-            ? m.compare_placeholder()
-            : page === 'type'
-              ? m.file_type_placeholder()
-              : page === 'prefix'
-                ? m.prefix_placeholder()
-                : m.palette_placeholder()
-        }
+        placeholder={searchPlaceholder(page, view)}
         value={search}
         onValueChange={setSearch}
       />
@@ -324,12 +333,23 @@ function FileCommands({
             }}
           />
         )}
+        {page === 'transform' && view && (
+          <TransformCommands view={view} runInEditor={runInEditor} />
+        )}
         {page === 'root' && (
           <RootCommands
             files={files}
             activeId={activeId}
+            view={view}
             comparing={comparing}
             run={run}
+            runInEditor={runInEditor}
+            // Found from here too, and the last one is ready to run again.
+            transform={search ? 'all' : lastCommand}
+            onTransform={() => {
+              saveLastCommand(value)
+              openPage('transform')
+            }}
             onCompare={() => {
               saveLastCommand(value)
               openPage('compare')
@@ -365,7 +385,76 @@ function FileCommands({
   )
 }
 
-type Page = 'root' | 'compare' | 'type' | 'prefix'
+type Page = 'root' | 'compare' | 'type' | 'prefix' | 'transform'
+type RunInEditor = (command: (view: EditorView) => void) => void
+
+const shownEditor = (id: string | null) => (id ? getFileView(id) : undefined)
+
+/** The editor showing the active file, unless a comparison or settings do. */
+function useShownEditor(activeId: string | null) {
+  const comparing = useSelector(uiStore, (s) => s.compare !== null)
+  const settings = useSelector(settingsTab, (s) => s.active)
+  return comparing || settings ? undefined : shownEditor(activeId)
+}
+
+function searchPlaceholder(page: Page, view: EditorView | undefined) {
+  if (page === 'compare') return m.compare_placeholder()
+  if (page === 'type') return m.file_type_placeholder()
+  if (page === 'prefix') return m.prefix_placeholder()
+  if (page === 'transform' && view)
+    return hasSelection(view.state)
+      ? m.transform_placeholder()
+      : m.transform_placeholder_none()
+  return m.palette_placeholder()
+}
+
+/** Ways to rewrite the selected text, each with what it would write. */
+function TransformCommands({
+  view,
+  runInEditor,
+  only = 'all',
+}: {
+  view: EditorView
+  runInEditor: RunInEditor
+  /** The value of the one command to list. */
+  only?: string
+}) {
+  // Read as the menu opens; nothing edits the file while it is open.
+  const [previews] = useState(() => previewTransforms(view))
+  return transformGroups.map(({ scope, heading, transforms }) => {
+    const listed = transforms.filter(
+      ({ id }) =>
+        previews.has(id) && (only === 'all' || only === `transform ${id}`),
+    )
+    if (listed.length === 0) return null
+    return (
+      <CommandGroup key={scope} heading={heading()}>
+        {listed.map((transform) => {
+          const value = `transform ${transform.id}`
+          return (
+            <CommandItem
+              key={transform.id}
+              value={value}
+              keywords={[transform.label(), transform.keywords?.() ?? '']}
+              onSelect={() => {
+                saveLastCommand(value)
+                runInEditor((target) =>
+                  applyTransform(target, transform, scope),
+                )
+              }}
+            >
+              <IconTransform />
+              <span className="shrink-0">{transform.label()}</span>
+              <CommandShortcut className="min-w-0 truncate pl-4 font-mono tracking-normal">
+                {previews.get(transform.id)}
+              </CommandShortcut>
+            </CommandItem>
+          )
+        })}
+      </CommandGroup>
+    )
+  })
+}
 
 /** The tag prefixes in the active file, to pick the one to remove. */
 function PrefixCommands({
@@ -432,8 +521,12 @@ type Run = (fn: () => void, focus?: 'editor') => void
 function RootCommands({
   files,
   activeId,
+  view,
   comparing,
   run,
+  runInEditor,
+  transform,
+  onTransform,
   onCompare,
   onChangeType,
   onRemovePrefix,
@@ -441,8 +534,14 @@ function RootCommands({
 }: {
   files: Array<WorkspaceFile>
   activeId: string | null
+  /** The editor showing the active file, if one does. */
+  view: EditorView | undefined
   comparing: boolean
   run: Run
+  runInEditor: RunInEditor
+  /** The text transforms to list: `all`, or the value of one. */
+  transform: string
+  onTransform: () => void
   onCompare: () => void
   onChangeType: () => void
   onRemovePrefix: () => void
@@ -456,12 +555,25 @@ function RootCommands({
           <CurrentFile
             activeId={activeId}
             files={files}
+            view={view}
             comparing={comparing}
             run={run}
+            runInEditor={runInEditor}
             onCompare={onCompare}
             onChangeType={onChangeType}
           />
-          <Edit run={run} onRemovePrefix={onRemovePrefix} />
+          <Edit
+            run={run}
+            onTransform={view && onTransform}
+            onRemovePrefix={onRemovePrefix}
+          />
+          {view && (
+            <TransformCommands
+              view={view}
+              runInEditor={runInEditor}
+              only={transform}
+            />
+          )}
           <Profiles run={run} />
         </>
       )}
@@ -509,23 +621,25 @@ function OpenFiles({
 function CurrentFile({
   activeId,
   files,
+  view,
   comparing,
   run,
+  runInEditor,
   onCompare,
   onChangeType,
 }: {
   activeId: string
   files: Array<WorkspaceFile>
+  view: EditorView | undefined
   comparing: boolean
   run: Run
+  runInEditor: RunInEditor
   onCompare: () => void
   onChangeType: () => void
 }) {
   const type = useFileType(activeId)
   const writesDisk = useCanWriteDisk()
   const activeFile = files.find((f) => f.id === activeId)
-  const settings = useSelector(settingsTab, (s) => s.active)
-  const view = !comparing && !settings ? getFileView(activeId) : undefined
   return (
     <>
       <CommandSeparator />
@@ -540,17 +654,7 @@ function CurrentFile({
                   (view.state.selection.main.empty ||
                     view.state.selection.ranges.length > 1)
                 }
-                onSelect={() =>
-                  run(() => {
-                    if (
-                      getFileView(activeId) !== view ||
-                      sessionStore.state.activeId !== activeId
-                    )
-                      return
-                    view.focus()
-                    command(view)
-                  }, 'editor')
-                }
+                onSelect={() => runInEditor(command)}
               >
                 <Icon />
                 {label()}
@@ -643,9 +747,12 @@ function CurrentFile({
 
 function Edit({
   run,
+  onTransform,
   onRemovePrefix,
 }: {
   run: Run
+  /** Left out when no editor is showing the file. */
+  onTransform?: () => void
   onRemovePrefix: () => void
 }) {
   // Read as the menu opens; nothing edits the file while it is open.
@@ -679,6 +786,15 @@ function Edit({
             <ShortcutKeys shortcut={shortcuts.redo} />
           </CommandShortcut>
         </CommandItem>
+        {onTransform && (
+          <CommandItem
+            keywords={[m.transform_open_keywords()]}
+            onSelect={onTransform}
+          >
+            <IconTransform />
+            {m.transform_open()}
+          </CommandItem>
+        )}
         {!plain && (
           <>
             <CommandItem onSelect={() => run(() => void highlightAtCursor())}>

@@ -1,5 +1,16 @@
 # Changelog
 
+## [2.16.0] - 2026-12-20
+
+### Added
+
+- Transform text from the command menu (⌘K, Ctrl+K): select some, open Transform text and pick a result. Each choice shows what it would write.
+- Change case: uppercase, lowercase, title, sentence, camelCase, PascalCase, snake_case, CONSTANT_CASE, kebab-case, or a URL slug without accents.
+- Turn a list of values into a SQL `IN` condition, quoted with a comma after all but the last. Or into a JSON array, or separated by commas, and back to one per line.
+- Sort, reverse, shuffle, number, trim or join lines, and remove blank or duplicate ones.
+- Encode and decode base64 and URLs, and escape or unescape text for XML, HTML and JSON.
+- With nothing selected, case changes the word at the cursor and the rest change the whole file. Search the menu for any of them by name, and press ⌘K then Enter to repeat the last one.
+
 ## [2.15.1] - 2026-12-20
 
 ### Fixed
