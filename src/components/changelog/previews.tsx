@@ -6115,7 +6115,7 @@ function TransformText() {
       </div>
       <div className="grid p-1">
         <span className="flex items-center justify-between px-2 py-1.5 text-muted-foreground">
-          {m.transform_placeholder()}
+          {m.palette_placeholder()}
           <IconSearch className="size-3.5" />
         </span>
         {choices.map(({ label, result }, i) => (
@@ -6138,7 +6138,53 @@ function TransformText() {
   )
 }
 
+/** A list as SQL, over the command that wrote it. */
+function SqlCondition({ lines, hint }: { lines: Array<string>; hint: string }) {
+  return (
+    <div className="flex h-full flex-col justify-between">
+      <Code lines={sql(lines.join('\n'), 'roles')} />
+      <div className="border-t p-1">
+        <span className="flex items-center gap-2 rounded-md bg-muted px-2 py-1.5">
+          <IconTransform className="size-3.5 shrink-0" />
+          <span className="shrink-0">{m.transform_sql_in()}</span>
+          <span className="ml-auto min-w-0 truncate pl-2 font-mono text-[10px] text-muted-foreground">
+            {hint}
+          </span>
+        </span>
+      </div>
+    </div>
+  )
+}
+
 export const previews: Record<string, ComponentType> = {
+  '2.18.0': () => (
+    <Figure>
+      <BeforeAfter
+        before={
+          <SqlCondition
+            lines={[
+              `IN (${CODES_IN[0]},`,
+              `${CODES_IN[1]},`,
+              `${CODES_IN[2]})`,
+            ]}
+            hint={`IN (${CODES_IN.join(', ↵ ')})`}
+          />
+        }
+        after={
+          <SqlCondition
+            lines={[
+              'IN (',
+              `\t${CODES_IN[0]},`,
+              `\t${CODES_IN[1]},`,
+              `\t${CODES_IN[2]}`,
+              ')',
+            ]}
+            hint="A1, B2 → IN ('A1', 'B2')"
+          />
+        }
+      />
+    </Figure>
+  ),
   '2.17.0': () => (
     <Figure>
       <BeforeAfter

@@ -108,8 +108,11 @@ export const shuffleLines = byLine((lines) => {
   }
   return lines
 })
+/** Brackets on their own lines close up around what they hold. */
 export const joinLines = (text: string) =>
-  trimLines(removeBlankLines(text)).replaceAll('\n', ' ')
+  trimLines(removeBlankLines(text))
+    .replace(/(?<=[([])\n|\n(?=[)\]])/g, '')
+    .replaceAll('\n', ' ')
 
 /* ---------------- Lists ---------------- */
 
@@ -159,15 +162,18 @@ export function listRows(text: string): Array<Array<string>> {
     .filter((row) => row.length > 0)
 }
 
-/** Writes each value with commas between them, on the lines they came on. */
+/**
+ * Writes each value with commas between them, on the lines they came on.
+ * Brackets around more than one line get their own, with the values indented.
+ */
 const listed =
   (write: (item: string) => string, open = '', close = '') =>
   (text: string): string => {
-    const rows = listRows(text)
-    if (rows.length === 0) return text
-    return (
-      open + rows.map((row) => row.map(write).join(', ')).join(',\n') + close
-    )
+    const lines = listRows(text).map((row) => row.map(write).join(', '))
+    if (lines.length === 0) return text
+    return open && lines.length > 1
+      ? `${open}\n\t${lines.join(',\n\t')}\n${close}`
+      : open + lines.join(',\n') + close
   }
 
 const sqlString = (value: string) => `'${value.replaceAll("'", "''")}'`

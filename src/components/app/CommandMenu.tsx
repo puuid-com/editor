@@ -43,10 +43,11 @@ import {
   IconWand,
 } from '@tabler/icons-react'
 import { useSelector } from '@tanstack/react-store'
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react'
 
 import { downloadBackup, pickBackup } from './backup'
 import { FILE_TYPES, canReadAs, setFileType, useFileType } from './file-type'
+import { closestCommand, scoreCommand } from './command-search'
 import { FindInFiles } from './FindInFiles'
 import { searchCommands } from './search-commands'
 import { openSearchMatch } from './search-match'
@@ -88,8 +89,7 @@ import {
 } from '#/components/editor/actions'
 import {
   applyTransform,
-  hasSelection,
-  previewTransforms,
+  exampleText,
   transformGroups,
 } from '#/components/editor/transforms'
 import { saveAs } from '#/components/editor/disk'
@@ -233,8 +233,7 @@ function FileCommands({
   const comparing = useSelector(uiStore, (s) => s.compare !== null)
   const activeFile = files.find((f) => f.id === activeId)
   // Opens on the command run last, so repeating it is just ↵.
-  const [lastCommand] = useState(readLastCommand)
-  const [value, setValue] = useState(lastCommand)
+  const [value, setValue] = useState(readLastCommand)
   const view = useShownEditor(activeId)
   const root = useRef<HTMLDivElement>(null)
 
@@ -249,6 +248,18 @@ function FileCommands({
     })
     return () => cancelAnimationFrame(frame)
   }, [])
+
+  // Once cmdk has listed the matches and selected the first one.
+  useEffect(() => {
+    if (!search) return
+    const frame = requestAnimationFrame(() => {
+      const closest = root.current && closestCommand(root.current, search)
+      if (!closest) return
+      setValue(closest.value)
+      closest.el.scrollIntoView({ block: 'nearest' })
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [search])
 
   const run: Run = (fn, focus) => {
     if (page === 'root') saveLastCommand(value)
@@ -277,6 +288,7 @@ function FileCommands({
   return (
     <Command
       ref={root}
+      filter={scoreCommand}
       value={value}
       onValueChange={setValue}
       onKeyDown={(e) => {
@@ -288,7 +300,7 @@ function FileCommands({
       }}
     >
       <CommandInput
-        placeholder={searchPlaceholder(page, view)}
+        placeholder={searchPlaceholder(page)}
         value={search}
         onValueChange={setSearch}
       />
@@ -333,9 +345,6 @@ function FileCommands({
             }}
           />
         )}
-        {page === 'transform' && view && (
-          <TransformCommands view={view} runInEditor={runInEditor} />
-        )}
         {page === 'root' && (
           <RootCommands
             files={files}
@@ -344,12 +353,6 @@ function FileCommands({
             comparing={comparing}
             run={run}
             runInEditor={runInEditor}
-            // Found from here too, and the last one is ready to run again.
-            transform={search ? 'all' : lastCommand}
-            onTransform={() => {
-              saveLastCommand(value)
-              openPage('transform')
-            }}
             onCompare={() => {
               saveLastCommand(value)
               openPage('compare')
@@ -385,7 +388,7 @@ function FileCommands({
   )
 }
 
-type Page = 'root' | 'compare' | 'type' | 'prefix' | 'transform'
+type Page = 'root' | 'compare' | 'type' | 'prefix'
 type RunInEditor = (command: (view: EditorView) => void) => void
 
 const shownEditor = (id: string | null) => (id ? getFileView(id) : undefined)
@@ -397,63 +400,11 @@ function useShownEditor(activeId: string | null) {
   return comparing || settings ? undefined : shownEditor(activeId)
 }
 
-function searchPlaceholder(page: Page, view: EditorView | undefined) {
+function searchPlaceholder(page: Page) {
   if (page === 'compare') return m.compare_placeholder()
   if (page === 'type') return m.file_type_placeholder()
   if (page === 'prefix') return m.prefix_placeholder()
-  if (page === 'transform' && view)
-    return hasSelection(view.state)
-      ? m.transform_placeholder()
-      : m.transform_placeholder_none()
   return m.palette_placeholder()
-}
-
-/** Ways to rewrite the selected text, each with what it would write. */
-function TransformCommands({
-  view,
-  runInEditor,
-  only = 'all',
-}: {
-  view: EditorView
-  runInEditor: RunInEditor
-  /** The value of the one command to list. */
-  only?: string
-}) {
-  // Read as the menu opens; nothing edits the file while it is open.
-  const [previews] = useState(() => previewTransforms(view))
-  return transformGroups.map(({ scope, heading, transforms }) => {
-    const listed = transforms.filter(
-      ({ id }) =>
-        previews.has(id) && (only === 'all' || only === `transform ${id}`),
-    )
-    if (listed.length === 0) return null
-    return (
-      <CommandGroup key={scope} heading={heading()}>
-        {listed.map((transform) => {
-          const value = `transform ${transform.id}`
-          return (
-            <CommandItem
-              key={transform.id}
-              value={value}
-              keywords={[transform.label(), transform.keywords?.() ?? '']}
-              onSelect={() => {
-                saveLastCommand(value)
-                runInEditor((target) =>
-                  applyTransform(target, transform, scope),
-                )
-              }}
-            >
-              <IconTransform />
-              <span className="shrink-0">{transform.label()}</span>
-              <CommandShortcut className="min-w-0 truncate pl-4 font-mono tracking-normal">
-                {previews.get(transform.id)}
-              </CommandShortcut>
-            </CommandItem>
-          )
-        })}
-      </CommandGroup>
-    )
-  })
 }
 
 /** The tag prefixes in the active file, to pick the one to remove. */
@@ -525,8 +476,6 @@ function RootCommands({
   comparing,
   run,
   runInEditor,
-  transform,
-  onTransform,
   onCompare,
   onChangeType,
   onRemovePrefix,
@@ -539,9 +488,6 @@ function RootCommands({
   comparing: boolean
   run: Run
   runInEditor: RunInEditor
-  /** The text transforms to list: `all`, or the value of one. */
-  transform: string
-  onTransform: () => void
   onCompare: () => void
   onChangeType: () => void
   onRemovePrefix: () => void
@@ -562,22 +508,12 @@ function RootCommands({
             onCompare={onCompare}
             onChangeType={onChangeType}
           />
-          <Edit
-            run={run}
-            onTransform={view && onTransform}
-            onRemovePrefix={onRemovePrefix}
-          />
-          {view && (
-            <TransformCommands
-              view={view}
-              runInEditor={runInEditor}
-              only={transform}
-            />
-          )}
+          <Edit run={run} onRemovePrefix={onRemovePrefix} />
           <Profiles run={run} />
         </>
       )}
       <Workspace run={run} onOpenFromDisk={onOpenFromDisk} />
+      {view && <TransformCommands runInEditor={runInEditor} />}
     </>
   )
 }
@@ -747,12 +683,9 @@ function CurrentFile({
 
 function Edit({
   run,
-  onTransform,
   onRemovePrefix,
 }: {
   run: Run
-  /** Left out when no editor is showing the file. */
-  onTransform?: () => void
   onRemovePrefix: () => void
 }) {
   // Read as the menu opens; nothing edits the file while it is open.
@@ -786,15 +719,6 @@ function Edit({
             <ShortcutKeys shortcut={shortcuts.redo} />
           </CommandShortcut>
         </CommandItem>
-        {onTransform && (
-          <CommandItem
-            keywords={[m.transform_open_keywords()]}
-            onSelect={onTransform}
-          >
-            <IconTransform />
-            {m.transform_open()}
-          </CommandItem>
-        )}
         {!plain && (
           <>
             <CommandItem onSelect={() => run(() => void highlightAtCursor())}>
@@ -920,6 +844,33 @@ function Profiles({ run }: { run: Run }) {
       </CommandGroup>
     </>
   )
+}
+
+/** Ways to rewrite the selected text, each with an example. */
+function TransformCommands({ runInEditor }: { runInEditor: RunInEditor }) {
+  return transformGroups.map(({ scope, heading, transforms }) => (
+    <Fragment key={scope}>
+      <CommandSeparator />
+      <CommandGroup heading={heading()}>
+        {transforms.map((transform) => (
+          <CommandItem
+            key={transform.id}
+            // The name first: matches near the start rank higher.
+            value={`${transform.label()} ${transform.keywords?.() ?? ''} transform ${transform.id}`}
+            onSelect={() =>
+              runInEditor((view) => applyTransform(view, transform, scope))
+            }
+          >
+            <IconTransform />
+            <span className="shrink-0">{transform.label()}</span>
+            <CommandShortcut className="min-w-0 truncate pl-4 font-mono tracking-normal">
+              {exampleText(transform)}
+            </CommandShortcut>
+          </CommandItem>
+        ))}
+      </CommandGroup>
+    </Fragment>
+  ))
 }
 
 /** New and opened files, workspace data and preferences. */

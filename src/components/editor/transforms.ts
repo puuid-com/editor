@@ -53,8 +53,8 @@ export interface Transform {
   apply: (text: string) => string | null
   /** More words to find it by. */
   keywords?: () => string
-  /** Comes out different every time, so a preview would be wrong. */
-  random?: boolean
+  /** A sample text and what it becomes, shown beside the name. */
+  example: readonly [before: string, after: string]
 }
 
 interface TransformGroup {
@@ -70,25 +70,73 @@ export const transformGroups: Array<TransformGroup> = [
     transforms: [
       {
         id: 'uppercase',
+        example: ['order total', 'ORDER TOTAL'],
         label: m.transform_upper,
         apply: (text) => text.toUpperCase(),
       },
       {
         id: 'lowercase',
+        example: ['ORDER TOTAL', 'order total'],
         label: m.transform_lower,
         apply: (text) => text.toLowerCase(),
       },
-      { id: 'title-case', label: m.transform_title, apply: titleCase },
-      { id: 'sentence-case', label: m.transform_sentence, apply: sentenceCase },
-      { id: 'camel-case', label: m.transform_camel, apply: camelCase },
-      { id: 'pascal-case', label: m.transform_pascal, apply: pascalCase },
-      { id: 'snake-case', label: m.transform_snake, apply: snakeCase },
-      { id: 'constant-case', label: m.transform_constant, apply: constantCase },
-      { id: 'kebab-case', label: m.transform_kebab, apply: kebabCase },
-      { id: 'slug', label: m.transform_slug, apply: slug },
-      { id: 'accents', label: m.transform_accents, apply: removeAccents },
+      {
+        id: 'title-case',
+        example: ['order total', 'Order Total'],
+        label: m.transform_title,
+        apply: titleCase,
+      },
+      {
+        id: 'sentence-case',
+        example: ['IT SHIPPED. THANKS.', 'It shipped. Thanks.'],
+        label: m.transform_sentence,
+        apply: sentenceCase,
+      },
+      {
+        id: 'camel-case',
+        example: ['order_total', 'orderTotal'],
+        label: m.transform_camel,
+        apply: camelCase,
+      },
+      {
+        id: 'pascal-case',
+        example: ['order_total', 'OrderTotal'],
+        label: m.transform_pascal,
+        apply: pascalCase,
+      },
+      {
+        id: 'snake-case',
+        example: ['orderTotal', 'order_total'],
+        label: m.transform_snake,
+        apply: snakeCase,
+      },
+      {
+        id: 'constant-case',
+        example: ['orderTotal', 'ORDER_TOTAL'],
+        label: m.transform_constant,
+        apply: constantCase,
+      },
+      {
+        id: 'kebab-case',
+        example: ['orderTotal', 'order-total'],
+        label: m.transform_kebab,
+        apply: kebabCase,
+      },
+      {
+        id: 'slug',
+        example: ['L’été à Montréal', 'l-ete-a-montreal'],
+        label: m.transform_slug,
+        apply: slug,
+      },
+      {
+        id: 'accents',
+        example: ['Café Noël', 'Cafe Noel'],
+        label: m.transform_accents,
+        apply: removeAccents,
+      },
       {
         id: 'alternating-case',
+        example: ['so funny', 'sO fUnNy'],
         label: m.transform_alternating,
         apply: alternatingCase,
       },
@@ -100,43 +148,96 @@ export const transformGroups: Array<TransformGroup> = [
     transforms: [
       {
         id: 'sql-list',
+        example: ['A1\nB2', "'A1',\n'B2'"],
         label: m.transform_sql_list,
         keywords: m.transform_sql_keywords,
         apply: sqlList,
       },
       {
         id: 'sql-in',
+        example: ['A1, B2', "IN ('A1', 'B2')"],
         label: m.transform_sql_in,
         keywords: m.transform_sql_keywords,
         apply: sqlIn,
       },
-      { id: 'comma-list', label: m.transform_commas, apply: commaList },
-      { id: 'json-array', label: m.transform_json_array, apply: jsonArray },
-      { id: 'item-lines', label: m.transform_item_lines, apply: itemLines },
+      {
+        id: 'comma-list',
+        example: ['A1\nB2', 'A1,\nB2'],
+        label: m.transform_commas,
+        apply: commaList,
+      },
+      {
+        id: 'json-array',
+        example: ['A1, B2', '["A1", "B2"]'],
+        label: m.transform_json_array,
+        apply: jsonArray,
+      },
+      {
+        id: 'item-lines',
+        example: ['A1, B2', 'A1\nB2'],
+        label: m.transform_item_lines,
+        apply: itemLines,
+      },
     ],
   },
   {
     scope: 'lines',
     heading: m.transform_lines,
     transforms: [
-      { id: 'sort-lines', label: m.transform_sort, apply: sortLines },
+      {
+        id: 'sort-lines',
+        example: ['b\nc\na', 'a\nb\nc'],
+        label: m.transform_sort,
+        apply: sortLines,
+      },
       {
         id: 'sort-lines-descending',
+        example: ['b\nc\na', 'c\nb\na'],
         label: m.transform_sort_descending,
         apply: sortLinesDescending,
       },
-      { id: 'reverse-lines', label: m.transform_reverse, apply: reverseLines },
+      {
+        id: 'reverse-lines',
+        example: ['b\nc\na', 'a\nc\nb'],
+        label: m.transform_reverse,
+        apply: reverseLines,
+      },
       {
         id: 'shuffle-lines',
+        example: ['a\nb\nc', 'c\na\nb'],
         label: m.transform_shuffle,
         apply: shuffleLines,
-        random: true,
       },
-      { id: 'unique-lines', label: m.transform_unique, apply: uniqueLines },
-      { id: 'blank-lines', label: m.transform_blank, apply: removeBlankLines },
-      { id: 'trim-lines', label: m.transform_trim, apply: trimLines },
-      { id: 'number-lines', label: m.transform_number, apply: numberLines },
-      { id: 'join-lines', label: m.transform_join, apply: joinLines },
+      {
+        id: 'unique-lines',
+        example: ['a\nb\na', 'a\nb'],
+        label: m.transform_unique,
+        apply: uniqueLines,
+      },
+      {
+        id: 'blank-lines',
+        example: ['a\n\nb', 'a\nb'],
+        label: m.transform_blank,
+        apply: removeBlankLines,
+      },
+      {
+        id: 'trim-lines',
+        example: ['  a  ', 'a'],
+        label: m.transform_trim,
+        apply: trimLines,
+      },
+      {
+        id: 'number-lines',
+        example: ['a\nb', '1. a\n2. b'],
+        label: m.transform_number,
+        apply: numberLines,
+      },
+      {
+        id: 'join-lines',
+        example: ['a\nb', 'a b'],
+        label: m.transform_join,
+        apply: joinLines,
+      },
     ],
   },
   {
@@ -145,25 +246,49 @@ export const transformGroups: Array<TransformGroup> = [
     transforms: [
       {
         id: 'base64-encode',
+        example: ['hello', 'aGVsbG8='],
         label: m.transform_base64_encode,
         apply: encodeBase64,
       },
       {
         id: 'base64-decode',
+        example: ['aGVsbG8=', 'hello'],
         label: m.transform_base64_decode,
         apply: decodeBase64,
       },
-      { id: 'url-encode', label: m.transform_url_encode, apply: encodeUrl },
-      { id: 'url-decode', label: m.transform_url_decode, apply: decodeUrl },
-      { id: 'xml-escape', label: m.transform_xml_escape, apply: escapeXml },
+      {
+        id: 'url-encode',
+        example: ['a b&c', 'a%20b%26c'],
+        label: m.transform_url_encode,
+        apply: encodeUrl,
+      },
+      {
+        id: 'url-decode',
+        example: ['a%20b%26c', 'a b&c'],
+        label: m.transform_url_decode,
+        apply: decodeUrl,
+      },
+      {
+        id: 'xml-escape',
+        example: ['a < b', 'a &lt; b'],
+        label: m.transform_xml_escape,
+        apply: escapeXml,
+      },
       {
         id: 'xml-unescape',
+        example: ['a &lt; b', 'a < b'],
         label: m.transform_xml_unescape,
         apply: unescapeXml,
       },
-      { id: 'json-escape', label: m.transform_json_escape, apply: escapeJson },
+      {
+        id: 'json-escape',
+        example: ['say "hi"', 'say \\"hi\\"'],
+        label: m.transform_json_escape,
+        apply: escapeJson,
+      },
       {
         id: 'json-unescape',
+        example: ['say \\"hi\\"', 'say "hi"'],
         label: m.transform_json_unescape,
         apply: unescapeJson,
       },
@@ -171,7 +296,7 @@ export const transformGroups: Array<TransformGroup> = [
   },
 ]
 
-export const hasSelection = (state: EditorState) =>
+const hasSelection = (state: EditorState) =>
   state.selection.ranges.some((range) => !range.empty)
 
 /** The end of a range without the line break it ends on, which stays put. */
@@ -205,33 +330,15 @@ function targets(state: EditorState, scope: Scope): EditorSelection | null {
   return EditorSelection.create(kept, main ? kept.indexOf(main) : 0)
 }
 
-/** Longer texts go without previews, which are made as the menu opens. */
-const PREVIEW_LIMIT = 5000
-
-/**
- * The start of what each transform would write, by id. Those with nothing to
- * change, such as a case with no word at the cursor, are left out.
- */
-export function previewTransforms({ state }: EditorView) {
-  const previews = new Map<string, string>()
-  for (const { scope, transforms } of transformGroups) {
-    const range = targets(state, scope)?.main
-    if (!range) continue
-    const short = range.to - range.from <= PREVIEW_LIMIT
-    const text = short ? state.doc.sliceString(range.from, range.to) : ''
-    for (const { id, apply, random } of transforms) {
-      const result = short && !random ? apply(text) : null
-      previews.set(
-        id,
-        (result ?? '')
-          .slice(0, 80)
-          .trim()
-          .replace(/\s*\n\s*/g, ' ↵ '),
-      )
-    }
-  }
-  return previews
-}
+/** An example on one line, with its line breaks and outer spaces visible. */
+export const exampleText = ({ example }: Transform) =>
+  example
+    .map((text) =>
+      text
+        .replace(/^ +| +$/gm, (spaces) => '·'.repeat(spaces.length))
+        .replace(/\n+/g, (breaks) => ` ${'↵ '.repeat(breaks.length)}`),
+    )
+    .join(' → ')
 
 /** Rewrites the selected text, as one undo step, and keeps it selected. */
 export function applyTransform(
@@ -241,7 +348,10 @@ export function applyTransform(
 ) {
   const { state } = view
   const selection = targets(state, scope)
-  if (!selection) return
+  if (!selection) {
+    notify.info(m.transform_no_text())
+    return
+  }
   const results = selection.ranges.map(({ from, to }) => {
     const before = state.doc.sliceString(from, to)
     return { from, to, before, after: apply(before)?.replace(/\r\n?/g, '\n') }

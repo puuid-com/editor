@@ -85,10 +85,11 @@ describe('lists', () => {
   })
 
   it('keeps values on the lines they were on', () => {
-    expect(t.sqlIn('A1\nB2')).toBe("IN ('A1',\n'B2')")
+    expect(t.sqlIn('A1\nB2')).toBe("IN (\n\t'A1',\n\t'B2'\n)")
     expect(t.commaList('A1\nB2')).toBe('A1,\nB2')
-    expect(t.jsonArray('A1\nB2')).toBe('["A1",\n"B2"]')
-    expect(t.jsonArray("'A1', 'B2',\n'C3'")).toBe('["A1", "B2",\n"C3"]')
+    expect(t.jsonArray('A1\nB2')).toBe('[\n\t"A1",\n\t"B2"\n]')
+    expect(t.jsonArray("'A1', 'B2',\n'C3'")).toBe('[\n\t"A1", "B2",\n\t"C3"\n]')
+    expect(t.joinLines(t.sqlIn('A1\nB2'))).toBe("IN ('A1', 'B2')")
     expect(t.sqlIn('A1, B2')).toBe("IN ('A1', 'B2')")
     expect(t.sqlList('12 34')).toBe("'12', '34'")
     expect(t.itemLines('A1, B2')).toBe('A1\nB2')

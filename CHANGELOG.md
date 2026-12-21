@@ -1,5 +1,17 @@
 # Changelog
 
+## [2.18.0] - 2026-12-20
+
+### Changed
+
+- SQL `IN (…)` and JSON array put their brackets on their own lines, with the values indented between them. A list on one line still stays on one line.
+- Every text command is in the command menu itself (⌘K, Ctrl+K), so you can search for it right away. The Transform text page is gone.
+- Each text command shows an example of what it does instead of a preview of your own text.
+
+### Fixed
+
+- Searching the command menu selects the closest match and leaves out unrelated commands. Searching “camel” used to select Title Case instead of camelCase.
+
 ## [2.17.0] - 2026-12-20
 
 ### Changed

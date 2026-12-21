@@ -3,11 +3,7 @@ import { EditorSelection, EditorState } from '@codemirror/state'
 import { EditorView } from '@codemirror/view'
 import { afterEach, describe, expect, it } from 'vitest'
 
-import {
-  applyTransform,
-  previewTransforms,
-  transformGroups,
-} from './transforms'
+import { applyTransform, exampleText, transformGroups } from './transforms'
 import { noticeStore } from '#/components/app/notice-store'
 
 const views: Array<EditorView> = []
@@ -74,16 +70,32 @@ describe('applyTransform', () => {
     )
   })
 
+  it('asks for a selection when no word is at the cursor', () => {
+    expect(run(editor('a\n\n', [2, 2]), 'uppercase')).toBe('a\n\n')
+    expect(noticeStore.state?.message).toContain('Select the text')
+  })
+
   it('leaves the text alone when it cannot be decoded', () => {
     expect(run(editor('100%', [0, 4]), 'url-decode')).toBe('100%')
     expect(noticeStore.state?.message).toContain('Decode from a URL')
   })
 })
 
-describe('previewTransforms', () => {
-  it('shows results, without cases when no word is at the cursor', () => {
-    const previews = previewTransforms(editor('a\nb\n\n', [4, 4]))
-    expect(previews.get('sql-list')).toBe("'a', ↵ 'b'")
-    expect(previews.has('uppercase')).toBe(false)
+describe('examples', () => {
+  const transforms = transformGroups.flatMap((group) => group.transforms)
+
+  it.each(transforms)('$id does what its example shows', (transform) => {
+    const [before, after] = transform.example
+    const result = transform.apply(before)
+    if (transform.id === 'shuffle-lines')
+      expect(result?.split('\n').sort()).toEqual(after.split('\n').sort())
+    else expect(result).toBe(after)
+  })
+
+  it('show line breaks and outer spaces', () => {
+    const text = (id: string) =>
+      exampleText(transforms.find((x) => x.id === id)!)
+    expect(text('blank-lines')).toBe('a ↵ ↵ b → a ↵ b')
+    expect(text('trim-lines')).toBe('··a·· → a')
   })
 })
