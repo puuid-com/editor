@@ -5974,6 +5974,26 @@ function NewVisit({ resumed }: { resumed?: boolean }) {
 }
 
 export const previews: Record<string, ComponentType> = {
+  '2.13.0': () => (
+    <Figure>
+      <Shot>
+        <div className="flex items-center gap-2 border-b px-3 py-2">
+          <span className="flex gap-1.5">
+            {['close', 'minimize', 'zoom'].map((control) => (
+              <span key={control} className="size-2.5 rounded-full bg-muted" />
+            ))}
+          </span>
+          <Logo className="ml-2 size-4" />
+          <span className="truncate">order.xml | {site.name}</span>
+        </div>
+        <Tabs>
+          <Tab name="order.xml" active />
+          <Tab name="rates.json" />
+        </Tabs>
+        <Code lines={ORDER} />
+      </Shot>
+    </Figure>
+  ),
   '2.12.0': () => <FileSheets />,
   '2.11.0': () => (
     <BeforeAfter

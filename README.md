@@ -26,6 +26,7 @@ Pushing `main` runs every check, then deploys to Cloudflare Workers (`.githooks/
 - Download, copy (as text or base64) and share any file from the same menu on every pane, plus PDF for notes and PDF/PNG for labels.
 - Open files from disk and save back where the browser supports file handles.
 - Run as a [macOS and Windows app](https://github.com/puuid-com/editor-app), where files live in a workspace folder on disk. `src/lib/desktop.ts` is the bridge between the two.
+- Install it from Chrome or Edge as an app with its own window. The web manifest inlines its icons as data URLs: browsers load them under the page's Content Security Policy, which blocks every other image URL, and won't offer to install without them.
 - Archive closed files, export workspace backups, and restore them later.
 - Share a document and optional profile settings through a link.
 

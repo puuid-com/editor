@@ -1,5 +1,11 @@
 # Changelog
 
+## [2.13.0] - 2026-12-20
+
+### Added
+
+- Install Editor from Chrome or Edge with the install button in the address bar. It opens in its own window, and you can launch it like any other app.
+
 ## [2.12.0] - 2026-12-20
 
 ### Added
