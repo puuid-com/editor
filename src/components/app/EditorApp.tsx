@@ -23,7 +23,7 @@ import { settingsPane, settingsTab } from './settings-tab'
 import { StatusBar } from './StatusBar'
 import { useAppShortcuts } from './use-app-shortcuts'
 import { endCompare, uiStore } from './ui-store'
-import { DraftControls, DraftPane } from './DraftPane'
+import { DraftPane } from './DraftPane'
 import { MixedWorkspace } from './MixedWorkspace'
 import { editorPrefs } from '#/components/editor/word-wrap'
 import {
@@ -125,10 +125,10 @@ export function EditorApp() {
         activeId={activeId}
         onImport={openFromDisk}
       />
-      {/* The files' sheets on the frame, the active file's bar under them. */}
+      {/* The files on screen, the status of the focused one under them. */}
       <SidebarInset
         id="main"
-        className="min-h-0 min-w-0 overflow-hidden bg-sidebar md:peer-data-[variant=inset]:mb-0 md:peer-data-[variant=inset]:rounded-none md:peer-data-[variant=inset]:border-0"
+        className="min-h-0 min-w-0 overflow-hidden bg-background"
       >
         <div className="min-h-0 flex-1">
           {activeId ? (
@@ -139,13 +139,10 @@ export function EditorApp() {
               wide={wide}
             />
           ) : (
-            <NoFile settings={settings.open} />
+            <NoFile settings={settings.open} onOpenFromDisk={openFromDisk} />
           )}
         </div>
-        <StatusBar
-          settings={settingsShown}
-          leading={!activeId && <DraftControls onOpenFromDisk={openFromDisk} />}
-        />
+        <StatusBar settings={settingsShown} />
       </SidebarInset>
 
       <Dialogs
@@ -158,12 +155,12 @@ export function EditorApp() {
       <div
         aria-hidden={!drop.dragging}
         className={cn(
-          'pointer-events-none absolute inset-2 z-50 hidden place-items-center rounded-xl border-2 border-dashed border-ring bg-background/80',
+          'pointer-events-none absolute inset-2 z-50 hidden place-items-center rounded-xl border-2 border-dashed border-brand bg-background/85',
           drop.dragging && 'grid',
         )}
       >
-        <div className="flex flex-col items-center gap-2 text-sm">
-          <IconFileUpload className="size-6" />
+        <div className="flex flex-col items-center gap-2 text-sm font-medium">
+          <IconFileUpload className="size-7 text-brand" />
           {m.drop_files()}
         </div>
       </div>
@@ -171,9 +168,19 @@ export function EditorApp() {
   )
 }
 
-/** With no file open: the settings page, or the draft to start one in. */
-function NoFile({ settings }: { settings: boolean }) {
-  return settings ? <SettingsSheet /> : <DraftPane />
+/** With no file open: the settings page, or the start page. */
+function NoFile({
+  settings,
+  onOpenFromDisk,
+}: {
+  settings: boolean
+  onOpenFromDisk: () => void
+}) {
+  return settings ? (
+    <SettingsSheet />
+  ) : (
+    <DraftPane onOpenFromDisk={onOpenFromDisk} />
+  )
 }
 
 /** What runs beside the editor for as long as it is open. */

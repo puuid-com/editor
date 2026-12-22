@@ -38,6 +38,8 @@ interface SessionState {
   /** Only the focused pane shows, taking the whole sheet. */
   zoomed?: boolean
   panelOpen: boolean
+  /** The open panel takes the whole file, with its code out of sight. */
+  panelOnly?: boolean
 }
 
 export const sessionStore = persistedStore<SessionState>(
@@ -87,4 +89,26 @@ export function setCollapsed(
 
 export function setPanelOpen(panelOpen: boolean) {
   sessionStore.setState((s) => ({ ...s, panelOpen }))
+}
+
+/** How a file shows: its code, code and panel together, or its panel alone. */
+export type PanelView = 'code' | 'split' | 'panel'
+
+/** The view the session's panel settings make. */
+export function panelView(state: {
+  panelOpen: boolean
+  panelOnly?: boolean
+}): PanelView {
+  if (!state.panelOpen) return 'code'
+  return state.panelOnly ? 'panel' : 'split'
+}
+
+/** Shows files as their code, code and panel, or the panel alone. */
+export function setPanelView(view: PanelView) {
+  sessionStore.setState((s) => ({
+    ...s,
+    panelOpen: view !== 'code',
+    // Closing the panel keeps whether it showed alone, for ⌘B to bring back.
+    panelOnly: view === 'code' ? s.panelOnly : view === 'panel',
+  }))
 }

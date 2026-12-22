@@ -101,9 +101,9 @@ const MOVES: ReadonlyArray<{ edge: PaneEdge; label: () => string }> = [
 type Run = (action: () => void) => void
 
 /**
- * Everything there is to do with one open file, behind its name: what it is
- * called and read as, what to do with its content, how it is set up, where
- * it sits and goes. It acts on the active file, which its tab made it.
+ * Everything there is to do with one open file, behind the ⋯ of its bar:
+ * what it is called and read as, how it is set up, where it sits and goes.
+ * Where the bar has no room, its actions too. It acts on the active file.
  */
 export function FileCard({
   fileId,
@@ -111,6 +111,7 @@ export function FileCard({
   files,
   wide,
   hasPanel,
+  actions,
   onExportLabel,
 }: {
   fileId: string
@@ -120,6 +121,8 @@ export function FileCard({
   wide: boolean
   /** The file's type has a side panel. */
   hasPanel: boolean
+  /** The file's bar has no room for its actions: the card shows them. */
+  actions: boolean
   /** Asks for a label's file name, then downloads it. */
   onExportLabel: (format: 'pdf' | 'png') => void
 }) {
@@ -134,14 +137,14 @@ export function FileCard({
     <>
       <div className="grid grid-cols-[minmax(0,1fr)] gap-2.5 p-2.5">
         <NameField key={kind.name} id={fileId} name={kind.name} />
-        <MainActions fileId={fileId} kind={kind} run={run} />
+        {actions && <MainActions fileId={fileId} kind={kind} run={run} />}
         {!kind.image && kind.hasContent && (
           <FileSettings hasPanel={hasPanel} movablePanel={wide} onRun={run} />
         )}
       </div>
       <div className="grid grid-cols-2 gap-x-1 border-t p-1.5">
-        {!kind.image && <CompareWith fileId={fileId} />}
-        {kind.hasContent && <ConvertTo kind={kind} run={run} />}
+        {actions && !kind.image && <CompareWith fileId={fileId} />}
+        {actions && kind.hasContent && <ConvertTo kind={kind} run={run} />}
         {wide && <Place fileId={fileId} paneId={paneId} run={run} />}
         <Storage fileId={fileId} run={run} />
         {!kind.image && kind.hasContent && (

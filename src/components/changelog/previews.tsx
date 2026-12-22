@@ -1,5 +1,9 @@
 import {
   IconLock,
+  IconBinaryTree2,
+  IconCircleCheck,
+  IconCode,
+  IconLayoutRows,
   IconAdjustmentsHorizontal,
   IconTypography,
   IconMoon,
@@ -6208,7 +6212,112 @@ function ConvertFile() {
   )
 }
 
+/**
+ * 2.20.0: tabs sit flat on the bar, the side panel loses its title bar, and
+ * each file gets a toolbar: its type, whether it's valid, Code, Split or Tree,
+ * and its main actions.
+ */
+function FileToolbar() {
+  const lines = [ORDER[0], ORDER[2], '  <total>128.00</total>', ORDER[4]]
+  const tree: Array<[number, string, string?]> = [
+    [0, 'order', 'id=4821'],
+    [1, 'status', 'shipped'],
+    [1, 'total', '128.00'],
+  ]
+  const rows = (
+    <div className="py-1.5 font-mono text-[11px] leading-5">
+      {tree.map(([depth, name, value]) => (
+        <div
+          key={name}
+          style={{ paddingLeft: `${0.75 + depth * 0.75}rem` }}
+          className="flex gap-2 whitespace-nowrap"
+        >
+          <span className="text-syntax-tag">{name}</span>
+          {value && <span className="text-foreground/80">{value}</span>}
+        </div>
+      ))}
+    </div>
+  )
+  const icon = '[&_svg]:size-3.5 [&_svg]:shrink-0'
+  const before = (
+    <div className="flex h-60 flex-col">
+      <div className="flex h-8 shrink-0 items-end bg-muted/60 px-1.5 pt-1 shadow-[inset_0_-1px_var(--border)]">
+        <span className="flex h-full items-center gap-1.5 rounded-t-lg border border-b-0 bg-background px-2 text-[11px] font-medium">
+          <IconFileCode className="size-3.5 text-(--hl-amber)" />
+          order.xml
+          <IconChevronDown className="size-3 text-muted-foreground" />
+        </span>
+      </div>
+      <Code lines={lines} />
+      <div className="flex-1 border-t">
+        <div
+          className={cn(
+            'flex h-7 items-center gap-2 border-b bg-muted/40 px-3 text-[10px] text-muted-foreground uppercase',
+            icon,
+          )}
+        >
+          <span className="flex-1 truncate">{m.panel_structure()}</span>
+          <IconLayoutSidebarRight />
+          <IconX />
+        </div>
+        {rows}
+      </div>
+    </div>
+  )
+  const view = (Icon: typeof IconCode, on?: boolean) => (
+    <span
+      className={cn(
+        'grid h-5 w-6 place-items-center rounded-sm',
+        on ? 'bg-background shadow-xs' : 'text-muted-foreground',
+      )}
+    >
+      <Icon />
+    </span>
+  )
+  const after = (
+    <div className="flex h-60 flex-col">
+      <div className="flex h-8 shrink-0 items-stretch bg-chrome text-[11px] shadow-[inset_0_-1px_var(--border)]">
+        <span className="flex items-center gap-1.5 border-r bg-background px-2.5 font-medium shadow-[inset_0_2px_0_var(--brand)]">
+          <IconFileCode className="size-3.5 text-(--hl-amber)" />
+          order.xml
+          <IconX className="size-3 text-muted-foreground" />
+        </span>
+        <span className="flex items-center gap-1.5 px-2.5 text-muted-foreground">
+          <IconFileCode className="size-3.5" />
+          notes.md
+        </span>
+      </div>
+      <div
+        className={cn(
+          'flex h-9 shrink-0 items-center gap-1.5 border-b px-2 text-[11px]',
+          icon,
+        )}
+      >
+        <span className="flex items-center gap-1.5 font-medium">
+          <span className="size-1.5 rounded-full bg-(--hl-amber)" />
+          {m.paste_type_xml()}
+        </span>
+        <IconCircleCheck className="text-success" />
+        <span className="ml-1 flex items-center rounded-md bg-muted p-0.5">
+          {view(IconCode)}
+          {view(IconLayoutRows, true)}
+          {view(IconBinaryTree2)}
+        </span>
+        <span className="ml-auto flex items-center gap-2.5 text-muted-foreground">
+          <IconWand />
+          <IconCopy />
+          <IconDots />
+        </span>
+      </div>
+      <Code lines={lines} />
+      <div className="flex-1 border-t">{rows}</div>
+    </div>
+  )
+  return <BeforeAfter before={before} after={after} />
+}
+
 export const previews: Record<string, ComponentType> = {
+  '2.20.0': figure(FileToolbar),
   '2.19.0': figure(ConvertFile),
   '2.18.0': () => (
     <Figure>

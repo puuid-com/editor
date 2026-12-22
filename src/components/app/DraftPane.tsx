@@ -7,14 +7,23 @@ import {
   keymap,
   placeholder,
 } from '@codemirror/view'
-import { IconFolderOpen, IconFolderRoot } from '@tabler/icons-react'
+import {
+  IconCommand,
+  IconFolderOpen,
+  IconFolderRoot,
+} from '@tabler/icons-react'
 import { useSelector } from '@tanstack/react-store'
 import { useEffect, useRef } from 'react'
 
 import { CommandMenuButton } from './CommandMenuButton'
 import { openFolder } from './disk-workspace'
 import { FILE_TYPES } from './file-type'
-import { sheetClass } from './seam'
+import { fileLook } from './file-look'
+import { FileIcon } from './FileIcon'
+import { showFile } from './files'
+import { notify } from './notice-store'
+import { ShortcutKeys } from './ShortcutKeys'
+import { setPalette } from './ui-store'
 import {
   draftName,
   draftStore,
@@ -27,7 +36,6 @@ import { structureGutters } from '#/components/editor/language'
 import { editorText } from '#/components/editor/text'
 import { editorTheme } from '#/components/editor/theme'
 import { Button } from '#/components/ui/button'
-import { Separator } from '#/components/ui/separator'
 import { SidebarTrigger } from '#/components/ui/sidebar'
 import { ToggleGroup, ToggleGroupItem } from '#/components/ui/toggle-group'
 import {
@@ -36,7 +44,8 @@ import {
   TooltipTrigger,
 } from '#/components/ui/tooltip'
 import { useCanOpenFolders } from '#/hooks/use-can-open-folders'
-import { LANGUAGE_EXTENSIONS } from '#/lib/languages'
+import { useWorkspaceFiles } from '#/hooks/use-files'
+import { typedName } from '#/lib/document'
 import { shortcutLabel, shortcuts } from '#/lib/shortcuts'
 import { createFile, saveContent } from '#/lib/store/files'
 import { activeProfileId } from '#/lib/store/profiles'
@@ -48,10 +57,6 @@ import type { DocLanguage } from '#/lib/document'
 // read as such whatever the type, so they have no button.
 const DRAFT_TYPES = FILE_TYPES.filter((type) => type.value !== 'flat')
 const AUTO = 'auto'
-
-/** The type's extension, as in `JSON` or `MD`. */
-const shortType = (language: DocLanguage) =>
-  LANGUAGE_EXTENSIONS[language][0].slice(1).toUpperCase()
 
 let draftView: EditorView | null = null
 const gutterCompartment = new Compartment()
@@ -73,10 +78,11 @@ function placeholderContent() {
 const nothingToSave = () => true
 
 /**
- * The editor when no tab is open: an untitled buffer, ready for typing. The
- * first edit makes it a file, in the type picked in the status bar.
+ * The start page, when no tab is open: an untitled buffer ready for typing
+ * or pasting, the type it will get, the ways to open files instead, and the
+ * files kept here. The first edit makes the buffer a file.
  */
-export function DraftPane() {
+export function DraftPane({ onOpenFromDisk }: { onOpenFromDisk: () => void }) {
   const language = useSelector(draftStore, (s) => s.language)
   const parentRef = useRef<HTMLDivElement>(null)
 
@@ -137,92 +143,172 @@ export function DraftPane() {
 
   const name = draftName(language)
   return (
-    <section aria-label={name} className={sheetClass}>
-      <header className="flex h-12 shrink-0 items-center gap-0.5 border-b px-1.5 md:h-10">
+    <section
+      aria-label={name}
+      className="flex h-full min-w-0 flex-col overflow-hidden bg-background"
+    >
+      <header className="flex h-12 shrink-0 items-center gap-0.5 bg-chrome px-1.5 shadow-[inset_0_-1px_0_var(--border)] md:h-9">
         <SidebarTrigger className="shrink-0 text-muted-foreground max-md:size-11 md:hidden" />
-        <span className="flex h-9 max-w-56 min-w-0 items-center rounded-md bg-muted px-2.5 text-xs font-medium text-foreground md:h-7">
-          <span className="truncate">{name}</span>
+        <span className="truncate px-2 text-[13px] text-muted-foreground">
+          {name}
         </span>
         <span className="flex-1" />
         <CommandMenuButton />
       </header>
-      <div ref={parentRef} className="min-h-0 flex-1 overflow-hidden" />
+      <div className="min-h-0 flex-1 overflow-y-auto">
+        <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 pt-10 pb-12 md:px-8 md:pt-[12vh]">
+          <div className="grid gap-2">
+            <h1 className="text-2xl font-semibold tracking-tight text-balance md:text-[28px]">
+              {m.start_title()}
+            </h1>
+            <p className="max-w-xl text-sm text-pretty text-muted-foreground">
+              {m.start_subtitle()}
+            </p>
+          </div>
+          <div className="grid gap-3">
+            <div className="overflow-hidden rounded-xl border bg-background shadow-[0_1px_2px_oklch(0_0_0/5%)] focus-within:border-brand focus-within:ring-4 focus-within:ring-brand/15">
+              <div
+                ref={parentRef}
+                className="h-56 overflow-hidden md:h-64 [&_.cm-content]:py-4"
+              />
+            </div>
+            <DraftTypes />
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <OpenButtons onOpenFromDisk={onOpenFromDisk} />
+          </div>
+          <YourFiles />
+        </div>
+      </div>
     </section>
   )
 }
 
-/** The draft's type and the ways to open files instead, for the status bar. */
-export function DraftControls({
-  onOpenFromDisk,
-}: {
-  onOpenFromDisk: () => void
-}) {
+/** The type the draft's file will get: picked from its content, or chosen. */
+function DraftTypes() {
   const language = useSelector(draftStore, (s) => s.language)
+  return (
+    <ToggleGroup
+      type="single"
+      spacing={1.5}
+      aria-label={m.draft_type()}
+      value={language ?? AUTO}
+      onValueChange={(value) => {
+        if (!value) return
+        setDraftLanguage(value === AUTO ? null : (value as DocLanguage))
+        draftView?.focus()
+      }}
+      className="flex-wrap"
+    >
+      <ToggleGroupItem value={AUTO} className={CHIP}>
+        {/* On the label, so the tooltip's state doesn't replace the item's. */}
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <span>{m.draft_type_auto()}</span>
+          </TooltipTrigger>
+          <TooltipContent>{m.draft_type_auto_hint()}</TooltipContent>
+        </Tooltip>
+      </ToggleGroupItem>
+      {DRAFT_TYPES.map((type) => (
+        <ToggleGroupItem
+          key={type.value}
+          value={type.value}
+          aria-label={type.label()}
+          className={CHIP}
+        >
+          <span
+            aria-hidden
+            className="size-1.5 rounded-full bg-(--tone)"
+            style={toneStyle(type.value)}
+          />
+          {type.label()}
+        </ToggleGroupItem>
+      ))}
+    </ToggleGroup>
+  )
+}
+
+/** A type's colour, the one its files' icons have. */
+function toneStyle(language: DocLanguage) {
+  const tone = fileLook(typedName('', language)).tone
+  return {
+    '--tone': tone ? `var(--hl-${tone})` : 'var(--muted-foreground)',
+  } as React.CSSProperties
+}
+
+const CHIP =
+  'h-7 gap-1.5 rounded-full! border px-3! text-[12.5px] font-normal text-muted-foreground hover:bg-muted hover:text-foreground data-[state=on]:border-foreground data-[state=on]:bg-foreground data-[state=on]:text-background max-md:h-10'
+
+/** Opening files and folders from the device, and everything else. */
+function OpenButtons({ onOpenFromDisk }: { onOpenFromDisk: () => void }) {
   const canOpenFolders = useCanOpenFolders()
   return (
     <>
-      <ToggleGroup
-        type="single"
-        variant="outline"
-        size="sm"
-        spacing={0}
-        aria-label={m.draft_type()}
-        value={language ?? AUTO}
-        onValueChange={(value) => {
-          if (!value) return
-          setDraftLanguage(value === AUTO ? null : (value as DocLanguage))
-          draftView?.focus()
-        }}
-        // Phones have no room for it; what's pasted still sets the type.
-        className="ml-1 shrink-0 max-md:hidden"
-      >
-        <ToggleGroupItem value={AUTO} className={ITEM}>
-          {/* On the label, so the tooltip's state doesn't replace the item's. */}
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <span>{m.draft_type_auto()}</span>
-            </TooltipTrigger>
-            <TooltipContent>{m.draft_type_auto_hint()}</TooltipContent>
-          </Tooltip>
-        </ToggleGroupItem>
-        {DRAFT_TYPES.map((type) => (
-          <ToggleGroupItem
-            key={type.value}
-            value={type.value}
-            aria-label={type.label()}
-            className={ITEM}
-          >
-            {shortType(type.value)}
-          </ToggleGroupItem>
-        ))}
-      </ToggleGroup>
-      <Separator
-        orientation="vertical"
-        className="mx-1 data-vertical:h-4 data-vertical:self-center max-md:hidden"
-      />
-      <Button
-        variant="ghost"
-        size="xs"
-        className="text-[11px] font-normal text-foreground max-md:h-11"
-        onClick={onOpenFromDisk}
-      >
+      <Button variant="outline" className={OPEN} onClick={onOpenFromDisk}>
         <IconFolderOpen />
-        <span className="max-md:sr-only">{m.file_open_disk()}</span>
+        {m.file_open_disk()}
       </Button>
       {canOpenFolders && (
         <Button
-          variant="ghost"
-          size="xs"
-          className="text-[11px] font-normal text-foreground max-md:h-11"
+          variant="outline"
+          className={OPEN}
           onClick={() => void openFolder()}
         >
           <IconFolderRoot />
-          <span className="max-md:sr-only">{m.folder_open_menu()}</span>
+          {m.folder_open_menu()}
         </Button>
       )}
+      <Button
+        variant="ghost"
+        className={OPEN}
+        onClick={() => setPalette('commands')}
+      >
+        <IconCommand />
+        {m.start_commands()}
+        <ShortcutKeys shortcut={shortcuts.palette} />
+      </Button>
     </>
   )
 }
 
-const ITEM =
-  'h-5 min-w-0 px-1.5 font-mono text-[10.5px] font-normal text-muted-foreground data-[state=on]:bg-foreground data-[state=on]:text-background'
+const OPEN = 'h-9 gap-2 px-3 text-[13px] font-normal max-md:h-11'
+
+/** How many of the files kept here the start page lists. */
+const SHOWN_FILES = 8
+
+/** The files kept in this browser without a tab, newest first, to reopen. */
+function YourFiles() {
+  const files = useWorkspaceFiles()
+    .filter((file) => file.closed && !file.location)
+    .sort((a, b) => b.order - a.order)
+    .slice(0, SHOWN_FILES)
+  if (!files.length) return null
+  return (
+    <section aria-labelledby="your-files" className="grid gap-2 pt-2">
+      <h2
+        id="your-files"
+        className="text-xs font-medium tracking-wide text-muted-foreground uppercase"
+      >
+        {m.start_files()}
+      </h2>
+      <ul className="grid gap-1 sm:grid-cols-2">
+        {files.map((file) => (
+          <li key={file.id}>
+            <Button
+              variant="ghost"
+              className="h-9 w-full justify-start gap-2 px-2.5 text-[13px] font-normal max-md:h-11"
+              onClick={() =>
+                void showFile(file.id).catch(() =>
+                  notify.error(m.explorer_failed()),
+                )
+              }
+            >
+              <FileIcon file={file} />
+              <span className="truncate">{file.name}</span>
+            </Button>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}

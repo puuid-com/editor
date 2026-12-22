@@ -85,7 +85,7 @@ export function HighlightsBar() {
         </PopoverContent>
       </Popover>
       {rules.length === 0 && (
-        <span className="ml-1 hidden min-w-0 truncate text-muted-foreground lg:inline">
+        <span className="ml-1 hidden min-w-0 truncate text-muted-foreground 2xl:inline">
           {m.highlights_hint_prefix()}{' '}
           <ShortcutKeys
             shortcut={shortcuts.highlight}
