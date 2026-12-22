@@ -15,6 +15,7 @@ import {
   IconDeviceFloppy,
   IconDownload,
   IconEyeEdit,
+  IconFileExport,
   IconFilePlus,
   IconFileSettings,
   IconFolderOpen,
@@ -48,6 +49,7 @@ import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { downloadBackup, pickBackup } from './backup'
 import { FILE_TYPES, canReadAs, setFileType, useFileType } from './file-type'
 import { closestCommand, scoreCommand } from './command-search'
+import { convertActive } from './convert'
 import { FindInFiles } from './FindInFiles'
 import { searchCommands } from './search-commands'
 import { openSearchMatch } from './search-match'
@@ -136,7 +138,8 @@ import {
 } from '#/components/editor/word-wrap'
 import { codeFonts, codeSizes } from '#/lib/code-font'
 import { m } from '#/paraglide/messages'
-import { canFormat, hasVariables, isPlain } from '#/lib/document'
+import { convertTargets } from '#/lib/convert/convert'
+import { canFormat, hasVariables, isPlain, typedName } from '#/lib/document'
 import type { DocLanguage } from '#/lib/document'
 import type { EditorView } from '@codemirror/view'
 
@@ -676,6 +679,58 @@ function CurrentFile({
             </CommandShortcut>
           </CommandItem>
         )}
+      </CommandGroup>
+      {view && activeFile && type && (
+        <ConvertCommands
+          name={activeFile.name}
+          language={type.language}
+          run={run}
+        />
+      )}
+    </>
+  )
+}
+
+/** More words to find a format by. */
+const CONVERT_WORDS: Partial<Record<DocLanguage, string>> = {
+  sql: 'insert',
+  md: 'table',
+}
+
+/** The other formats the file's data can be written in, each as a new file. */
+function ConvertCommands({
+  name,
+  language,
+  run,
+}: {
+  name: string
+  language: DocLanguage
+  run: Run
+}) {
+  const targets = convertTargets(language)
+  if (!targets.length) return null
+  return (
+    <>
+      <CommandSeparator />
+      <CommandGroup heading={m.convert()}>
+        {FILE_TYPES.map(({ value, label }) => {
+          const target = targets.find((option) => option === value)
+          if (!target) return null
+          const title = m.convert_to({ type: label() })
+          return (
+            <CommandItem
+              key={target}
+              value={`${title} ${CONVERT_WORDS[target] ?? ''}`}
+              onSelect={() => run(() => convertActive(target))}
+            >
+              <IconFileExport />
+              <span className="shrink-0">{title}</span>
+              <CommandShortcut className="min-w-0 truncate pl-4 font-mono tracking-normal">
+                {typedName(name, target)}
+              </CommandShortcut>
+            </CommandItem>
+          )
+        })}
       </CommandGroup>
     </>
   )

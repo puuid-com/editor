@@ -54,6 +54,7 @@ import { allElements, elementAt } from '#/lib/xml/locate'
 import { removePrefix, tagPrefixes } from '#/lib/xml/prefixes'
 import { hasName, isLeaf, leafValue } from '#/lib/xml/model'
 import { convertVars } from '#/lib/xml/vars'
+import type { XmlError } from '#/lib/xml/model'
 import type { VarStyle } from '#/lib/xml/vars'
 import { m } from '#/paraglide/messages'
 import type { EditorView } from '@codemirror/view'
@@ -82,6 +83,22 @@ export function historyDepth() {
         redo: Math.max(app.redo, redoDepth(view.state)),
       }
     : app
+}
+
+/** Says what the active file's error keeps from working, and leads to it. */
+export function notifyProblem(message: string, error: XmlError | undefined) {
+  const { fileId } = editorStore.state
+  notify.error(message, {
+    detail: error?.message,
+    action: error && {
+      label: m.notice_go_to(),
+      // The offsets only make sense in the file that failed.
+      run: () => {
+        if (editorStore.state.fileId === fileId)
+          revealRange(error.from, error.to)
+      },
+    },
+  })
 }
 
 export function formatActive() {
@@ -115,19 +132,7 @@ export function formatActive() {
     first,
   })
   if (!result.ok) {
-    const error = result.errors.at(0)
-    const { fileId } = editorStore.state
-    notify.error(m.format_failed(), {
-      detail: error?.message,
-      action: error && {
-        label: m.notice_go_to(),
-        // The offsets only make sense in the file that failed.
-        run: () => {
-          if (editorStore.state.fileId === fileId)
-            revealRange(error.from, error.to)
-        },
-      },
-    })
+    notifyProblem(m.format_failed(), result.errors.at(0))
     return true
   }
   const change = diffChange(text, result.text)
@@ -284,16 +289,7 @@ export function commitVarsPreview({
       ? m.vars_resolved_partly({ count, unresolved })
       : m.vars_resolved({ count })
   if (error) {
-    notify.error(m.vars_resolved_invalid({ message }), {
-      detail: error.message,
-      action: {
-        label: m.notice_go_to(),
-        run: () => {
-          if (editorStore.state.fileId === fileId)
-            revealRange(error.from, error.to)
-        },
-      },
-    })
+    notifyProblem(m.vars_resolved_invalid({ message }), error)
     return
   }
   notify.success(message)

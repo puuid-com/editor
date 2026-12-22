@@ -1,5 +1,14 @@
 # Changelog
 
+## [2.19.0] - 2026-12-21
+
+### Added
+
+- Convert a CSV, JSON or XML file to any of the others, to SQL inserts or to a Markdown table. The result opens in a new tab, and your file stays as it is.
+- Find it under Convert to… in the card behind the file's name, or search “convert” in the command menu (⌘K, Ctrl+K).
+- Rows are found for you: the longest list in a JSON file, or the tag that repeats in an XML one. Values nested in a row get columns of their own, such as `customer.name`.
+- Numbers from a CSV stay numbers, while codes like `0042` keep their zeros. Empty cells become `null`.
+
 ## [2.18.0] - 2026-12-20
 
 ### Changed

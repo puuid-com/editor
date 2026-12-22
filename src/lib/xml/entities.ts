@@ -33,6 +33,7 @@ function safeCodePoint(code: number, fallback: string) {
 
 /** Escapes text content, leaving `<<var>>` placeholders untouched. */
 export function escapeText(value: string): string {
+  if (!/[&<>]/.test(value)) return value
   return splitVars(value)
     .map((part) =>
       part.kind === 'var'
@@ -47,6 +48,7 @@ export function escapeText(value: string): string {
 
 /** Escapes an attribute value for the given quote character. */
 export function escapeAttr(value: string, quote: '"' | "'" = '"'): string {
+  if (!/[&<"']/.test(value)) return value
   return splitVars(value)
     .map((part) => {
       if (part.kind === 'var') return part.value

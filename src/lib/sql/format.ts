@@ -27,6 +27,8 @@ const KEYWORDS = new Set(
   UPDATE USING VALUES VIEW WHEN WHERE WITH`.split(/\s+/),
 )
 
+export const isSqlKeyword = (word: string) => KEYWORDS.has(word.toUpperCase())
+
 /** Keyword runs read as one clause keyword. */
 const PHRASES = [
   ['LEFT', 'OUTER', 'JOIN'],

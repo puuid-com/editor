@@ -1234,5 +1234,11 @@
   "transform_xml_escape": "Échapper pour XML ou HTML",
   "transform_xml_unescape": "Retirer l’échappement XML ou HTML",
   "transform_json_escape": "Échapper pour une chaîne JSON",
-  "transform_json_unescape": "Retirer l’échappement d’une chaîne JSON"
+  "transform_json_unescape": "Retirer l’échappement d’une chaîne JSON",
+  "convert": "Convertir en…",
+  "convert_to": "Convertir en {type}",
+  "convert_failed": "Corrigez les erreurs avant de convertir",
+  "convert_empty": "Il n’y a rien à convertir pour l’instant.",
+  "convert_rows": "Lignes converties : {count}",
+  "convert_rows_from": "Lignes converties depuis {name} : {count}"
 }

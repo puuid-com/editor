@@ -1234,5 +1234,11 @@
   "transform_xml_escape": "Escape for XML or HTML",
   "transform_xml_unescape": "Unescape XML or HTML",
   "transform_json_escape": "Escape for a JSON string",
-  "transform_json_unescape": "Unescape a JSON string"
+  "transform_json_unescape": "Unescape a JSON string",
+  "convert": "Convert to…",
+  "convert_to": "Convert to {type}",
+  "convert_failed": "Fix the errors before converting",
+  "convert_empty": "There is nothing to convert yet.",
+  "convert_rows": "Rows converted: {count}",
+  "convert_rows_from": "Rows converted from {name}: {count}"
 }

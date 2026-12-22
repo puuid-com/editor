@@ -21,6 +21,7 @@ Pushing `main` runs every check, then deploys to Cloudflare Workers (`.githooks/
 - Open CSV files delimited with commas, semicolons, tabs, pipes or whatever a first `sep=` line names. The delimiter is read from the content (`src/lib/csv/parse.ts`), each column has its colour, and the side panel shows the rows as a table that follows the cursor.
 - Select text and press ⌘D (Ctrl+D) to add its next occurrence or ⇧⌘L (Ctrl+Shift+L) to select all occurrences. Type once to change the selections together. Press Esc to keep just the main cursor.
 - Use ⇧⌘F (Ctrl+Shift+F) to search all files or just open tabs, with optional case and whole-word matching. Search results open directly at the match. The command menu also offers **Find and replace** and **Go to line**.
+- Convert CSV, JSON and XML files to one another, to SQL inserts or to a Markdown table (`src/lib/convert/convert.ts`). Tables take the longest list that isn’t inside another one, and types are read a column at a time.
 - Rewrite the selected text from the command menu: case, SQL `IN` lists, sorting, encoding and more. The text functions are in `src/lib/text-transforms.ts`, and `src/components/editor/transforms.ts` lists them for the menu.
 - Open multiple files, retain undo history across tabs, and compare two tabs in a git-style diff: split or unified, hunks with expandable context, word-level changes, and jumps between changes.
 - Keep formatting settings, tag highlights, pinned fields, defaults, and variables in profiles.

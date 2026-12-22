@@ -5,6 +5,7 @@ import {
   IconCopyPlus,
   IconDeviceFloppy,
   IconDownload,
+  IconFileExport,
   IconFileTypePdf,
   IconFolderSymlink,
   IconGitCompare,
@@ -22,6 +23,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useSelector } from '@tanstack/react-store'
 import { Suspense, lazy } from 'react'
 
+import { convertActive } from './convert'
 import { reloadFromDisk } from './disk-workspace'
 import { FILE_TYPES, canReadAs, setFileType, useFileType } from './file-type'
 import { duplicateFile } from './files'
@@ -65,7 +67,8 @@ import {
 import { useCanWriteDisk } from '#/hooks/use-can-write-disk'
 import { useDesktop } from '#/hooks/use-desktop'
 import { useFileKind, useOpenFiles } from '#/hooks/use-files'
-import { canFormat, downloadName } from '#/lib/document'
+import { convertTargets } from '#/lib/convert/convert'
+import { canFormat, downloadName, typedName } from '#/lib/document'
 import { imageMime } from '#/lib/image-file'
 import { shortcuts } from '#/lib/shortcuts'
 import { filesCollection } from '#/lib/store/files'
@@ -138,6 +141,7 @@ export function FileCard({
       </div>
       <div className="grid grid-cols-2 gap-x-1 border-t p-1.5">
         {!kind.image && <CompareWith fileId={fileId} />}
+        {kind.hasContent && <ConvertTo kind={kind} run={run} />}
         {wide && <Place fileId={fileId} paneId={paneId} run={run} />}
         <Storage fileId={fileId} run={run} />
         {!kind.image && kind.hasContent && (
@@ -416,6 +420,25 @@ function CompareWith({ fileId }: { fileId: string }) {
         >
           <FileIcon file={other} />
           <span className="truncate">{other.name}</span>
+        </DropdownMenuItem>
+      ))}
+    </MenuAction>
+  )
+}
+
+/** The other formats the file's data can be written in, each as a new file. */
+function ConvertTo({ kind, run }: { kind: Kind; run: Run }) {
+  const targets = convertTargets(kind.language)
+  if (!targets.length) return null
+  return (
+    <MenuAction icon={<IconFileExport />} label={m.convert()}>
+      {targets.map((target) => (
+        <DropdownMenuItem
+          key={target}
+          onSelect={() => run(() => convertActive(target))}
+        >
+          <FileIcon file={{ name: typedName('', target), empty: false }} />
+          {FILE_TYPES.find((type) => type.value === target)?.label()}
         </DropdownMenuItem>
       ))}
     </MenuAction>

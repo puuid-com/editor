@@ -26,6 +26,7 @@ import {
   IconEyeEdit,
   IconFileCode,
   IconFileDots,
+  IconFileExport,
   IconFilePlus,
   IconKeyboard,
   IconFileText,
@@ -6156,7 +6157,59 @@ function SqlCondition({ lines, hint }: { lines: Array<string>; hint: string }) {
   )
 }
 
+const ROWS = ['sku,qty,paid', '0042,3,true', '0043,12,']
+
+/** A CSV, the formats it converts to, and the SQL one of them writes. */
+function ConvertFile() {
+  const formats = [
+    { name: 'orders.json', type: m.paste_type_json() },
+    { name: 'orders.sql', type: m.paste_type_sql() },
+    { name: 'orders.md', type: m.paste_type_md() },
+  ]
+  return (
+    <Shot>
+      <div className="grid border-b sm:grid-cols-[2fr_3fr] sm:divide-x">
+        <div className="min-w-0 max-sm:border-b">
+          <PillTabs>
+            <PillTab name="orders.csv" active />
+          </PillTabs>
+          <Code lines={ROWS} format={(line) => line} />
+        </div>
+        <div className="min-w-0">
+          <PillTabs>
+            <PillTab name="orders.sql" active />
+          </PillTabs>
+          <Code
+            lines={sql(
+              `INSERT INTO orders (sku, qty, paid) VALUES\n('0042', 3, TRUE),\n('0043', 12, NULL);`,
+              'roles',
+            )}
+          />
+        </div>
+      </div>
+      <div className="grid p-1">
+        {formats.map(({ name, type }, i) => (
+          <span
+            key={name}
+            className={cn(
+              'flex items-center gap-2 rounded-md px-2 py-1.5',
+              i === 1 && 'bg-muted',
+            )}
+          >
+            <IconFileExport className="size-3.5 shrink-0" />
+            <span className="shrink-0">{m.convert_to({ type })}</span>
+            <span className="ml-auto min-w-0 truncate pl-4 font-mono text-[11px] text-muted-foreground">
+              {name}
+            </span>
+          </span>
+        ))}
+      </div>
+    </Shot>
+  )
+}
+
 export const previews: Record<string, ComponentType> = {
+  '2.19.0': figure(ConvertFile),
   '2.18.0': () => (
     <Figure>
       <BeforeAfter
