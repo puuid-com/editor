@@ -3,7 +3,11 @@ import { Suspense, lazy, useMemo, useRef, useState } from 'react'
 
 import { setCard, uiStore } from './ui-store'
 import { focusFileView, getFileView } from '#/components/editor/editor-store'
-import { Popover, PopoverAnchor, PopoverContent } from '#/components/ui/popover'
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from '#/components/ui/popover'
 import { lazyPart } from '#/lib/lazy'
 import { m } from '#/paraglide/messages'
 import type { TabFile } from './files'
@@ -17,7 +21,7 @@ const ZplExportDialog = lazy(() =>
   })),
 )
 
-/** What a tab's card needs to know of the pane it is in. */
+/** What a file's menu needs to know of the pane it is in. */
 export interface TabPane {
   id: string
   wide: boolean
@@ -32,18 +36,21 @@ const editorRef = (fileId: string) => ({
 })
 
 /**
- * A tab with the card of everything to do with its file, which opens under
- * its name. `children` is the tab itself.
+ * The card of everything to do with a file, behind the ⋯ at the end of its
+ * bar. Right-clicking its tab opens it too. `children` is the button.
  */
-export function TabCard({
+export function FileMenu({
   file,
   files,
   pane,
+  compact,
   children,
 }: {
-  file: TabFile
+  file: Pick<TabFile, 'id' | 'name'>
   files: Array<TabFile>
   pane: TabPane
+  /** The bar has no room for its own actions, so the card shows them. */
+  compact: boolean
   children: React.ReactElement
 }) {
   const open = useSelector(uiStore, (s) => s.cardId === file.id)
@@ -63,10 +70,10 @@ export function TabCard({
       open={open}
       onOpenChange={(next) => setCard(next ? file.id : null)}
     >
-      <PopoverAnchor asChild>{children}</PopoverAnchor>
+      <PopoverTrigger asChild>{children}</PopoverTrigger>
       <PopoverContent
         ref={contentRef}
-        align="start"
+        align="end"
         sideOffset={6}
         collisionPadding={8}
         tabIndex={-1}
@@ -85,10 +92,9 @@ export function TabCard({
             e.preventDefault()
         }}
         onInteractOutside={(e) => {
-          // The tab's own press toggles the card, and the card's menus, which
-          // open outside it, belong to it.
-          const own = `[data-tab-id="${file.id}"], [role="menu"]`
-          if ((e.target as Element | null)?.closest(own)) e.preventDefault()
+          // The card's menus open outside it, and belong to it.
+          if ((e.target as Element | null)?.closest('[role="menu"]'))
+            e.preventDefault()
           else pressedAway.current = true
         }}
         onCloseAutoFocus={(e) => {
@@ -102,6 +108,7 @@ export function TabCard({
           files={files}
           wide={pane.wide}
           hasPanel={pane.hasPanel}
+          actions={compact}
           onExportLabel={(format) =>
             setLabel((current) => ({ id: current.id + 1, open: true, format }))
           }

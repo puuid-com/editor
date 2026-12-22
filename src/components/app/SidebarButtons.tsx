@@ -2,7 +2,9 @@ import {
   IconArchive,
   IconDeviceDesktopDown,
   IconKeyboard,
+  IconMoon,
   IconSettings,
+  IconSun,
 } from '@tabler/icons-react'
 import { useSelector } from '@tanstack/react-store'
 
@@ -10,7 +12,9 @@ import { openSettings } from './settings-tab'
 import { ToolbarButton } from './ToolbarButton'
 import { setArchiveOpen, setShortcutsOpen } from './ui-store'
 import { Button } from '#/components/ui/button'
+import { useDarkMode } from '#/hooks/use-dark-mode'
 import { installApp, installStore } from '#/lib/install'
+import { toggleTheme } from '#/lib/theme'
 import { m } from '#/paraglide/messages'
 
 // The sidebar footer's buttons. What they open loads the first time it shows.
@@ -73,6 +77,21 @@ export function ShortcutsButton() {
       onClick={() => setShortcutsOpen(true)}
     >
       <IconKeyboard />
+    </ToolbarButton>
+  )
+}
+
+/** Switches between light and dark, showing the one it switches to. */
+export function ThemeButton() {
+  const dark = useDarkMode()
+  return (
+    <ToolbarButton
+      label={dark ? m.theme_light() : m.theme_dark()}
+      size="icon-sm"
+      className="text-muted-foreground"
+      onClick={toggleTheme}
+    >
+      {dark ? <IconSun /> : <IconMoon />}
     </ToolbarButton>
   )
 }

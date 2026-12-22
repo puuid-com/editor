@@ -177,7 +177,7 @@ export function CommandMenu({
     <Dialog open={open} onOpenChange={(shown) => !shown && setPalette(null)}>
       <DialogContent
         showCloseButton={false}
-        className="top-1/2 -translate-y-1/2 overflow-hidden rounded-xl p-0 sm:max-w-xl"
+        className="top-[12vh] translate-y-0 overflow-hidden rounded-2xl p-0 sm:max-w-2xl"
         onCloseAutoFocus={(e) => {
           if (afterClose.current) {
             e.preventDefault()

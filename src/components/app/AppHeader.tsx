@@ -31,9 +31,9 @@ import type { FilePaneGroup, PaneEdge } from '#/lib/store/pane-layout'
 const NO_PANES: Array<FilePaneGroup> = []
 
 /**
- * The top of a sheet: its tabs, whose names open each file's card. It stops
- * short of an end that has a clasp, which sits on the frame in its place.
- * Drag the free space to move the whole sheet.
+ * The row of a pane's tabs, on the frame's grey. It leaves room at an end
+ * that has a clasp, which sits over the line between two panes. Drag the
+ * free space to move the whole pane.
  */
 export function AppHeader({
   paneId,
@@ -85,7 +85,7 @@ export function AppHeader({
   const room = cn('shrink-0 max-md:hidden', compact ? 'w-7' : 'w-18.5')
 
   return (
-    <div className="flex h-12 shrink-0 md:h-10">
+    <div className="flex h-12 shrink-0 bg-chrome shadow-[inset_0_-1px_0_var(--border)] md:h-9">
       {left ? <span className={room} /> : null}
       <header
         draggable={movable}
@@ -95,11 +95,7 @@ export function AppHeader({
           startPaneDrag(e, { kind: 'pane', id: paneId })
         }}
         onDragEnd={endPaneDrag}
-        className={cn(
-          'relative z-10 flex min-w-0 flex-1 items-center gap-0.5 bg-background px-1.5 md:rounded-t-xl md:border md:border-b-0',
-          left && 'md:before:sheet-fillet-left',
-          (right || children) && 'md:after:sheet-fillet-right',
-        )}
+        className="relative z-10 flex h-full min-w-0 flex-1 items-center gap-0.5 pr-1"
       >
         {/* Phones open the sidebar as a drawer from here. */}
         {first ? (

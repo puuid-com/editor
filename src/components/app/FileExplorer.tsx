@@ -49,11 +49,14 @@ import {
   InstallButton,
   SettingsButton,
   ShortcutsButton,
+  ThemeButton,
 } from './SidebarButtons'
 import { downloadFile } from '#/components/editor/actions'
 import { editorPrefs } from '#/components/editor/word-wrap'
 import { notify } from './notice-store'
 import { UnsavedMark } from './UnsavedMark'
+import { Logo } from '#/components/Logo'
+import { site } from '#/site'
 import { Button } from '#/components/ui/button'
 import {
   InputGroup,
@@ -412,7 +415,7 @@ export function FileExplorer({
   return (
     <Sidebar
       side={sidebarRight ? 'right' : 'left'}
-      variant="inset"
+      variant="sidebar"
       collapsible="icon"
     >
       <aside
@@ -600,20 +603,22 @@ function ExplorerHeader({
   const canOpenFolders = useCanOpenFolders()
   const { isMobile } = useSidebar()
   return (
-    // The top padding centres the search field on the tabs beside it.
-    <SidebarHeader className="gap-2 group-data-[collapsible=icon]:items-center md:pt-[4.5px]">
-      {/* The toggle hugs the screen edge and stays put as the sidebar
-          collapses: 3px of margin when open and 2px of top padding when
-          collapsed match where the collapsed column centres it. */}
-      <div className="flex items-center gap-1.5 group-data-[collapsible=icon]:flex-col group-data-[collapsible=icon]:gap-1 group-data-[collapsible=icon]:pt-0.5">
-        <SidebarTrigger
-          className={cn(
-            'shrink-0 text-muted-foreground max-md:size-11 group-data-[collapsible=icon]:m-0',
-            sidebarRight
-              ? 'order-last mr-[3px] group-data-[collapsible=icon]:order-first'
-              : 'ml-[3px]',
-          )}
-        />
+    <SidebarHeader className="gap-0 p-0">
+      {/* On the tabs' line: the name, and the toggle that hugs the edge. */}
+      <div
+        className={cn(
+          'flex h-12 items-center gap-2 pl-3.5 shadow-[inset_0_-1px_0_var(--sidebar-border)] group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0 md:h-9',
+          sidebarRight ? 'flex-row-reverse pr-3.5 pl-1.5' : 'pr-1.5',
+        )}
+      >
+        <Logo className="size-5 shrink-0 rounded-[5px] group-data-[collapsible=icon]:hidden" />
+        <span className="min-w-0 flex-1 truncate text-[13px] font-semibold tracking-tight group-data-[collapsible=icon]:hidden">
+          {site.name}
+        </span>
+        <SidebarTrigger className="shrink-0 text-muted-foreground max-md:size-11" />
+      </div>
+      {/* On the file bar's line: search, and what's new. */}
+      <div className="flex h-12 items-center gap-1.5 px-2 group-data-[collapsible=icon]:h-auto group-data-[collapsible=icon]:flex-col group-data-[collapsible=icon]:gap-1 group-data-[collapsible=icon]:py-1.5 md:h-10">
         {/* Collapsed, the search field and New menu are icons. */}
         <ToolbarButton
           label={m.palette_open()}
@@ -624,7 +629,7 @@ function ExplorerHeader({
         >
           <IconSearch />
         </ToolbarButton>
-        <InputGroup className="bg-background group-data-[collapsible=icon]:hidden">
+        <InputGroup className="h-7 border-transparent bg-foreground/5 shadow-none group-data-[collapsible=icon]:hidden has-[[data-slot=input-group-control]:focus-visible]:bg-background max-md:h-10 dark:bg-foreground/7">
           <InputGroupAddon>
             <IconSearch />
           </InputGroupAddon>
@@ -633,6 +638,7 @@ function ExplorerHeader({
             placeholder={m.explorer_search()}
             value={search}
             onChange={(e) => onSearch(e.target.value)}
+            className="text-[13px]"
           />
           {/* Phones have no ⌘K; their pane header has the search button. */}
           {!isMobile ? (
@@ -650,10 +656,10 @@ function ExplorerHeader({
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button
-              variant="outline"
-              size="icon"
+              size="icon-sm"
               aria-label={m.explorer_new()}
-              className="shrink-0 aria-expanded:bg-muted group-data-[collapsible=icon]:hidden"
+              title={m.explorer_new()}
+              className="shrink-0 bg-brand text-brand-foreground hover:bg-brand/88 max-md:size-10"
             >
               <IconPlus />
             </Button>
@@ -993,11 +999,12 @@ function FileMenuItems({
 
 function ExplorerFooter() {
   return (
-    // Reaches into the sidebar's padding to sit on the status bar's line.
-    <SidebarFooter className="flex-row items-center gap-0.5 group-data-[collapsible=icon]:flex-col md:-mb-2 md:pb-1">
-      <ArchiveButton />
-      <ShortcutsButton />
+    // On the status bar's line, with the same height and hairline.
+    <SidebarFooter className="flex-row items-center gap-0.5 border-t border-sidebar-border px-1.5 py-0 group-data-[collapsible=icon]:flex-col group-data-[collapsible=icon]:py-1.5 max-md:py-1 md:h-8">
       <SettingsButton />
+      <ShortcutsButton />
+      <ArchiveButton />
+      <ThemeButton />
       <InstallButton />
       <Link
         to="/changelog"
@@ -1010,7 +1017,6 @@ function ExplorerFooter() {
   )
 }
 
-/** Confirms deleting a folder with everything in it. */
 function DeleteFolderDialog({
   folderId,
   files,

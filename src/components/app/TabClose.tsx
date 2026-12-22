@@ -31,7 +31,7 @@ export function TabClose({ file, active }: { file: TabFile; active: boolean }) {
 }
 
 /** A small button at the end of a tab. */
-export const tabButtonClass =
+const tabButtonClass =
   'relative grid size-5 shrink-0 place-items-center rounded-sm text-muted-foreground outline-none after:absolute after:-inset-y-1.5 after:inset-x-0 hover:bg-foreground/10 hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 max-md:size-8'
 
 /** The close button's look, shared by file tabs and the settings tab. */

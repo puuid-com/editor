@@ -35,6 +35,7 @@ import { PanelFrame } from './PanelFrame'
 import { PanelSplit } from './PanelSplit'
 import { CLASP_WIDTH } from './seam'
 import { AppHeader } from './AppHeader'
+import { FileBar } from './FileBar'
 import { Clasp } from './Clasp'
 import { lazyPart } from '#/lib/lazy'
 import { cn } from '#/lib/utils'
@@ -231,8 +232,7 @@ export function MixedWorkspace({
             (s) => s.direction === 'row' && s.b === paneId,
           )
           return (
-            seam &&
-            clasp(seam, 'absolute top-1.5 -left-1 z-20 -translate-x-1/2')
+            seam && clasp(seam, 'absolute top-1 left-0 z-20 -translate-x-1/2')
           )
         }}
       />
@@ -241,7 +241,7 @@ export function MixedWorkspace({
 }
 
 /**
- * The sheets laid out in their rows and columns. The gap between two is the
+ * The panes laid out in their rows and columns. The line between two is the
  * handle that resizes them; where they meet at the top, a clasp joins them.
  */
 function Arrangement({
@@ -265,9 +265,7 @@ function Arrangement({
     >
       {layout.children.map((child, index) => (
         <Fragment key={layoutKey(child)}>
-          {index > 0 && (
-            <ResizableHandle className={cn(gapClass, row && 'mt-10')} />
-          )}
+          {index > 0 && <ResizableHandle />}
           <ResizablePanel
             id={layoutKey(child)}
             minSize="15%"
@@ -284,10 +282,6 @@ function Arrangement({
     </ResizablePanelGroup>
   )
 }
-
-/** The gap between two sheets: the frame shows through, with a grip on hover. */
-const gapClass =
-  'w-2 bg-transparent after:rounded-full aria-[orientation=horizontal]:h-2'
 
 /** An image file, read whole only here: the pane above needs just its kind. */
 function ImagePane({ fileId, active }: { fileId: string; active: boolean }) {
@@ -379,11 +373,17 @@ function FilePane({
           {clasp}
         </AppHeader>
       )}
-      <SheetBody
-        // The header stops short of these corners, or isn't there.
-        left={joined || seams.left}
-        right={joined || seams.right || !!clasp}
-      >
+      {joined || settingsActive ? null : (
+        <FileBar
+          fileId={fileId}
+          files={wide ? paneFiles(pane, files) : files}
+          pane={{ id: pane.id, wide, hasPanel: panel.exists }}
+          width={size.width}
+          edge={panel.edge}
+          active={active}
+        />
+      )}
+      <SheetBody>
         {!image && !settingsActive ? <PasteBar fileId={fileId} /> : null}
         <UnderSettings settings={settingsActive}>
           <PaneBody
@@ -402,24 +402,10 @@ function FilePane({
   )
 }
 
-/** A sheet under its header, rounded at the top corners the header leaves bare. */
-function SheetBody({
-  left,
-  right,
-  children,
-}: {
-  left: boolean
-  right: boolean
-  children: React.ReactNode
-}) {
+/** The file itself, under its tabs and bar. */
+function SheetBody({ children }: { children: React.ReactNode }) {
   return (
-    <div
-      className={cn(
-        'relative flex min-h-0 flex-1 flex-col overflow-hidden border-t bg-background md:rounded-b-xl md:border',
-        left && 'md:rounded-tl-xl',
-        right && 'md:rounded-tr-xl',
-      )}
-    >
+    <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden bg-background">
       {children}
     </div>
   )
@@ -544,13 +530,13 @@ function PaneBody({
       panel={
         showPanel &&
         (markdown ? (
-          <PanelFrame title={m.md_preview()} edge={edge}>
+          <PanelFrame title={m.md_preview()}>
             <Suspense>
               <MarkdownPreview fileId={fileId} />
             </Suspense>
           </PanelFrame>
         ) : (
-          <SidePanel edge={edge} />
+          <SidePanel />
         ))
       }
     >

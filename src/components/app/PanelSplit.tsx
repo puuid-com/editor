@@ -8,6 +8,7 @@ import {
   ResizablePanelGroup,
 } from '#/components/ui/resizable'
 import { panelSizes, savePanelSize } from '#/lib/store/panel-sizes'
+import { sessionStore } from '#/lib/store/session'
 import type { PaneEdge } from '#/lib/store/pane-layout'
 
 /** What a side panel shows; each kind keeps its own size. */
@@ -23,7 +24,8 @@ const DEFAULT_SIZE: Record<PanelKind, { beside: number; stacked: number }> = {
 /**
  * The code with its side panel docked on one edge, a handle between them.
  * The panel keeps the size it was dragged to, one beside the code and one
- * stacked with it.
+ * stacked with it. Shown alone, the panel takes the whole pane while the
+ * code stays mounted out of sight: the panel reads the editor's document.
  */
 export function PanelSplit({
   edge,
@@ -47,6 +49,7 @@ export function PanelSplit({
   const size =
     useSelector(panelSizes, (s) => s[sizeKey] as number | undefined) ??
     DEFAULT_SIZE[kind][beside ? 'beside' : 'stacked']
+  const alone = useSelector(sessionStore, (s) => !!s.panelOnly) && !!panel
   const panelRef = usePanelRef()
   // Panels put their id on the page, and every pane has this pair.
   const id = useId()
@@ -72,6 +75,7 @@ export function PanelSplit({
     <ResizablePanel
       key="panel"
       id={panelId}
+      data-side-panel
       panelRef={panelRef}
       defaultSize={`${size}%`}
       minSize="15%"
@@ -87,6 +91,7 @@ export function PanelSplit({
       // Panels can't trade places in a group, so it starts over.
       key={first ? 'panel-first' : 'code-first'}
       orientation={beside ? 'horizontal' : 'vertical'}
+      data-panel-alone={alone || undefined}
       onLayoutChanged={(layout, meta) => {
         if (meta.isUserInteraction && layout[panelId] > 0)
           savePanelSize(sizeKey, layout[panelId])

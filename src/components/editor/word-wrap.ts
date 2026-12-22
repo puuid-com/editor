@@ -26,8 +26,8 @@ export const editorPrefs = persistedStore(
     markdownLive: false,
     /** Markdown blocks shown in the middle of the page instead of at the start. */
     centered: defaultCentered,
-    /** The sidebar sits right of the sheet instead of left. */
-    sidebarRight: true,
+    /** The sidebar sits right of the files instead of left. */
+    sidebarRight: false,
     /** Where the structure, preview and label panels sit beside the code. */
     panelSide: AUTO_SIDE,
     /** Comparisons side by side, or in one column, where there's room. */

@@ -7,14 +7,21 @@ import {
   keymap,
   placeholder,
 } from '@codemirror/view'
-import { IconFolderOpen, IconFolderRoot } from '@tabler/icons-react'
+import {
+  IconChevronDown,
+  IconFileDots,
+  IconFolderOpen,
+  IconFolderRoot,
+} from '@tabler/icons-react'
 import { useSelector } from '@tanstack/react-store'
 import { useEffect, useRef } from 'react'
 
 import { CommandMenuButton } from './CommandMenuButton'
 import { openFolder } from './disk-workspace'
+import { TypeDot, typeChipClass } from './FileBar'
 import { FILE_TYPES } from './file-type'
-import { sheetClass } from './seam'
+import { fileLook } from './file-look'
+import { FileIcon } from './FileIcon'
 import {
   draftName,
   draftStore,
@@ -27,31 +34,26 @@ import { structureGutters } from '#/components/editor/language'
 import { editorText } from '#/components/editor/text'
 import { editorTheme } from '#/components/editor/theme'
 import { Button } from '#/components/ui/button'
-import { Separator } from '#/components/ui/separator'
-import { SidebarTrigger } from '#/components/ui/sidebar'
-import { ToggleGroup, ToggleGroupItem } from '#/components/ui/toggle-group'
 import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from '#/components/ui/tooltip'
+  DropdownMenu,
+  DropdownMenuCheckboxItem,
+  DropdownMenuContent,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '#/components/ui/dropdown-menu'
+import { SidebarTrigger } from '#/components/ui/sidebar'
 import { useCanOpenFolders } from '#/hooks/use-can-open-folders'
-import { LANGUAGE_EXTENSIONS } from '#/lib/languages'
+import { typedName } from '#/lib/document'
 import { shortcutLabel, shortcuts } from '#/lib/shortcuts'
 import { createFile, saveContent } from '#/lib/store/files'
 import { activeProfileId } from '#/lib/store/profiles'
 import { setActive } from '#/lib/store/session'
 import { m } from '#/paraglide/messages'
-import type { DocLanguage } from '#/lib/document'
 
 // Fixed-width records come from other systems rather than being typed, and
-// read as such whatever the type, so they have no button.
+// read as such whatever the type, so they aren't offered.
 const DRAFT_TYPES = FILE_TYPES.filter((type) => type.value !== 'flat')
-const AUTO = 'auto'
-
-/** The type's extension, as in `JSON` or `MD`. */
-const shortType = (language: DocLanguage) =>
-  LANGUAGE_EXTENSIONS[language][0].slice(1).toUpperCase()
 
 let draftView: EditorView | null = null
 const gutterCompartment = new Compartment()
@@ -73,11 +75,12 @@ function placeholderContent() {
 const nothingToSave = () => true
 
 /**
- * The editor when no tab is open: an untitled buffer, ready for typing. The
- * first edit makes it a file, in the type picked in the status bar.
+ * What shows when no tab is open: an untitled file, laid out like any other,
+ * ready for typing or pasting. The first edit makes it a file.
  */
-export function DraftPane() {
+export function DraftPane({ onOpenFromDisk }: { onOpenFromDisk: () => void }) {
   const language = useSelector(draftStore, (s) => s.language)
+  const canOpenFolders = useCanOpenFolders()
   const parentRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -137,92 +140,110 @@ export function DraftPane() {
 
   const name = draftName(language)
   return (
-    <section aria-label={name} className={sheetClass}>
-      <header className="flex h-12 shrink-0 items-center gap-0.5 border-b px-1.5 md:h-10">
+    <section
+      aria-label={name}
+      className="flex h-full min-w-0 flex-col overflow-hidden bg-background"
+    >
+      <header className="flex h-12 shrink-0 items-center gap-0.5 bg-chrome pr-1 shadow-[inset_0_-1px_0_var(--border)] md:h-9">
         <SidebarTrigger className="shrink-0 text-muted-foreground max-md:size-11 md:hidden" />
-        <span className="flex h-9 max-w-56 min-w-0 items-center rounded-md bg-muted px-2.5 text-xs font-medium text-foreground md:h-7">
+        <span className="flex h-full max-w-60 min-w-0 items-center gap-2 border-r bg-background pr-4 pl-3 text-[13px] shadow-[inset_0_2px_0_var(--brand)] max-md:border-l max-md:pl-2 [&_svg]:size-4 [&_svg]:shrink-0">
+          <FileIcon file={{ name, empty: !language }} />
           <span className="truncate">{name}</span>
         </span>
         <span className="flex-1" />
         <CommandMenuButton />
       </header>
+      <div className="flex h-10 shrink-0 items-center gap-1 border-b bg-background px-2 max-md:h-12">
+        <DraftType />
+        <span className="flex-1" />
+        <Button
+          variant="ghost"
+          size="sm"
+          className={OPEN}
+          onClick={onOpenFromDisk}
+        >
+          <IconFolderOpen />
+          <span className="max-md:sr-only">{m.file_open_disk()}</span>
+        </Button>
+        {canOpenFolders && (
+          <Button
+            variant="ghost"
+            size="sm"
+            className={OPEN}
+            onClick={() => void openFolder()}
+          >
+            <IconFolderRoot />
+            <span className="max-md:sr-only">{m.folder_open_menu()}</span>
+          </Button>
+        )}
+      </div>
       <div ref={parentRef} className="min-h-0 flex-1 overflow-hidden" />
     </section>
   )
 }
 
-/** The draft's type and the ways to open files instead, for the status bar. */
-export function DraftControls({
-  onOpenFromDisk,
-}: {
-  onOpenFromDisk: () => void
-}) {
+const OPEN =
+  'h-7 gap-1.5 px-2 text-[12.5px] font-normal text-foreground/80 hover:text-foreground max-md:h-10 max-md:min-w-10 [&_svg]:text-muted-foreground'
+
+/**
+ * The type the file will get, where any file shows its own: picked from what
+ * is typed or pasted, or chosen here.
+ */
+function DraftType() {
   const language = useSelector(draftStore, (s) => s.language)
-  const canOpenFolders = useCanOpenFolders()
+  const current = DRAFT_TYPES.find((type) => type.value === language)
+  const tone = language ? fileLook(typedName('', language)).tone : undefined
   return (
-    <>
-      <ToggleGroup
-        type="single"
-        variant="outline"
-        size="sm"
-        spacing={0}
-        aria-label={m.draft_type()}
-        value={language ?? AUTO}
-        onValueChange={(value) => {
-          if (!value) return
-          setDraftLanguage(value === AUTO ? null : (value as DocLanguage))
-          draftView?.focus()
-        }}
-        // Phones have no room for it; what's pasted still sets the type.
-        className="ml-1 shrink-0 max-md:hidden"
-      >
-        <ToggleGroupItem value={AUTO} className={ITEM}>
-          {/* On the label, so the tooltip's state doesn't replace the item's. */}
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <span>{m.draft_type_auto()}</span>
-            </TooltipTrigger>
-            <TooltipContent>{m.draft_type_auto_hint()}</TooltipContent>
-          </Tooltip>
-        </ToggleGroupItem>
-        {DRAFT_TYPES.map((type) => (
-          <ToggleGroupItem
-            key={type.value}
-            value={type.value}
-            aria-label={type.label()}
-            className={ITEM}
-          >
-            {shortType(type.value)}
-          </ToggleGroupItem>
-        ))}
-      </ToggleGroup>
-      <Separator
-        orientation="vertical"
-        className="mx-1 data-vertical:h-4 data-vertical:self-center max-md:hidden"
-      />
-      <Button
-        variant="ghost"
-        size="xs"
-        className="text-[11px] font-normal text-foreground max-md:h-11"
-        onClick={onOpenFromDisk}
-      >
-        <IconFolderOpen />
-        <span className="max-md:sr-only">{m.file_open_disk()}</span>
-      </Button>
-      {canOpenFolders && (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
         <Button
           variant="ghost"
-          size="xs"
-          className="text-[11px] font-normal text-foreground max-md:h-11"
-          onClick={() => void openFolder()}
+          aria-label={m.draft_type()}
+          style={
+            tone
+              ? ({ '--tone': `var(--hl-${tone})` } as React.CSSProperties)
+              : undefined
+          }
+          className={typeChipClass}
         >
-          <IconFolderRoot />
-          <span className="max-md:sr-only">{m.folder_open_menu()}</span>
+          <TypeDot />
+          {current ? current.label() : m.draft_type_auto()}
+          <IconChevronDown className="size-3 text-muted-foreground" />
         </Button>
-      )}
-    </>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent
+        align="start"
+        className="w-52"
+        // Back to typing once the type is set.
+        onCloseAutoFocus={(event) => {
+          event.preventDefault()
+          draftView?.focus()
+        }}
+      >
+        <DropdownMenuLabel className="text-muted-foreground">
+          {m.draft_type()}
+        </DropdownMenuLabel>
+        <DropdownMenuCheckboxItem
+          checked={!language}
+          onCheckedChange={() => setDraftLanguage(null)}
+        >
+          <IconFileDots />
+          {m.draft_type_auto()}
+        </DropdownMenuCheckboxItem>
+        <DropdownMenuSeparator />
+        {DRAFT_TYPES.map((type) => (
+          <DropdownMenuCheckboxItem
+            key={type.value}
+            checked={type.value === language}
+            onCheckedChange={() => setDraftLanguage(type.value)}
+          >
+            <FileIcon
+              file={{ name: typedName('', type.value), empty: false }}
+            />
+            {type.label()}
+          </DropdownMenuCheckboxItem>
+        ))}
+      </DropdownMenuContent>
+    </DropdownMenu>
   )
 }
-
-const ITEM =
-  'h-5 min-w-0 px-1.5 font-mono text-[10.5px] font-normal text-muted-foreground data-[state=on]:bg-foreground data-[state=on]:text-background'

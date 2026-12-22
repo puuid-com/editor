@@ -1,5 +1,24 @@
 # Changelog
 
+## [2.20.0] - 2026-12-21
+
+### Changed
+
+- A new look: a lighter, cleaner workspace with one accent color, and menus and dialogs that open instantly.
+- Each file has a toolbar above it with its type, whether it's valid, and Format, Copy, Convert, Compare, Share and Download one click away.
+- Switch between Code, Split and Tree from the toolbar. CSV files show Table, fixed-width files Records, Markdown Preview and ZPL Label.
+- Click a tab to switch to it. Everything else about the file is under ⋯ at the end of its toolbar, or a right-click on its tab.
+- The side panel has no title bar of its own anymore: hide it with Code, or move it from ⋯ › Side panel.
+- The file list opens on the left unless you moved it. Settings › General › Sidebar on the right puts it back.
+- The command menu (⌘K, Ctrl+K) opens near the top of the screen with a larger search field.
+- With no file open, the untitled file gets the same toolbar: pick its type there, or open a file or a folder instead.
+
+### Added
+
+- A file with errors shows how many in its toolbar. Click the count to jump to the first one.
+- Switch between light and dark from the button at the bottom of the file list.
+- The bottom bar shows the cursor's line and column.
+
 ## [2.19.0] - 2026-12-21
 
 ### Added

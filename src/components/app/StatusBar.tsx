@@ -21,17 +21,14 @@ const ZplStatusControls = lazy(() =>
 )
 
 /**
- * The line under the sheets, on the app's frame: the draft's controls or the
- * highlights on the left, the latest notice in the free space, and on the
+ * The line under the files, on the frame: the highlights on the left, the latest notice in the free space, and on the
  * right the settings of the file's type, like a note's live preview or a
- * label's size. What there is to do with a file is in its card.
+ * label's size, then where the cursor is. What there is to do with a file
+ * is in its bar.
  */
 export function StatusBar({
-  leading,
   settings = false,
 }: {
-  /** Controls for the editor's state when there is no file, before the rest. */
-  leading?: React.ReactNode
   /** The settings page covers the focused file: only notices show. */
   settings?: boolean
 }) {
@@ -44,7 +41,7 @@ export function StatusBar({
   const plain = isPlain(language)
 
   const footer =
-    'flex h-12 shrink-0 items-center gap-1 overflow-x-auto px-1.5 text-[11px] whitespace-nowrap text-muted-foreground [scrollbar-width:none] max-md:border-t max-md:bg-background md:h-9'
+    'flex h-12 shrink-0 items-center gap-1 overflow-x-auto border-t bg-chrome px-1.5 text-[11px] whitespace-nowrap text-muted-foreground [scrollbar-width:none] max-md:bg-background md:h-8'
   if (settings)
     return (
       <footer className={footer}>
@@ -54,7 +51,6 @@ export function StatusBar({
 
   return (
     <footer className={footer}>
-      {leading}
       <CursorCount />
       {typed && !plain && <HighlightsBar />}
       <StatusNotice local={language !== 'zpl'} />
@@ -69,6 +65,7 @@ export function StatusBar({
           <CenterMenu />
         </>
       )}
+      {typed && <CursorPosition />}
     </footer>
   )
 }
@@ -95,5 +92,20 @@ function CursorCount() {
       <Kbd>Esc</Kbd>
       <span className="sr-only">{m.edit_single_cursor()}</span>
     </Button>
+  )
+}
+
+/** The cursor's line and column, as `Ln 12, Col 4`. */
+function CursorPosition() {
+  const pos = useSelector(editorStore, (s) => s.pos)
+  const line = useSelector(editorStore, (s) => s.line)
+  const view = getView()
+  const doc = view?.state.doc
+  const column =
+    doc && line <= doc.lines ? Math.max(1, pos - doc.line(line).from + 1) : 1
+  return (
+    <span className="shrink-0 px-1.5 font-mono text-[11px] tabular-nums max-md:hidden">
+      {m.cursor_position({ line, column })}
+    </span>
   )
 }

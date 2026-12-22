@@ -2,12 +2,12 @@
 
 /** A tree row owns its hover and selected colors; the buttons inside stay flat. */
 export const rowClass =
-  'group/row flex min-w-0 items-center rounded-md text-muted-foreground hover:bg-sidebar-accent hover:text-foreground has-[[aria-haspopup=menu][aria-expanded=true]]:bg-sidebar-accent has-[[aria-haspopup=menu][aria-expanded=true]]:text-foreground'
+  'group/row flex min-w-0 items-center rounded-md text-foreground/85 hover:bg-sidebar-accent hover:text-foreground has-[[aria-haspopup=menu][aria-expanded=true]]:bg-sidebar-accent has-[[aria-haspopup=menu][aria-expanded=true]]:text-foreground'
 export const rowButtonClass =
-  'h-8 min-w-0 flex-1 justify-start px-2 font-normal hover:bg-transparent hover:text-inherit aria-expanded:bg-transparent aria-expanded:text-inherit md:h-7 dark:hover:bg-transparent'
-/** The selected row: the file in the editor. */
+  'h-8 min-w-0 flex-1 justify-start px-2 text-[13px] font-normal hover:bg-transparent hover:text-inherit aria-expanded:bg-transparent aria-expanded:text-inherit md:h-7 dark:hover:bg-transparent'
+/** The selected row: the file in the editor, in the interface's colour. */
 export const activeRowClass =
-  'bg-sidebar-accent text-foreground hover:bg-sidebar-accent'
+  'bg-brand/10 text-foreground hover:bg-brand/14 dark:bg-brand/16 dark:hover:bg-brand/20'
 /** What a folder or workspace holds, set in from its row along a guide line. */
 export const nestClass = 'ml-3.5 border-l border-sidebar-border pl-1.5'
 

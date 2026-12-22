@@ -78,7 +78,7 @@ export function SettingsPage() {
   const profile = useActiveProfile()
 
   return (
-    <div className="h-full overflow-y-auto bg-muted dark:bg-transparent">
+    <div className="h-full overflow-y-auto bg-chrome dark:bg-transparent">
       <div className="mx-auto w-full max-w-3xl px-4 pt-6 md:px-8 md:pt-10">
         <h1 className="text-2xl font-semibold tracking-tight">
           {m.editor_settings()}

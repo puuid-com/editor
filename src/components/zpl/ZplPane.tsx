@@ -82,7 +82,7 @@ export function ZplPane({
       kind="label"
       panel={
         showPanel && (
-          <PanelFrame title={m.zpl_preview_label()} edge={edge}>
+          <PanelFrame title={m.zpl_preview_label()}>
             <LabelPreview
               panelId={fileId}
               render={render}

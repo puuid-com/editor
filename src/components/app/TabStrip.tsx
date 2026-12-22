@@ -1,4 +1,4 @@
-import { IconChevronDown, IconPlus, IconSettings } from '@tabler/icons-react'
+import { IconPlus, IconSettings } from '@tabler/icons-react'
 import { useSelector } from '@tanstack/react-store'
 import { useEffect, useRef, useState } from 'react'
 
@@ -6,8 +6,7 @@ import { FileIcon } from './FileIcon'
 import { moveTab } from './panes'
 import { TAB_DRAG, endPaneDrag, startPaneDrag } from './pane-drag'
 import { newFile } from './files'
-import { TabCard } from './TabCard'
-import { TabClose, TabCloseButton, tabButtonClass } from './TabClose'
+import { TabClose, TabCloseButton } from './TabClose'
 import { TabList } from './TabList'
 import { ToolbarButton } from './ToolbarButton'
 import { askRename, closeTab, setCard, uiStore } from './ui-store'
@@ -24,12 +23,13 @@ import { setActive } from '#/lib/store/session'
 import { cn } from '#/lib/utils'
 import { m } from '#/paraglide/messages'
 import type { TabFile } from './files'
-import type { TabPane } from './TabCard'
+import type { TabPane } from './FileMenu'
 
-// Tabs fit their name, within bounds, however many are open. Each is a flat
-// pill on the pane's header; the active one is filled, fainter in a pane that
-// doesn't have the focus. When they don't fit, the strip scrolls, fades at
-// the edge that has more, and the full list sits behind a menu at its end.
+// Tabs fit their name, within bounds, however many are open. The active one
+// takes the page's white and opens into the file's bar under it, marked
+// along its top in the interface's colour while its pane has the focus.
+// When they don't fit, the strip scrolls, fades at the edge that has more,
+// and the full list sits behind a menu at its end.
 
 function carriesTab(event: React.DragEvent) {
   return event.dataTransfer.types.includes(TAB_DRAG)
@@ -38,19 +38,30 @@ function carriesTab(event: React.DragEvent) {
 /** The settings tab's value among the file ids. */
 const SETTINGS = 'settings'
 
-/** A tab's pill: filled when picked, fainter in a pane without the focus. */
+/**
+ * A tab: the active one on the page's white, opening into the bar under it,
+ * its top edge in the interface's colour while its pane has the focus.
+ */
 function tabClass(active: boolean, focused: boolean, outline: boolean) {
   return cn(
-    'group/tab relative flex h-9 max-w-56 min-w-0 shrink-0 items-center rounded-md pr-1 md:h-7',
+    'group/tab relative flex h-full max-w-60 min-w-0 shrink-0 items-center pr-1.5 text-muted-foreground',
     // Keyboard focus outlines the whole tab, not the name.
     outline &&
       'has-[[role=tab]:focus-visible]:outline-2 has-[[role=tab]:focus-visible]:-outline-offset-2 has-[[role=tab]:focus-visible]:outline-ring',
-    active && focused ? 'bg-muted' : 'hover:bg-muted/70',
+    active
+      ? cn(
+          // Over the row's bottom line, so the tab and the bar are one.
+          'border-x bg-background text-foreground first:border-l-0',
+          focused
+            ? 'shadow-[inset_0_2px_0_var(--brand)]'
+            : 'shadow-[inset_0_2px_0_var(--border)]',
+        )
+      : 'border-x border-transparent hover:bg-foreground/4 hover:text-foreground',
   )
 }
 
 const triggerClass =
-  'h-full! min-w-0 flex-1 justify-start gap-1.5 pr-1 pl-2 font-normal after:hidden focus-visible:border-transparent focus-visible:ring-0 focus-visible:outline-none data-active:font-medium'
+  'h-full! min-w-0 flex-1 justify-start gap-2 rounded-none! border-0! bg-transparent! pr-1 pl-3 text-[13px] font-normal text-inherit! shadow-none! after:hidden focus-visible:border-transparent focus-visible:ring-0 focus-visible:outline-none max-md:pl-2'
 
 /** Fades the strip's edges that hide more tabs. */
 function edgeMask(start: boolean, end: boolean) {
@@ -88,8 +99,6 @@ export function TabStrip({
   const listOpen = useSelector(uiStore, (s) => s.tabListOpen) && focused
   const overflowing = edges.start || edges.end
   const picked = settingsActive ? SETTINGS : activeId
-  // Whether the press that becomes a click landed on the tab already picked.
-  const wasPicked = useRef(false)
   const pick = (id: string) => {
     if (settings) setSettingsActive(false)
     setActive(id)
@@ -149,88 +158,66 @@ export function TabStrip({
           onBlur={(e) => {
             if (!e.currentTarget.contains(e.relatedTarget)) setPressed(false)
           }}
-          className="relative h-full! w-full items-center justify-start gap-0.5 overflow-x-auto p-0 [scrollbar-width:none]"
+          className="relative h-full! w-full items-stretch justify-start gap-0 overflow-x-auto rounded-none p-0 [scrollbar-width:none]"
         >
           {files.map((file) => (
-            <TabCard key={file.id} file={file} files={files} pane={pane}>
-              <div
-                draggable
-                data-tab-id={file.id}
-                onContextMenu={(e) => {
-                  e.preventDefault()
-                  pick(file.id)
-                  setCard(file.id)
+            <div
+              key={file.id}
+              draggable
+              data-tab-id={file.id}
+              onContextMenu={(e) => {
+                e.preventDefault()
+                pick(file.id)
+                setCard(file.id)
+              }}
+              onDragStart={(e) =>
+                startPaneDrag(e, { kind: 'tab', id: file.id })
+              }
+              onDragOver={(e) => {
+                if (!carriesTab(e)) return
+                e.preventDefault()
+                setOverId(file.id)
+              }}
+              onDragLeave={() => setOverId(null)}
+              onDrop={(e) => {
+                if (!carriesTab(e)) return
+                e.preventDefault()
+                e.stopPropagation()
+                const id = e.dataTransfer.getData(TAB_DRAG)
+                if (id) moveTab(id, pane.id, file.id)
+                setOverId(null)
+              }}
+              onDragEnd={() => {
+                setOverId(null)
+                endPaneDrag()
+              }}
+              data-active={file.id === picked || undefined}
+              className={cn(
+                tabClass(file.id === picked, focused, !pressed),
+                overId === file.id && 'shadow-[inset_2px_0_0_var(--ring)]',
+              )}
+            >
+              <TabsTrigger
+                value={file.id}
+                // A click shows the file and hands focus to its editor, so
+                // later keys don't land here.
+                onClick={() => focusFileView(file.id)}
+                onDoubleClick={() => {
+                  setCard(null)
+                  askRename(file.id)
                 }}
-                onDragStart={(e) =>
-                  startPaneDrag(e, { kind: 'tab', id: file.id })
-                }
-                onDragOver={(e) => {
-                  if (!carriesTab(e)) return
-                  e.preventDefault()
-                  setOverId(file.id)
+                onAuxClick={(e) => {
+                  if (e.button === 1) closeTab(file.id)
                 }}
-                onDragLeave={() => setOverId(null)}
-                onDrop={(e) => {
-                  if (!carriesTab(e)) return
-                  e.preventDefault()
-                  e.stopPropagation()
-                  const id = e.dataTransfer.getData(TAB_DRAG)
-                  if (id) moveTab(id, pane.id, file.id)
-                  setOverId(null)
-                }}
-                onDragEnd={() => {
-                  setOverId(null)
-                  endPaneDrag()
-                }}
-                data-active={file.id === picked || undefined}
-                className={cn(
-                  tabClass(file.id === picked, focused, !pressed),
-                  overId === file.id && 'shadow-[inset_2px_0_0_var(--ring)]',
-                )}
+                className={triggerClass}
               >
-                <TabsTrigger
-                  value={file.id}
-                  onPointerDown={() => {
-                    wasPicked.current = file.id === picked
-                  }}
-                  onKeyDown={() => {
-                    wasPicked.current = false
-                  }}
-                  // A click on the name of the file on screen opens its
-                  // card. One on another tab shows that file, and hands
-                  // focus to its editor, so later keys don't land here.
-                  onClick={() => {
-                    if (wasPicked.current) toggleCard(file.id)
-                    else focusFileView(file.id)
-                  }}
-                  onDoubleClick={() => {
-                    setCard(null)
-                    askRename(file.id)
-                  }}
-                  onAuxClick={(e) => {
-                    if (e.button === 1) closeTab(file.id)
-                  }}
-                  className={triggerClass}
-                >
-                  <FileIcon file={file} />
-                  <TabProfile file={file} />
-                  <span className="truncate">{file.name}</span>
-                  <UnsavedMark fileId={file.id} srOnly />
-                </TabsTrigger>
-                {file.id === picked && (
-                  <button
-                    type="button"
-                    aria-label={m.card_label({ name: file.name })}
-                    aria-haspopup="dialog"
-                    onClick={() => toggleCard(file.id)}
-                    className={tabButtonClass}
-                  >
-                    <IconChevronDown className="size-3" />
-                  </button>
-                )}
-                <TabClose file={file} active={file.id === picked} />
-              </div>
-            </TabCard>
+                <FileIcon file={file} />
+                <TabProfile file={file} />
+                <span className="truncate">{file.name}</span>
+                <UnsavedMark fileId={file.id} srOnly />
+              </TabsTrigger>
+              <TabClose file={file} active={file.id === picked} />
+            </div>
           ))}
           {settings && (
             <div
@@ -251,7 +238,7 @@ export function TabStrip({
           )}
         </TabsList>
       </Tabs>
-      <div className="flex shrink-0 items-center gap-0.5 pl-0.5">
+      <div className="flex shrink-0 items-center gap-0.5 px-1">
         {!narrow && (
           <ToolbarButton
             label={m.file_new()}
@@ -268,10 +255,6 @@ export function TabStrip({
       </div>
     </div>
   )
-}
-
-function toggleCard(id: string) {
-  setCard(uiStore.state.cardId === id ? null : id)
 }
 
 /** A dot in the colour of the file's profile, once there is more than one. */
