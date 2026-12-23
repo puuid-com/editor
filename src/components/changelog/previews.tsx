@@ -5614,6 +5614,43 @@ function EveryMatch() {
   )
 }
 
+/** The find bar over a file, with or without its matches listed beside it. */
+function FindWithList({ list = false }: { list?: boolean }) {
+  const lines = [2, 6, 10, 14, 18]
+  return (
+    <div className="flex min-h-44">
+      {list && (
+        <div className="w-2/5 shrink-0 border-r bg-muted/40 py-2 font-mono text-[11px] text-muted-foreground">
+          <p className="px-2.5 pb-1.5 font-sans">
+            {m.search_count({ count: '24' })}
+          </p>
+          {lines.map((line) => (
+            <div key={line} className="flex gap-2 px-2.5 py-0.5">
+              <span className="w-4 shrink-0 text-right">{line}</span>
+              <span className="truncate">
+                {'<'}
+                <mark className="search-hit text-foreground">order</mark>
+                {' id="'}
+              </span>
+            </div>
+          ))}
+        </div>
+      )}
+      <div className="min-w-0 flex-1">
+        <div className="flex items-center gap-2 border-b bg-muted/40 p-1.5">
+          <span className="min-w-0 flex-1 truncate rounded-md border bg-background px-2 py-0.5 font-mono">
+            order
+          </span>
+          <span className="shrink-0 text-muted-foreground">
+            {m.search_position({ current: '1', total: '24' })}
+          </span>
+        </div>
+        <Code lines={ORDER} />
+      </div>
+    </div>
+  )
+}
+
 function FindInOpenFiles() {
   return (
     <Shot className="mx-auto w-full max-w-lg">
@@ -6392,6 +6429,11 @@ function FileToolbar() {
 }
 
 export const previews: Record<string, ComponentType> = {
+  '2.22.0': () => (
+    <Figure>
+      <BeforeAfter before={<FindWithList />} after={<FindWithList list />} />
+    </Figure>
+  ),
   '2.21.0': () => (
     <Figure>
       <BeforeAfter before={<SearchExample all />} after={<EveryMatch />} />

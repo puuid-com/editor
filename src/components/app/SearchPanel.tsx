@@ -17,7 +17,12 @@ import { openSearchMatch } from './search-match'
 import { leadIn, searchRowAction, searchRows } from './search-rows'
 import type { SearchRow } from './search-rows'
 import { SearchOptions } from './SearchOptions'
-import { searchStore, updateSearch } from './search-store'
+import {
+  foldFiles,
+  searchFocused,
+  searchStore,
+  updateSearch,
+} from './search-store'
 import type { SearchScope } from './search-store'
 import { ToolbarButton } from './ToolbarButton'
 import { useFileSearch } from './use-file-search'
@@ -45,10 +50,9 @@ export function SearchPanel({
   activeId: string | null
   onOpened: () => void
 }) {
-  const { scope, only, folded, asked, ...terms } = useSelector(
-    searchStore,
-    (state) => state,
-  )
+  const { scope, only, folded, asked, query, matchCase, wholeWord, regexp } =
+    useSelector(searchStore, (state) => state)
+  const terms = { query, matchCase, wholeWord, regexp }
   const { groups, pending, skipped, limited, failed } = useFileSearch(
     scope,
     only,
@@ -62,6 +66,7 @@ export function SearchPanel({
     if (!asked) return
     field.current?.focus()
     field.current?.select()
+    searchFocused()
   }, [asked])
 
   const invalid = !!terms.query && !searchPattern(terms)
@@ -148,9 +153,7 @@ export function SearchPanel({
             label={allFolded ? m.find_unfold_all() : m.find_fold_all()}
             hint={allFolded ? m.find_unfold_hint() : m.find_fold_hint()}
             onClick={() =>
-              updateSearch({
-                folded: new Set(allFolded ? [] : groups.map(({ id }) => id)),
-              })
+              foldFiles(new Set(allFolded ? [] : groups.map(({ id }) => id)))
             }
           >
             {allFolded ? <IconFoldDown /> : <IconFold />}
@@ -330,7 +333,7 @@ function SearchResults({
     const next = new Set(folded)
     if (away) next.add(id)
     else next.delete(id)
-    updateSearch({ folded: next })
+    foldFiles(next)
   }
   const open = (group: SearchGroup, hit: FileMatch) => {
     void openSearchMatch(group, hit)

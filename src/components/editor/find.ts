@@ -46,7 +46,14 @@ interface FindInfo {
 }
 
 /** Kept from file to file, like the bar itself. */
-export const findPrefs = new Store({ replacing: false })
+export const findPrefs = new Store({
+  replacing: false,
+  /** The bar expanded the sidebar for its list, to collapse again with it. */
+  expanded: false,
+})
+export function setFindPrefs(changes: Partial<typeof findPrefs.state>) {
+  findPrefs.setState((prefs) => ({ ...prefs, ...changes }))
+}
 let lastQuery = new SearchQuery({ search: '', literal: true })
 
 /** The bars on screen, one at most for each editor. */
@@ -292,7 +299,7 @@ export function openFind(view: EditorView) {
 }
 
 export function openReplace(view: EditorView) {
-  findPrefs.setState(() => ({ replacing: true }))
+  setFindPrefs({ replacing: true })
   return openFind(view)
 }
 

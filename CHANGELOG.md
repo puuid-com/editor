@@ -1,5 +1,13 @@
 # Changelog
 
+## [2.22.0] - 2026-12-22
+
+### Changed
+
+- Find in a file (⌘F, Ctrl+F) lists every match in the sidebar right away, and the list follows what you type. Closing the bar brings back what the sidebar showed.
+- A search of your other files stays in the sidebar when you open the find bar. Click List all to see this file's matches instead.
+- Search in files (⇧⌘F, Ctrl+Shift+F) from the find bar looks for the same text in all your files.
+
 ## [2.21.0] - 2026-12-22
 
 ### Changed
