@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.22.1] - 2026-12-22
+
+### Fixed
+
+- One Esc closes the find bar after you click a result or go to a match. It used to take two, the first to clear the selection.
+- With several cursors, the first Esc still goes back to one.
+
 ## [2.22.0] - 2026-12-22
 
 ### Changed

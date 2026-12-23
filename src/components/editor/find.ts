@@ -318,13 +318,21 @@ export function keepFind(view: EditorView, openFile: () => boolean) {
   return true
 }
 
+/** Closes the bar from the text, once several cursors are back to one. */
+const closeFind = (view: EditorView) =>
+  view.state.selection.ranges.length === 1 && closeSearchPanel(view)
+
 const scope = 'editor search-panel'
 
 /** CodeMirror's search keys, with the app's bar behind ⌘F. */
 export const findKeymap: ReadonlyArray<KeyBinding> = [
   { key: shortcuts.find.key, run: openFind, scope },
   { key: shortcuts.replace.key, run: openReplace, scope, preventDefault: true },
-  ...searchKeymap.filter((binding) => binding.key !== shortcuts.find.key),
+  { key: 'Escape', run: closeFind },
+  { key: 'Escape', run: closeSearchPanel, scope: 'search-panel' },
+  ...searchKeymap.filter(
+    ({ key }) => key !== shortcuts.find.key && key !== 'Escape',
+  ),
 ]
 
 export const findInFile = () =>

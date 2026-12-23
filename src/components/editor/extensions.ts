@@ -351,8 +351,9 @@ export function editorExtensions(
     keymap.of([
       ...callbacks.keys,
       ...closeBracketsKeymap,
-      ...defaultKeymap,
+      // First, so Escape closes the find bar before it clears the selection.
       ...findKeymap,
+      ...defaultKeymap,
       ...historyKeys,
       ...foldKeymap,
       ...completionKeymap,

@@ -7,7 +7,7 @@ import {
   selectSelectionMatches,
 } from '@codemirror/search'
 import { EditorState } from '@codemirror/state'
-import { EditorView } from '@codemirror/view'
+import { EditorView, runScopeHandlers } from '@codemirror/view'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { editorExtensions } from './extensions'
@@ -129,6 +129,28 @@ describe('editor search and multiple selections', () => {
       undo(view)
       expect(view.state.doc.toString()).toBe(text)
       expect(info().count).toBe(3)
+    })
+
+    it('closes with one Escape on a match, after the other cursors go', () => {
+      const escape = () =>
+        runScopeHandlers(
+          view,
+          new KeyboardEvent('keydown', { key: 'Escape' }),
+          'editor',
+        )
+      openFind(view)
+      findNext(view)
+      escape()
+      expect(findPanels.state).toHaveLength(0)
+      expect(selected()).toMatchObject({ from: 8, to: 13 })
+
+      openFind(view)
+      selectSelectionMatches(view)
+      escape()
+      expect(view.state.selection.ranges).toHaveLength(1)
+      expect(findPanels.state).toHaveLength(1)
+      escape()
+      expect(findPanels.state).toHaveLength(0)
     })
 
     it('stays open on the same search when another file takes the editor', () => {
