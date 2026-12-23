@@ -3,13 +3,16 @@ import { useDebouncedValue } from '@tanstack/react-pacer'
 import { useQueries } from '@tanstack/react-query'
 import type { UseQueryResult } from '@tanstack/react-query'
 import { useSelector } from '@tanstack/react-store'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 
 import SearchWorker from './file-search.worker?worker&inline'
 import { searchResponder } from './file-search'
-import type { SearchReply, SearchSources, SearchTerms } from './file-search'
-import { searchFolderQuery, searchSources } from './search-folders'
-import type { FolderContents, SearchScope } from './search-folders'
+import type { SearchGroup, SearchReply, SearchTerms } from './file-search'
+import { fileFilter, searchEntries, searchFolderQuery } from './search-folders'
+import type { FolderContents } from './search-folders'
+import { createSearchSession } from './search-session'
+import type { Searcher } from './search-session'
+import type { SearchScope } from './search-store'
 import { desktop } from '#/lib/desktop'
 import { rootsStore } from '#/lib/store/disk'
 import { filesCollection } from '#/lib/store/files'
@@ -22,11 +25,37 @@ function combineFolders(queries: Array<UseQueryResult<FolderContents>>) {
   }
 }
 
+/** Starts a worker, or in the desktop app, whose handles only read files in the page, does without. */
+function startSearcher(
+  onReply: (reply: SearchReply) => void,
+  onError: () => void,
+): Searcher {
+  if (desktop()) {
+    const { receive, stop } = searchResponder(onReply)
+    return { send: receive, stop }
+  }
+  const worker = new SearchWorker()
+  worker.onmessage = ({ data }: MessageEvent<SearchReply>) => onReply(data)
+  worker.onerror = onError
+  return {
+    send: (message) => worker.postMessage(message),
+    stop: () => worker.terminate(),
+  }
+}
+
+/**
+ * Searches the files in `scope` whose name fits `only`, for as long as it's
+ * mounted: edits, new files and folders opened later join the results.
+ */
 export function useFileSearch(
   scope: SearchScope,
-  { query, matchCase, wholeWord }: SearchTerms,
+  only: string,
+  activeId: string | null,
+  { query, matchCase, wholeWord, regexp }: SearchTerms,
 ) {
-  const [debounced] = useDebouncedValue(query, { wait: 500 })
+  // Erasing the text clears the results at once.
+  const [typed] = useDebouncedValue(query, { wait: 250 })
+  const searched = query && typed
   const roots = useSelector(rootsStore, (state) => state)
   // Includes closed browser files and the latest edits in disk-backed tabs.
   const { data: rows } = useLiveQuery({
@@ -45,7 +74,7 @@ export function useFileSearch(
           location: file.location,
         })),
   })
-  const enabled = !!debounced
+  const enabled = !!searched && scope !== 'file'
   const openRoots = useMemo(
     () =>
       scope === 'tabs'
@@ -64,101 +93,47 @@ export function useFileSearch(
           root.access === 'granted' && (!openRoots || openRoots.has(root.id)),
       )
       .map((root) => ({
-        ...searchFolderQuery(root, scope),
+        ...searchFolderQuery(root, scope === 'all'),
         enabled,
       })),
     combine: combineFolders,
   })
-  const sources = useMemo(
+  const entries = useMemo(() => {
+    const fits = fileFilter(only)
+    return searchEntries({
+      scope,
+      activeId,
+      rows,
+      roots,
+      contents: folders.contents,
+    }).filter((entry) => fits(entry.name))
+  }, [scope, activeId, rows, roots, folders.contents, only])
+
+  const [session] = useState(() => createSearchSession(startSearcher))
+  useEffect(() => {
+    session.update(entries, { query: searched, matchCase, wholeWord, regexp })
+  }, [session, entries, searched, matchCase, wholeWord, regexp])
+  useEffect(() => session.stop, [session])
+
+  const results = useSelector(session.results, (state) => state)
+  const { groups: byId } = results
+  const groups = useMemo(
     () =>
-      enabled ? searchSources(scope, rows, roots, folders.contents) : null,
-    [enabled, scope, rows, roots, folders.contents],
+      entries.flatMap((entry): Array<SearchGroup> => {
+        const group = byId.get(entry.id)
+        return group ? [group] : []
+      }),
+    [entries, byId],
   )
-  // Cancel stale disk reads while waiting for the new term to settle.
-  const { reply, failed } = useSearchWorker(sources, {
-    query: query === debounced ? query : '',
-    matchCase,
-    wholeWord,
-  })
   return {
-    failed,
-    results: reply?.results,
-    pending: !reply || reply.pending || folders.pending,
+    groups,
+    failed: results.failed,
+    limited: results.limited,
+    pending:
+      query !== searched || results.pending || (enabled && folders.pending),
     skipped:
-      reply?.skipped ||
-      folders.skipped ||
+      results.skipped ||
+      (enabled && folders.skipped) ||
       (scope === 'all' && roots.some((root) => root.access !== 'granted')),
-  }
-}
-
-interface Search {
-  send: (message: SearchSources | SearchTerms) => void
-  stop: () => void
-}
-
-function startSearch(
-  onReply: (reply: SearchReply) => void,
-  onError: () => void,
-): Search {
-  if (desktop()) {
-    // The app's handles only read files in the page. Each reply is a copy, as
-    // from a worker, since the search keeps adding to its results.
-    const send = searchResponder((reply) => onReply(structuredClone(reply)))
-    return { send, stop: () => send({ files: [], disk: [] }) }
-  }
-  const worker = new SearchWorker()
-  worker.onmessage = ({ data }: MessageEvent<SearchReply>) => onReply(data)
-  worker.onerror = onError
-  return {
-    send: (message) => worker.postMessage(message),
-    stop: () => worker.terminate(),
-  }
-}
-
-/** Searches `sources` in a worker, which keeps the text between keystrokes. */
-function useSearchWorker(
-  sources: SearchSources | null,
-  { query, matchCase, wholeWord }: SearchTerms,
-) {
-  const running = useRef<Search | null>(null)
-  const [reply, setReply] = useState<
-    (SearchReply & { sources: SearchSources }) | null
-  >(null)
-  const [failed, setFailed] = useState(false)
-  useEffect(() => {
-    if (!sources) return
-    // Send the text once per snapshot. Keystrokes send only the search terms.
-    let search: Search
-    try {
-      search = startSearch(
-        (data) => {
-          setFailed(false)
-          setReply({ ...data, sources })
-        },
-        () => setFailed(true),
-      )
-    } catch {
-      setFailed(true)
-      return
-    }
-    running.current = search
-    search.send(sources)
-    return () => {
-      search.stop()
-      running.current = null
-    }
-  }, [sources])
-  useEffect(() => {
-    running.current?.send({ query, matchCase, wholeWord })
-  }, [sources, query, matchCase, wholeWord])
-  return {
-    failed,
-    reply:
-      reply?.sources === sources &&
-      reply.query === query &&
-      reply.matchCase === matchCase &&
-      reply.wholeWord === wholeWord
-        ? reply
-        : null,
   }
 }

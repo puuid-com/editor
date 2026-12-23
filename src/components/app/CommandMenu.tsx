@@ -50,9 +50,8 @@ import { downloadBackup, pickBackup } from './backup'
 import { FILE_TYPES, canReadAs, setFileType, useFileType } from './file-type'
 import { closestCommand, scoreCommand } from './command-search'
 import { convertActive } from './convert'
-import { FindInFiles } from './FindInFiles'
 import { searchCommands } from './search-commands'
-import { openSearchMatch } from './search-match'
+import { openSearch } from './search-store'
 import { FileIcon } from './FileIcon'
 import {
   newFile,
@@ -154,9 +153,8 @@ export function CommandMenu({
   activeId: string | null
   onOpenFromDisk: () => void
 }) {
-  const palette = useSelector(uiStore, (s) => s.palette)
-  const open = palette !== null
-  // Search results and editor panels take focus once Radix releases it.
+  const open = useSelector(uiStore, (s) => s.palette !== null)
+  // The search and editor panels take focus once Radix releases it.
   const afterClose = useRef<(() => void) | null>(null)
   const closeAndFocus = (action: () => void) => {
     afterClose.current = action
@@ -192,26 +190,16 @@ export function CommandMenu({
         }}
       >
         <DialogHeader className="sr-only">
-          <DialogTitle>
-            {palette === 'find' ? m.find_in_files() : m.palette_title()}
-          </DialogTitle>
-          <DialogDescription>
-            {palette === 'find' ? m.find_hint() : m.palette_description()}
-          </DialogDescription>
+          <DialogTitle>{m.palette_title()}</DialogTitle>
+          <DialogDescription>{m.palette_description()}</DialogDescription>
         </DialogHeader>
-        {palette === 'find' ? (
-          <FindInFiles
-            onSelect={(hit) => closeAndFocus(() => void openSearchMatch(hit))}
+        {open && (
+          <FileCommands
+            closeAndFocus={closeAndFocus}
+            files={files}
+            activeId={activeId}
+            onOpenFromDisk={onOpenFromDisk}
           />
-        ) : (
-          open && (
-            <FileCommands
-              closeAndFocus={closeAndFocus}
-              files={files}
-              activeId={activeId}
-              onOpenFromDisk={onOpenFromDisk}
-            />
-          )
         )}
       </DialogContent>
     </Dialog>
@@ -545,7 +533,7 @@ function OpenFiles({
           )}
         </CommandItem>
       ))}
-      <CommandItem onSelect={() => setPalette('find')}>
+      <CommandItem onSelect={() => run(() => openSearch(), 'editor')}>
         <IconListSearch />
         {m.find_in_files()}
         <CommandShortcut>

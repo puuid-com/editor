@@ -60,7 +60,26 @@ const theme = EditorView.theme({
     outline: '1px solid color-mix(in oklch, var(--hl-amber) 60%, transparent)',
   },
   '.cm-searchMatch.cm-searchMatch-selected': {
-    backgroundColor: 'color-mix(in oklch, var(--hl-amber) 55%, transparent)',
+    backgroundColor: 'color-mix(in oklch, var(--hl-amber) 65%, transparent)',
+    outlineColor: 'var(--hl-amber)',
+  },
+  '.cm-find': { fontFamily: 'var(--font-sans)' },
+  // Every match in the file, along the scrollbar.
+  '.cm-find-marks': {
+    position: 'absolute',
+    right: '0',
+    width: '8px',
+    overflow: 'hidden',
+    pointerEvents: 'none',
+    zIndex: '1',
+  },
+  '.cm-find-marks > div': {
+    position: 'absolute',
+    right: '1px',
+    width: '6px',
+    height: '2px',
+    borderRadius: '1px',
+    backgroundColor: 'var(--hl-amber)',
   },
   '.cm-tooltip': {
     backgroundColor: 'var(--popover)',
@@ -161,18 +180,17 @@ const theme = EditorView.theme({
   },
   '.cm-panels.cm-panels-top': { borderBottom: '1px solid var(--border)' },
   '.cm-panels.cm-panels-bottom': { borderTop: '1px solid var(--border)' },
-  '.cm-panel.cm-search, .cm-panel.cm-goto-line': {
+  '.cm-panel.cm-goto-line': {
     padding: '8px 24px 8px 12px',
     fontFamily: 'var(--font-sans)',
     fontSize: '12px',
   },
-  '.cm-panel.cm-search label, .cm-panel.cm-goto-line label': {
+  '.cm-panel.cm-goto-line label': {
     fontSize: '12px',
     display: 'inline-flex',
     alignItems: 'center',
     gap: '4px',
   },
-  '.cm-panel input[type=checkbox]': { accentColor: 'var(--foreground)' },
   '.cm-panel .cm-textfield, .cm-panel .cm-button': {
     fontSize: '12px',
     borderRadius: 'var(--radius-sm)',

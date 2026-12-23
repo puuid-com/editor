@@ -1,5 +1,21 @@
 # Changelog
 
+## [2.21.0] - 2026-12-22
+
+### Changed
+
+- Search in files (⇧⌘F, Ctrl+Shift+F) lists every match, up to 20,000 instead of 100. It opens in the sidebar and stays there while you go from one match to the next.
+- Results update as you edit, and the last ones stay on screen until the new ones are in.
+- Find in a file (⌘F, Ctrl+F) has a new bar above the text. It counts the matches, says which one you're on and goes to the first as you type.
+- The find bar stays open, on the same search, when you switch tabs. It also opens when you're in the tree or the sidebar.
+
+### Added
+
+- Marks along the scrollbar show where every match is in the file. List all puts them in the sidebar, each with its line.
+- Search only this file, the open tabs or all files, and narrow it by name or folder, such as `*.xml, !archive`.
+- Search in files takes regular expressions, like the find bar.
+- Open replace directly with ⌥⌘F (Ctrl+Alt+F).
+
 ## [2.20.0] - 2026-12-21
 
 ### Changed

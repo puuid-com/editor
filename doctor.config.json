@@ -42,11 +42,12 @@
         "rules": ["react-doctor/no-prevent-default"]
       },
       {
-        "files": [
-          "src/hooks/use-object-url.ts",
-          "src/components/app/use-file-search.ts"
-        ],
+        "files": ["src/hooks/use-object-url.ts"],
         "rules": ["react-hooks-js/set-state-in-effect"]
+      },
+      {
+        "files": ["src/components/app/file-search.ts"],
+        "rules": ["react-doctor/no-unescaped-dynamic-string-in-regexp"]
       },
       {
         "files": ["src/components/editor/CodeEditor.tsx"],

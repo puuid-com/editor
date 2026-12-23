@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { newFile, newJsonFile } from './files'
 import { askRename, setPalette, setTabListOpen, uiStore } from './ui-store'
+import { searchStore } from './search-store'
 import { useAppShortcuts } from './use-app-shortcuts'
 import { redoActive, undoActive } from '#/components/editor/actions'
 import { sessionStore, setActive, setPanelOpen } from '#/lib/store/session'
@@ -103,7 +104,8 @@ describe('useAppShortcuts', () => {
       ctrlKey: true,
       shiftKey: true,
     })
-    expect(uiStore.state.palette).toBe('find')
+    expect(searchStore.state).toMatchObject({ shown: true, asked: 1 })
+    expect(uiStore.state.palette).toBeNull()
   })
 
   it('toggles the list of tabs with Mod+Shift+A', () => {

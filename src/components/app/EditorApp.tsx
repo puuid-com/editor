@@ -25,6 +25,7 @@ import { useAppShortcuts } from './use-app-shortcuts'
 import { endCompare, uiStore } from './ui-store'
 import { DraftPane } from './DraftPane'
 import { MixedWorkspace } from './MixedWorkspace'
+import { FindBars } from '#/components/editor/FindBar'
 import { editorPrefs } from '#/components/editor/word-wrap'
 import {
   SidebarInset,
@@ -145,6 +146,7 @@ export function EditorApp() {
         <StatusBar settings={settingsShown} />
       </SidebarInset>
 
+      <FindBars />
       <Dialogs
         files={files}
         activeId={activeId}

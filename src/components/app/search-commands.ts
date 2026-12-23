@@ -1,16 +1,17 @@
 import {
   gotoLine,
-  openSearchPanel,
   selectNextOccurrence,
   selectSelectionMatches,
 } from '@codemirror/search'
 import {
   IconCursorText,
   IconListNumbers,
+  IconReplace,
   IconSearch,
   IconSelectAll,
 } from '@tabler/icons-react'
 
+import { openFind, openReplace } from '#/components/editor/find'
 import { shortcuts } from '#/lib/shortcuts'
 import { m } from '#/paraglide/messages'
 
@@ -20,7 +21,13 @@ export const searchCommands = [
     label: m.edit_find,
     shortcut: shortcuts.find,
     icon: IconSearch,
-    command: openSearchPanel,
+    command: openFind,
+  },
+  {
+    label: m.edit_replace,
+    shortcut: shortcuts.replace,
+    icon: IconReplace,
+    command: openReplace,
   },
   {
     label: m.edit_line,

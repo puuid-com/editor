@@ -67,6 +67,8 @@ function groups(): Array<Group> {
           label: label(),
           keys: [shortcut],
         })),
+        { label: m.search_next(), keys: [shortcuts.findNext] },
+        { label: m.search_previous(), keys: [shortcuts.findPrevious] },
         { label: m.highlight_at_cursor(), keys: [shortcuts.highlight] },
         { label: m.defaults_apply(), keys: [shortcuts.applyDefaults] },
         { label: m.vars_resolve(), keys: [shortcuts.resolveVars] },

@@ -8,6 +8,8 @@ import {
   IconFolderRoot,
   IconFolderPlus,
   IconFilePlus,
+  IconFiles,
+  IconListSearch,
   IconSearch,
   IconUpload,
   IconChevronDown,
@@ -17,7 +19,7 @@ import {
 import { useLiveQuery } from '@tanstack/react-db'
 import { useQueryClient } from '@tanstack/react-query'
 import { useSelector } from '@tanstack/react-store'
-import { useRef, useState } from 'react'
+import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { vaultQuery } from './disk-queries'
 import { newDiskEntry } from './disk-requests'
 import { openFolder } from './disk-workspace'
@@ -44,6 +46,8 @@ import { deleteFolders, duplicateFile, importFiles, showFile } from './files'
 import { FileIcon } from './FileIcon'
 import { ToolbarButton } from './ToolbarButton'
 import { askDelete, closeTab, setPalette } from './ui-store'
+import { SearchPanel } from './SearchPanel'
+import { openSearch, searchStore, showFiles } from './search-store'
 import {
   ArchiveButton,
   InstallButton,
@@ -306,7 +310,15 @@ export function FileExplorer({
     setCollapsed((previous) => expandTo(previous, activeFile.folderId))
   }
   // On phones the sidebar is a drawer, which closes once a file is picked.
-  const { isMobile, setOpenMobile } = useSidebar()
+  const { isMobile, setOpen, setOpenMobile } = useSidebar()
+  const searching = useSelector(searchStore, (s) => s.shown)
+  const searchAsked = useSelector(searchStore, (s) => s.asked)
+  const reveal = useEffectEvent(() =>
+    isMobile ? setOpenMobile(true) : setOpen(true),
+  )
+  useEffect(() => {
+    if (searchAsked) reveal()
+  }, [searchAsked])
   const closeDrawer = () => {
     if (isMobile) setOpenMobile(false)
   }
@@ -435,6 +447,7 @@ export function FileExplorer({
           }}
         />
         <ExplorerHeader
+          searching={searching}
           search={search}
           onSearch={setSearch}
           workspace={workspace?.name}
@@ -445,7 +458,12 @@ export function FileExplorer({
           onImportFolder={() => directoryInput.current?.click()}
           onOpenFolder={() => run(openFolder)}
         />
+        {searching && (
+          <SearchPanel activeId={activeId} onOpened={closeDrawer} />
+        )}
+        {/* Kept as it was behind the search, scrolled and unfolded. */}
         <SidebarContent
+          hidden={searching}
           className="px-2 pb-2 group-data-[collapsible=icon]:invisible"
           {...explorer.drop(null)}
         >
@@ -581,7 +599,11 @@ function BrowserWorkspace({
 }
 
 /** The sidebar's toggle, search field and New menu. */
+const viewClass =
+  'text-muted-foreground aria-pressed:bg-sidebar-accent aria-pressed:text-foreground'
+
 function ExplorerHeader({
+  searching,
   search,
   onSearch,
   workspace,
@@ -590,6 +612,8 @@ function ExplorerHeader({
   onImportFolder,
   onOpenFolder,
 }: {
+  /** The search shows in place of the files. */
+  searching: boolean
   search: string
   /** The folder new files go to, in the app. */
   workspace: string | undefined
@@ -615,10 +639,36 @@ function ExplorerHeader({
         <span className="min-w-0 flex-1 truncate text-[13px] font-semibold tracking-tight group-data-[collapsible=icon]:hidden">
           {site.name}
         </span>
+        <div className="flex shrink-0 gap-0.5 group-data-[collapsible=icon]:hidden">
+          <ToolbarButton
+            label={m.explorer_files()}
+            size="icon-sm"
+            aria-pressed={!searching}
+            className={viewClass}
+            onClick={showFiles}
+          >
+            <IconFiles />
+          </ToolbarButton>
+          <ToolbarButton
+            label={m.find_in_files()}
+            shortcut={shortcuts.findInFiles}
+            size="icon-sm"
+            aria-pressed={searching}
+            className={viewClass}
+            onClick={() => openSearch()}
+          >
+            <IconListSearch />
+          </ToolbarButton>
+        </div>
         <SidebarTrigger className="shrink-0 text-muted-foreground max-md:size-11" />
       </div>
       {/* On the file bar's line: search, and what's new. */}
-      <div className="flex h-12 items-center gap-1.5 px-2 group-data-[collapsible=icon]:h-auto group-data-[collapsible=icon]:flex-col group-data-[collapsible=icon]:gap-1 group-data-[collapsible=icon]:py-1.5 md:h-10">
+      <div
+        className={cn(
+          'flex h-12 items-center gap-1.5 px-2 group-data-[collapsible=icon]:h-auto group-data-[collapsible=icon]:flex-col group-data-[collapsible=icon]:gap-1 group-data-[collapsible=icon]:py-1.5 md:h-10',
+          searching && 'hidden group-data-[collapsible=icon]:flex',
+        )}
+      >
         {/* Collapsed, the search field and New menu are icons. */}
         <ToolbarButton
           label={m.palette_open()}
@@ -628,6 +678,15 @@ function ExplorerHeader({
           onClick={() => setPalette('commands')}
         >
           <IconSearch />
+        </ToolbarButton>
+        <ToolbarButton
+          label={m.find_in_files()}
+          shortcut={shortcuts.findInFiles}
+          size="icon-sm"
+          className="hidden text-muted-foreground group-data-[collapsible=icon]:inline-flex"
+          onClick={() => openSearch()}
+        >
+          <IconListSearch />
         </ToolbarButton>
         <InputGroup className="h-7 border-transparent bg-foreground/5 shadow-none group-data-[collapsible=icon]:hidden has-[[data-slot=input-group-control]:focus-visible]:bg-background max-md:h-10 dark:bg-foreground/7">
           <InputGroupAddon>

@@ -22,6 +22,7 @@ import {
 import { createEditorSession, remoteSync } from './editor-session'
 import { replayDraftEdits } from './draft'
 import { setVarValues } from './dynamic-vars'
+import { keepFind } from './find'
 import { editorExtensions, setDefaultRules } from './extensions'
 import { fileIdField } from './file-id'
 import { setLongValueLimit } from './long-values'
@@ -260,7 +261,7 @@ function openInView(
     effects,
   }: { shared: Extension; effects: Array<StateEffect<unknown>> },
 ) {
-  if (!session.open(fileId, shared)) return
+  if (!keepFind(view, () => session.open(fileId, shared))) return
   registerFileView(fileId, view)
   view.dispatch({ effects })
   if (sessionStore.state.activeId === fileId) {

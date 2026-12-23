@@ -53,6 +53,7 @@ import {
   IconPhoto,
   IconPin,
   IconPlus,
+  IconRegex,
   IconReplace,
   IconSchema,
   IconSearch,
@@ -89,8 +90,8 @@ import {
   Tab,
   Tabs,
 } from './kit'
+import { SearchFilters } from './SearchFilters'
 import { sql } from './sql'
-import { SearchFilters } from '#/components/app/SearchFilters'
 import { Logo } from '#/components/Logo'
 import { colorLabel } from '#/components/highlights/color-label'
 import { codeColorStyle } from '#/components/markdown/code-colors'
@@ -5495,7 +5496,7 @@ function SearchExample({
   return (
     <>
       {filtered ? (
-        <SearchFilters scope="tabs" wholeWord matchCase={false} />
+        <SearchFilters />
       ) : (
         <div className="flex items-center justify-between px-3 pt-2 font-medium">
           {all ? m.find_in_files() : m.find_open_files()}
@@ -5535,6 +5536,80 @@ function SearchExample({
         <Kbd>↵</Kbd>
         {m.notice_go_to()}
       </StatusBar>
+    </>
+  )
+}
+
+/** The search of 2.21: every match in the sidebar, and the bar over the file. */
+function EveryMatch() {
+  const options = (
+    <span className="ml-auto flex gap-1.5 text-muted-foreground [&_svg]:size-3.5">
+      <IconLetterCase />
+      <IconRegex />
+    </span>
+  )
+  const files = [
+    {
+      name: 'order.xml',
+      count: 214,
+      lines: [
+        [2, '<order id="', '">'],
+        [9, '<ref>', '</ref>'],
+        [31, '<note>See ', '</note>'],
+      ],
+    },
+    {
+      name: 'receipt.json',
+      count: 37,
+      lines: [
+        [7, '"orderId": ', ','],
+        [12, '"parent": ', ','],
+      ],
+    },
+  ] as const
+  return (
+    <>
+      <div className="grid gap-1.5 border-b p-2">
+        <div className="flex h-7 items-center gap-2 rounded-md bg-foreground/5 px-2 font-mono">
+          <IconSearch className="size-3.5 text-muted-foreground" />
+          4821
+          {options}
+        </div>
+        <div className="grid grid-cols-3 rounded-md bg-foreground/5 p-0.5 text-center text-muted-foreground">
+          <span className="py-0.5">{m.find_this_file()}</span>
+          <span className="py-0.5">{m.palette_files()}</span>
+          <span className="rounded-sm bg-background py-0.5 text-foreground shadow-xs">
+            {m.find_all()}
+          </span>
+        </div>
+      </div>
+      <p className="px-3 pt-2 text-muted-foreground">
+        {m.find_total({ count: '251', files: '2' })}
+      </p>
+      {files.map(({ name, count, lines }) => (
+        <div key={name} className="px-3 py-1.5">
+          <div className="mb-1 flex items-center gap-1.5 font-medium">
+            <IconChevronDown className="size-3.5 text-muted-foreground" />
+            {name}
+            <span className="ml-auto rounded-full bg-foreground/7 px-1.5 font-normal text-muted-foreground">
+              {count}
+            </span>
+          </div>
+          {lines.map(([line, before, after]) => (
+            <div
+              key={line}
+              className="flex gap-2 py-0.5 font-mono text-muted-foreground"
+            >
+              <span className="w-6 shrink-0 text-right">{line}</span>
+              <span className="truncate whitespace-pre">
+                {before}
+                <mark className="search-hit text-foreground">4821</mark>
+                {after}
+              </span>
+            </div>
+          ))}
+        </div>
+      ))}
     </>
   )
 }
@@ -6317,6 +6392,11 @@ function FileToolbar() {
 }
 
 export const previews: Record<string, ComponentType> = {
+  '2.21.0': () => (
+    <Figure>
+      <BeforeAfter before={<SearchExample all />} after={<EveryMatch />} />
+    </Figure>
+  ),
   '2.20.0': figure(FileToolbar),
   '2.19.0': figure(ConvertFile),
   '2.18.0': () => (

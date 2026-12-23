@@ -14,7 +14,7 @@ import {
   syntaxTree,
 } from '@codemirror/language'
 import { linter } from '@codemirror/lint'
-import { highlightSelectionMatches, searchKeymap } from '@codemirror/search'
+import { highlightSelectionMatches } from '@codemirror/search'
 import {
   Compartment,
   EditorState,
@@ -56,7 +56,8 @@ import { soapDisplay } from './soap-namespaces'
 import { zplLinks } from './zpl-links'
 import { zplBase64Input } from '#/components/zpl/editor-support'
 import { pasteOverStarter, pastedWhole } from './paste'
-import { searchNoAutofill, searchPhrases } from './search'
+import { findInFile, findKeymap } from './find'
+import { searchPhrases } from './search'
 import { namesParent, treeChanged } from './syntax'
 import { tagHighlights } from './tag-highlights'
 import { editorHistory, historyKeys } from './undo'
@@ -345,13 +346,13 @@ export function editorExtensions(
       }
       if (update.docChanged || update.selectionSet) callbacks.onCursor(update)
     }),
-    searchNoAutofill,
+    findInFile(),
     searchPhrases(),
     keymap.of([
       ...callbacks.keys,
       ...closeBracketsKeymap,
       ...defaultKeymap,
-      ...searchKeymap,
+      ...findKeymap,
       ...historyKeys,
       ...foldKeymap,
       ...completionKeymap,

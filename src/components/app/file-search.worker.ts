@@ -1,7 +1,6 @@
 import { searchResponder } from './file-search'
-import type { SearchSources, SearchTerms } from './file-search'
+import type { SearchMessage } from './file-search'
 
-const respond = searchResponder((reply) => self.postMessage(reply))
+const { receive } = searchResponder((reply) => self.postMessage(reply))
 
-self.onmessage = ({ data }: MessageEvent<SearchSources | SearchTerms>) =>
-  respond(data)
+self.onmessage = ({ data }: MessageEvent<SearchMessage>) => receive(data)

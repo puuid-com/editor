@@ -1,8 +1,11 @@
 import { useHotkey, useHotkeys } from '@tanstack/react-hotkeys'
 
 import { newFile, newJsonFile } from './files'
+import { openSearch } from './search-store'
 import { askRename, setPalette, setTabListOpen, uiStore } from './ui-store'
 import { redoActive, undoActive } from '#/components/editor/actions'
+import { getFileView } from '#/components/editor/editor-store'
+import { openFind, openReplace } from '#/components/editor/find'
 import { toggleWordWrap } from '#/components/editor/word-wrap'
 import {
   switchToNextProfile,
@@ -11,6 +14,12 @@ import {
 import { isMac } from '#/lib/platform'
 import { profileShortcuts, shortcuts } from '#/lib/shortcuts'
 import { sessionStore, setActive, setPanelOpen } from '#/lib/store/session'
+import type { EditorView } from '@codemirror/view'
+
+/** Neither hidden behind the settings or a preview, nor under a dialog. */
+const isShown = (view: EditorView) =>
+  view.dom.getClientRects().length > 0 &&
+  !document.querySelector('[role="dialog"]')
 
 function togglePalette() {
   setPalette(uiStore.state.palette ? null : 'commands')
@@ -32,9 +41,21 @@ export function useAppShortcuts({
   useHotkey(shortcuts.palette.hotkey, togglePalette)
   // VS Code's Quick Open; the command menu lists the open files first.
   useHotkey(shortcuts.quickOpen.hotkey, togglePalette)
-  useHotkey(shortcuts.findInFiles.hotkey, () => setPalette('find'), {
+  useHotkey(shortcuts.findInFiles.hotkey, () => openSearch(), {
     ignoreInputs: false,
   })
+  // The editor binds these itself; from the tree or the sidebar they act on
+  // the file in it. Without one on screen, the browser's own find opens.
+  const inEditor =
+    (command: (view: EditorView) => void) => (e: KeyboardEvent) => {
+      const view = activeId ? getFileView(activeId) : undefined
+      if (e.defaultPrevented || !view || !isShown(view)) return
+      e.preventDefault()
+      command(view)
+    }
+  const findOptions = { ignoreInputs: false, preventDefault: false }
+  useHotkey(shortcuts.find.hotkey, inEditor(openFind), findOptions)
+  useHotkey(shortcuts.replace.hotkey, inEditor(openReplace), findOptions)
   useHotkey(shortcuts.openFile.hotkey, onOpenFromDisk)
   useHotkey(shortcuts.newFile.hotkey, newFile)
   useHotkey(shortcuts.newJsonFile.hotkey, newJsonFile)
