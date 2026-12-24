@@ -13,7 +13,7 @@ const applied = () =>
   document.documentElement.style.getPropertyValue(CODE_FONT_PROPERTY)
 const text = () =>
   document.documentElement.style.getPropertyValue(TEXT_FONT_PROPERTY)
-const runScript = () => new Function(codeFontScript)()
+const runScript = new Function(codeFontScript) as () => void
 const stubFonts = (load: () => Promise<unknown>) =>
   vi.stubGlobal('document', Object.assign(document, { fonts: { load } }))
 

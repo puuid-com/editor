@@ -27,6 +27,9 @@ count.txt
 !.dev.vars.example
 worker-configuration.d.ts
 
+# Vitest (screenshots of failed browser tests)
+.vitest/
+
 # Paraglide (generated i18n runtime)
 src/paraglide/
 

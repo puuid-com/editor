@@ -7,7 +7,11 @@ import type { FilePaneGroup } from '#/lib/store/pane-layout'
 // picked tab, the page shows in place of that pane's file.
 
 export type SettingsSection =
-  'general' | 'format' | 'defaults' | 'variables' | 'profiles'
+  | 'general'
+  | 'format'
+  | 'defaults'
+  | 'variables'
+  | 'profiles'
 
 interface SettingsTabState {
   open: boolean

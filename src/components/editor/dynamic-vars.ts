@@ -96,7 +96,7 @@ function varInfo(
 
 /** A dynamic variable's panel, with a fresh sample. */
 async function dynamicVarInfo(v: DynamicVar, before: string, after: string) {
-  const { faker } = await import('@faker-js/faker')
+  const { faker } = await import('@faker-js/faker/locale/en')
   const sample = v.generate({ faker, now: new Date() })
   return varInfo(v.name, descriptions[v.name]?.(), sample, before, after)
 }

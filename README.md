@@ -13,6 +13,8 @@ bun run dev   # http://localhost:3000
 
 To check network privacy with Chrome installed, run `bun run build && bun run preview`, then `node scripts/check-privacy.ts http://localhost:4173` in another terminal. The check uses fresh browser profiles and dummy pastes, and sends one dummy label to Labelary.
 
+Tests run in jsdom, or in Node for logic that never touches the page. Name a test `*.browser.test.tsx` when it depends on layout or scrolling, and it runs in Chrome.
+
 Pushing `main` runs every check, then deploys to Cloudflare Workers (`.githooks/pre-push`).
 
 ## Features
@@ -54,7 +56,15 @@ Collection mutators expose TanStack transactions when a caller needs to await `i
 
 ## Loading
 
-The production build ships one JavaScript bundle with every tool, including the search worker. Fonts are embedded in the stylesheet. Dynamic imports still defer initialization, so opening a file or switching its language never needs to download code, except pdf.js’s worker, which loads with the first label. Keep dependencies on the asynchronous workspace database free of circular imports to avoid blocking startup.
+Every page downloads every tool, so opening a file or switching its language never needs to download code, except pdf.js’s worker, which loads with the first label. The search worker is part of the JavaScript, and fonts are embedded in the stylesheet.
+
+`fileName` in `vite.config.ts` splits that JavaScript by when it runs, and `preloadChunks` fetches all of it as the page starts, whatever file is open:
+
+- `app` and `libraries` hold what the editor starts with. It shows up once these are in.
+- `site` holds the about and changelog pages.
+- `on-demand-app` and `on-demand-libraries` hold what only dynamic imports reach, such as Mermaid and Prettier. The small files next to them name what each import takes.
+
+Browsers keep the library files until a dependency changes. A static import of a large tool moves it in front of the editor, so import those dynamically. Keep dependencies on the asynchronous workspace database free of circular imports to avoid blocking startup.
 
 `public/_headers` lets browsers keep everything under `/assets` for a year. Vite names those files after their contents.
 

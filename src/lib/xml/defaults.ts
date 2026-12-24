@@ -71,7 +71,8 @@ export function attrDiffers(index: DefaultIndex, attr: XmlAttr) {
 
 /** A value a default rule would change. */
 type DefaultTarget = { key: string; value: string } & (
-  { attr: XmlAttr } | { el: XmlElement }
+  | { attr: XmlAttr }
+  | { el: XmlElement }
 )
 
 /** Values that `rules` cover and don't already equal, in document order. */

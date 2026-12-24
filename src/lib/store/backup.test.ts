@@ -173,7 +173,7 @@ describe('workspace backup', () => {
 
     const vars = [...variablesCollection.values()]
       .map((v) => [v.name, v.value, v.profileId])
-      .sort()
+      .sort(([a], [b]) => a.localeCompare(b))
     expect(vars).toEqual([
       ['host', 'example.com', 'default'],
       ['token', 'secret', staging.id],

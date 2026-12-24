@@ -4,7 +4,7 @@ import { PREFERENCES_KEY } from './code-font'
 import { CENTER_ATTRIBUTE, applyCentered, centerScript } from './md-center'
 
 const attribute = () => document.documentElement.getAttribute(CENTER_ATTRIBUTE)
-const runScript = () => new Function(centerScript)()
+const runScript = new Function(centerScript) as () => void
 
 beforeEach(() => {
   document.documentElement.removeAttribute(CENTER_ATTRIBUTE)

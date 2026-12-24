@@ -6,7 +6,15 @@ import type { FlatFile } from '#/lib/flat/parse'
 // same model: each property or array item is an element (see `JsonInfo`).
 
 export type DocLanguage =
-  'xml' | 'json' | 'flat' | 'csv' | 'sql' | 'zpl' | 'md' | 'txt' | 'image'
+  | 'xml'
+  | 'json'
+  | 'flat'
+  | 'csv'
+  | 'sql'
+  | 'zpl'
+  | 'md'
+  | 'txt'
+  | 'image'
 
 export type JsonType =
   | 'object'

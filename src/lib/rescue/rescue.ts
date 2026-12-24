@@ -178,7 +178,8 @@ export function installRescue(text: RescueText, info: RescueInfo) {
   let entries: Array<RescueEntry> = []
   try {
     const stored = JSON.parse(localStorage.getItem(LOG_KEY) ?? '[]') as unknown
-    if (Array.isArray(stored)) entries = stored.slice(-MAX_ENTRIES)
+    if (Array.isArray(stored))
+      entries = (stored as Array<RescueEntry>).slice(-MAX_ENTRIES)
   } catch {
     // No storage: the log starts empty and lasts for this page.
   }

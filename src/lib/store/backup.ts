@@ -39,7 +39,8 @@ const backupSchema = z.object({
 export type Backup = z.output<typeof backupSchema>
 
 export type ParsedBackup =
-  { ok: true; backup: Backup } | { ok: false; reason: 'invalid' | 'newer' }
+  | { ok: true; backup: Backup }
+  | { ok: false; reason: 'invalid' | 'newer' }
 
 // Parsing through the schemas also drops the rows' virtual `$` props.
 const rows = <T>(schema: z.ZodType<T>, items: Iterable<unknown>) =>

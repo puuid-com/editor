@@ -22,8 +22,8 @@ import { m } from '#/paraglide/messages'
 // The script as the server sends it, run from its text alone: anything it
 // reached outside its own body would be missing here.
 function install() {
-  const teardown = new Function(`return ${rescueScript()}`)() as () => void
-  return teardown
+  const run = new Function(`return ${rescueScript()}`) as () => () => void
+  return run()
 }
 
 let teardown: (() => void) | undefined

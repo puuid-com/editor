@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { chromium } from 'playwright-core'
+import { chromium } from 'playwright'
 
 // Run against a production preview. A fresh browser context for each paste
 // prevents an earlier test's cache or saved drafts from hiding a request.
@@ -55,7 +55,8 @@ try {
     const editor = page.locator('.cm-content').first()
     await editor.waitFor()
     editing = true
-    await page.locator(`button[aria-label="${type}"]`).click()
+    await page.getByRole('button', { name: 'Type of the new file' }).click()
+    await page.getByRole('menuitemcheckbox', { name: type }).click()
     await editor.focus()
     await editor.evaluate((element, content) => {
       const clipboardData = new DataTransfer()
@@ -77,8 +78,8 @@ try {
       await page.locator('[data-mermaid] svg').first().waitFor()
     if (type === 'ZPL') {
       await page.locator('canvas').first().waitFor()
-      await page.getByRole('button', { name: 'Download and share' }).click()
-      await page.getByRole('menuitem', { name: 'Download PDF' }).click()
+      await page.getByRole('button', { name: 'What to do with' }).click()
+      await page.getByRole('button', { name: 'Download PDF' }).click()
       await page.getByRole('dialog').getByRole('textbox').waitFor()
       const download = page.waitForEvent('download')
       await page.keyboard.press('Enter')

@@ -216,6 +216,9 @@ export function classifySql(tokens: ReadonlyArray<SqlToken>): Array<SqlMark> {
         if (t.text === ';') clauses.splice(0, clauses.length, null)
         break
       }
+      // Marked and left out above.
+      case 'comment':
+        break
     }
   }
 

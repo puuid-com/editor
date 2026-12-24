@@ -65,7 +65,8 @@ function same(a: SharedProfile, b: SharedProfile) {
 }
 
 export type SharedProfileMatch =
-  { kind: 'none' } | { kind: 'same' | 'changed'; profile: Profile }
+  | { kind: 'none' }
+  | { kind: 'same' | 'changed'; profile: Profile }
 
 /** The local profile a link's profile came from or was imported as, if any. */
 export function matchSharedProfile(shared: SharedProfile): SharedProfileMatch {

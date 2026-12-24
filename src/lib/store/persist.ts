@@ -211,7 +211,9 @@ function createIndexedCollection<
 interface Registered {
   name: StoreName
   schema: z.ZodType
-  collection: ReturnType<typeof createIndexedCollection>
+  preload: () => Promise<void>
+  exportRows: () => Promise<Array<unknown>>
+  importRows: (rows: Array<unknown>) => Promise<void>
   options: LocalCollectionOptions<object>
 }
 const registered: Array<Registered> = []
@@ -233,7 +235,17 @@ export function localCollection<
       createLocalCollection(name, schema),
       options.history,
     )
-    registered.push({ name, schema, collection, options })
+    registered.push({
+      name,
+      schema,
+      preload: () => collection.preload(),
+      exportRows: () => collection.utils.exportData(),
+      importRows: (rows) =>
+        collection.utils.importData(
+          rows as Parameters<typeof collection.utils.importData>[0],
+        ),
+      options,
+    })
     return collection
   })
 }
@@ -247,8 +259,8 @@ export function collectionsReady() {
   return singleton('collectionsReady', async () => {
     logEvent('info', 'Loading the stored files and settings')
     await Promise.all(
-      registered.map(({ name, collection }) =>
-        collection.preload().catch((error: unknown) => {
+      registered.map(({ name, preload }) =>
+        preload().catch((error: unknown) => {
           logEvent('error', `Could not load the stored ${name}`, error)
           throw error
         }),
@@ -287,9 +299,10 @@ function legacyRows(key: string): Array<Row> | null {
   }
 }
 
-async function upgrade({ name, schema, collection, options }: Registered) {
+async function upgrade(entry: Registered) {
+  const { name, schema, options, exportRows, importRows } = entry
   // What another tab may have written since this one loaded counts too.
-  const stored = await collection.utils.exportData()
+  const stored = await exportRows()
   if (stored.length) return
   const key = STORAGE_PREFIX + name
   const legacy = legacyRows(key)
@@ -300,7 +313,7 @@ async function upgrade({ name, schema, collection, options }: Registered) {
     // One broken row shouldn't cost the others.
     const rows = upgraded.filter((row) => schema.safeParse(row).success)
     try {
-      if (rows.length) await collection.utils.importData(rows)
+      if (rows.length) await importRows(rows)
       // Rows left behind stay in localStorage, so they aren't lost.
       if (rows.length === upgraded.length) localStorage.removeItem(key)
       else console.error(`Kept ${name} rows IndexedDB refused in ${key}`)
@@ -312,7 +325,7 @@ async function upgrade({ name, schema, collection, options }: Registered) {
   }
   const initial = options.initial?.()
   if (initial?.length) {
-    await collection.utils.importData(initial)
+    await importRows(initial)
   }
 }
 

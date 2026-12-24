@@ -78,7 +78,7 @@ interface LiveBlocks {
 const NONE: LiveBlocks = {
   blocks: [],
   decorations: Decoration.none,
-  atomic: RangeSet.empty,
+  atomic: RangeSet.empty as RangeSet<RangeValue>,
 }
 
 /** The Markdown parser, which draws the text of a table's cells. */

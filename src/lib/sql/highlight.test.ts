@@ -24,7 +24,7 @@ function roles(list: Array<SqlToken>) {
   return Object.fromEntries(
     marks
       .filter((m) => m.role !== 'operator' && m.role !== 'keyword')
-      .map((m) => [list.find((t) => t.from === m.from)?.text, m.role]),
+      .map((m) => [list.find((t) => t.from === m.from)!.text, m.role]),
   )
 }
 

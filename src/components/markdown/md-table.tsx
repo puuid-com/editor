@@ -379,10 +379,10 @@ function pickerView(view: EditorView): TooltipView {
 
 /** Arrow keys size the grid, Enter inserts the table, Escape closes it. */
 function resize(cols: number, rows: number) {
-  return ({ state, dispatch }: EditorView) => {
-    const picker = state.field(pickerField, false)
+  return (view: EditorView) => {
+    const picker = view.state.field(pickerField, false)
     if (!picker) return false
-    dispatch({
+    view.dispatch({
       effects: sizePicker.of({
         cols: Math.min(PICKER_COLS, Math.max(1, picker.cols + cols)),
         rows: Math.min(PICKER_ROWS, Math.max(1, picker.rows + rows)),
@@ -402,9 +402,9 @@ const pickerKeys = Prec.highest(
     { key: 'Tab', run: insertPicked },
     {
       key: 'Escape',
-      run: ({ state, dispatch }) => {
-        if (!state.field(pickerField, false)) return false
-        dispatch({ effects: closePicker.of(null) })
+      run: (view) => {
+        if (!view.state.field(pickerField, false)) return false
+        view.dispatch({ effects: closePicker.of(null) })
         return true
       },
     },

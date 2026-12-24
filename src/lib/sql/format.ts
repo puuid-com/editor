@@ -7,7 +7,13 @@ import { VAR_PATTERN } from '#/lib/xml/vars'
 // Everything else (identifiers, strings, function calls) is kept as written.
 
 type TokenKind =
-  'word' | 'string' | 'quoted' | 'number' | 'op' | 'line-comment' | 'comment'
+  | 'word'
+  | 'string'
+  | 'quoted'
+  | 'number'
+  | 'op'
+  | 'line-comment'
+  | 'comment'
 
 interface Token {
   kind: TokenKind

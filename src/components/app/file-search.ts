@@ -221,7 +221,7 @@ export function searchResponder(send: (reply: SearchReply) => void) {
   }
 
   return {
-    receive(message: SearchMessage) {
+    receive: (message: SearchMessage) => {
       if ('terms' in message) {
         run = message.run
         pattern = searchPattern(message.terms)
@@ -244,7 +244,7 @@ export function searchResponder(send: (reply: SearchReply) => void) {
       }
       if (pattern) void work()
     },
-    stop() {
+    stop: () => {
       run = -1
       pattern = null
       queue.clear()

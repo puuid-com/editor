@@ -71,7 +71,7 @@ export async function readZplSize(
 ): Promise<ZplSize> {
   // The store imports this module for its settings, which puts it in the
   // entry chunk; importing the parser here keeps zplr out of it.
-  const { parseDocument } = await import('zplr/web')
+  const { parseDocument } = await import('./parser')
   const label = parseDocument(source).labels.at(0)
   if (!label) return {}
   return {

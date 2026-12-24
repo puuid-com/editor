@@ -1,5 +1,13 @@
 # Changelog
 
+## [2.22.2] - 2026-12-24
+
+### Changed
+
+- The editor opens in about a third of the time on a first visit. Tools such as diagrams and formatters download right behind it instead of holding it up.
+- After most updates it opens almost right away, as your browser keeps the parts that didn't change.
+- Every tool still downloads with the page, whatever file you open, so your files stay private and the editor still works offline.
+
 ## [2.22.1] - 2026-12-22
 
 ### Fixed

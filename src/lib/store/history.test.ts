@@ -131,9 +131,8 @@ describe('history', () => {
 
   it('undoes watched stores and custom steps', () => {
     const store = watchStore(new Store({ wrap: false }))
-    let theme = 'light'
     store.setState((s) => ({ ...s, wrap: true }))
-    theme = 'dark'
+    let theme = 'dark'
     recordStep({
       undo: () => (theme = 'light'),
       redo: () => (theme = 'dark'),

@@ -5141,11 +5141,11 @@ function BiggerEditorText() {
       format={(line) => line}
       className={cn(after && 'text-[12px] leading-[22px] subpixel-antialiased')}
       lines={[
-        <span className="font-semibold">
+        <span key="title" className="font-semibold">
           <span className="text-(--syntax-meta)"># </span>Release notes
         </span>,
         'We shipped the new sidebar and fixed bugs.',
-        <span className="italic">
+        <span key="quote" className="italic">
           <span className="text-(--syntax-meta)">&gt; </span>Staging first.
         </span>,
       ]}
@@ -5206,20 +5206,20 @@ function ReadableMarkdown() {
           format={(line) => line}
           marks={{ 3: 'code', 4: 'code', 5: 'code', 6: 'code' }}
           lines={[
-            <>
+            <Fragment key="title">
               {mark('# ')}
               <span className="font-semibold">Deploy</span>
-            </>,
+            </Fragment>,
             'Ship once the checks pass.',
-            <span className={cn('italic', dim)}>
+            <span key="quote" className={cn('italic', dim)}>
               {mark('> ')}Staging first.
             </span>,
             mark('```ts'),
-            <span className={dim}>
+            <span key="const" className={dim}>
               {tone('keyword', 'const')} env {tone('operator', '=')}{' '}
               {tone('string', "'prod'")}
             </span>,
-            <span className={dim}>
+            <span key="call" className={dim}>
               {tone('function', 'deploy')}(env) {tone('comment', '// go')}
             </span>,
             mark('```'),

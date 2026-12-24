@@ -91,7 +91,8 @@ function Changelog() {
       </header>
       {entries.map((entry) => {
         const Preview = previews[entry.id] as
-          (typeof previews)[string] | undefined
+          | (typeof previews)[string]
+          | undefined
         return (
           <article
             key={entry.id}

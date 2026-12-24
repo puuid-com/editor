@@ -24,7 +24,7 @@ export function LocaleSwitcher({ className }: { className?: string }) {
   return (
     <Select
       value={currentLocale}
-      onValueChange={(locale) => setLocale(locale as Locale)}
+      onValueChange={(locale) => void setLocale(locale as Locale)}
     >
       <SelectTrigger
         size="sm"

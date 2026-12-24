@@ -236,7 +236,8 @@ function tabsByRoot(files: ReadonlyArray<WorkspaceFile>) {
   const tabsByPath = new Map<string, Map<string, string>>()
   for (const file of files) {
     if (!file.location) continue
-    const tabs = tabsByPath.get(file.location.rootId) ?? new Map()
+    const tabs =
+      tabsByPath.get(file.location.rootId) ?? new Map<string, string>()
     tabs.set(file.location.path, file.id)
     tabsByPath.set(file.location.rootId, tabs)
   }

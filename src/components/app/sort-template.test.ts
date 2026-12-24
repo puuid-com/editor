@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { noticeStore } from './notice-store'
 import { applyTemplate } from './sort-template'
 
-const setCustomOrder = vi.fn()
+const setCustomOrder = vi.fn<(order: Array<string>) => void>()
 
 vi.mock('#/lib/store/profiles', () => ({
   setCustomOrder: (order: Array<string>) => setCustomOrder(order),

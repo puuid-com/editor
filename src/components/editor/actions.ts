@@ -232,7 +232,7 @@ export function resolveVarsActive() {
   if (!view || !fileId || !hasVariables(language) || !activeVars()) return true
   const doc = view.state.doc
   // Faker is large and only needed here, so it loads on first use.
-  void import('@faker-js/faker').then(({ faker }) => {
+  void import('@faker-js/faker/locale/en').then(({ faker }) => {
     const file = filesCollection.get(fileId)
     if (
       !file ||

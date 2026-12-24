@@ -4,7 +4,8 @@ import { trimVar, varRegExp } from './vars'
 import type { XmlAttr, XmlElement, XmlError, XmlNode } from './model'
 
 export type FormatResult =
-  { ok: true; text: string } | { ok: false; errors: Array<XmlError> }
+  | { ok: true; text: string }
+  | { ok: false; errors: Array<XmlError> }
 
 export type SortOrder = 'none' | 'asc' | 'desc' | 'custom'
 

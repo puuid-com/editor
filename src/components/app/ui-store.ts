@@ -89,7 +89,8 @@ export interface PasteChoice {
 
 /** Creating a profile, or cloning or editing the one with `profileId`. */
 export type ProfileDialog =
-  { mode: 'create' } | { mode: 'clone' | 'edit'; profileId: string }
+  | { mode: 'create' }
+  | { mode: 'clone' | 'edit'; profileId: string }
 
 interface QuickHighlight {
   tag: string

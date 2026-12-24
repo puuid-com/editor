@@ -1,0 +1,176 @@
+import { defineConfig } from 'oxlint'
+
+import cloudflare from '@cloudflare/oxlint-config'
+
+import conventions from './eslint.conventions.js'
+
+/** Core rules that run through oxlint.plugin.js, under its name. */
+const viaPlugin = (rules: object) =>
+  Object.fromEntries(
+    Object.entries(rules).map(([name, value]) => [
+      name.startsWith('no-restricted-') ? `puuid/${name}` : name,
+      value,
+    ]),
+  )
+
+/** Rules of the Cloudflare preset this code doesn't follow. */
+const off = [
+  // Taste: the code reads differently here, and nothing breaks.
+  '@nkzw/no-instanceof',
+  'curly',
+  'import/no-namespace',
+  'no-promise-executor-return',
+  'quality/no-array-filter-map',
+  'quality/no-chained-type-assertions',
+  'quality/no-reflect-get',
+  'quality/no-unknown-returns',
+  'quality/no-unsafe-dictionary-type',
+  'react/no-unescaped-entities',
+  'typescript/array-type',
+  'unicorn/catch-error-name',
+  'unicorn/consistent-function-scoping',
+  'unicorn/no-magic-array-flat-depth',
+  'unicorn/no-useless-spread',
+  'unicorn/numeric-separators-style',
+  'unicorn/prefer-at',
+  'unicorn/prefer-dom-node-append',
+  'unicorn/prefer-native-coercion-functions',
+  'unicorn/prefer-number-properties',
+  'unicorn/prefer-string-raw',
+  'unicorn/prefer-string-replace-all',
+  'unicorn/text-encoding-identifier-case',
+  // Wrong about code that means what it does.
+  '@nkzw/require-use-effect-arguments',
+  'oxc/no-accumulating-spread',
+  'react/incompatible-library',
+  'react/purity',
+  'react/set-state-in-effect',
+  'typescript/no-misused-spread',
+  'unicorn/no-useless-promise-resolve-reject',
+  // Too many places rely on these assertions.
+  'typescript/no-non-null-assertion',
+  'typescript/no-unsafe-type-assertion',
+]
+
+export default defineConfig({
+  extends: [cloudflare],
+  plugins: cloudflare.plugins,
+  jsPlugins: ['./oxlint.plugin.js', '@stylistic/eslint-plugin'],
+  categories: { correctness: 'off' },
+  options: {
+    typeAware: true,
+    // `typecheck` does this one.
+    typeCheck: false,
+    reportUnusedDisableDirectives: 'warn',
+  },
+  env: { builtin: true, browser: true, node: true, es2024: true },
+  ignorePatterns: [
+    '/eslint.conventions.js',
+    '/oxlint.plugin.js',
+    '/src/paraglide/**',
+    '/src/routeTree.gen.ts',
+    '/worker-configuration.d.ts',
+    '/public/**',
+    '/src/components/showcase/kit/**',
+  ],
+  rules: {
+    ...Object.fromEntries(off.map((rule) => [rule, 'off'] as const)),
+    eqeqeq: ['error', 'always', { null: 'ignore' }],
+    'for-direction': 'error',
+    'no-async-promise-executor': 'error',
+    'no-case-declarations': 'error',
+    'no-class-assign': 'error',
+    'no-compare-neg-zero': 'error',
+    'no-cond-assign': 'error',
+    'no-constant-binary-expression': 'error',
+    'no-constant-condition': 'error',
+    'no-control-regex': 'error',
+    'no-debugger': 'error',
+    'no-delete-var': 'error',
+    'no-dupe-else-if': 'error',
+    'no-duplicate-case': 'error',
+    'no-empty-character-class': 'error',
+    'no-empty-pattern': 'error',
+    'no-empty-static-block': 'error',
+    'no-ex-assign': 'error',
+    'no-extra-boolean-cast': 'error',
+    'no-fallthrough': 'error',
+    'no-global-assign': 'error',
+    'no-invalid-regexp': 'error',
+    'no-irregular-whitespace': 'error',
+    'no-loss-of-precision': 'error',
+    'no-misleading-character-class': 'error',
+    'no-nonoctal-decimal-escape': 'error',
+    'no-regex-spaces': 'error',
+    'no-self-assign': 'error',
+    'no-shadow': [
+      'warn',
+      {
+        hoist: 'functions',
+        ignoreTypeValueShadow: true,
+        ignoreFunctionTypeParameterNameValueShadow: true,
+      },
+    ],
+    'no-shadow-restricted-names': ['error', { reportGlobalThis: true }],
+    'no-sparse-arrays': 'error',
+    'no-unsafe-finally': 'error',
+    'no-unsafe-optional-chaining': 'error',
+    'no-unused-labels': 'error',
+    'no-unused-private-class-members': 'error',
+    'no-useless-backreference': 'error',
+    'no-useless-catch': 'error',
+    'no-useless-escape': 'error',
+    'no-var': 'error',
+    'no-with': 'error',
+    'prefer-const': 'error',
+    'require-yield': 'error',
+    'use-isnan': 'error',
+    'valid-typeof': 'error',
+    'import/consistent-type-specifier-style': ['error', 'prefer-top-level'],
+    'import/first': 'error',
+    'import/newline-after-import': 'error',
+    'import/no-commonjs': 'error',
+    'import/no-duplicates': 'error',
+    'typescript/ban-ts-comment': [
+      'error',
+      { 'ts-expect-error': false, 'ts-ignore': 'allow-with-description' },
+    ],
+    'typescript/consistent-type-imports': ['error', { prefer: 'type-imports' }],
+    'typescript/method-signature-style': ['error', 'property'],
+    'typescript/no-duplicate-enum-values': 'error',
+    'typescript/no-extra-non-null-assertion': 'error',
+    'typescript/no-for-in-array': 'error',
+    'typescript/no-inferrable-types': ['error', { ignoreParameters: true }],
+    'typescript/no-misused-new': 'error',
+    'typescript/no-namespace': 'error',
+    'typescript/no-non-null-asserted-optional-chain': 'error',
+    'typescript/no-unnecessary-condition': 'error',
+    'typescript/no-unnecessary-type-assertion': 'error',
+    'typescript/no-unsafe-function-type': 'error',
+    'typescript/no-wrapper-object-types': 'error',
+    'typescript/prefer-as-const': 'error',
+    'typescript/prefer-for-of': 'warn',
+    'typescript/triple-slash-reference': 'error',
+    'unicorn/prefer-node-protocol': 'error',
+    '@stylistic/spaced-comment': ['error', 'always'],
+    'puuid/type-parameter-names': [
+      'error',
+      {
+        selector:
+          'TSTypeParameterDeclaration > TSTypeParameter[name.name!=/^(T|T[A-Z][A-Za-z]+)$/]',
+        message: 'Name type parameters T or TSomething.',
+      },
+    ],
+  },
+  overrides: [
+    ...conventions.map(({ files = [], ignores, rules = {} }) => ({
+      files: files.flat(),
+      excludeFiles: ignores,
+      rules: viaPlugin(rules),
+    })),
+    {
+      files: ['src/components/showcase/FeatureBento.tsx'],
+      rules: { 'puuid/no-hardcoded-copy': 'off' },
+    },
+  ],
+})
