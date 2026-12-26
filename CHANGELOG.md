@@ -1,5 +1,11 @@
 # Changelog
 
+## [2.27.2] - 2026-12-26
+
+### Changed
+
+- Editor is now waiting for Apple's review before it opens in the Mac App Store. Its page there is in English and French.
+
 ## [2.27.1] - 2026-12-26
 
 ### Changed

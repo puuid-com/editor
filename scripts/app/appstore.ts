@@ -197,7 +197,6 @@ async function prepare() {
   const names = info
     ? await list(`v1/appInfos/${info.id}/appInfoLocalizations`)
     : []
-  const texts = await list(`${path}/appStoreVersionLocalizations`)
   for (const locale of ['en-CA', 'fr-CA']) {
     const folder = join(store, locale)
     const { name, subtitle, privacyPolicyUrl, ...listing } = JSON.parse(
@@ -205,6 +204,8 @@ async function prepare() {
     ) as Record<string, string>
     if (info)
       await fill(names, locale, { name, subtitle, privacyPolicyUrl }, { info })
+    // A new name brings an empty page for its language, so look only now.
+    const texts = await list(`${path}/appStoreVersionLocalizations`)
     const text = await fill(texts, locale, listing, { draft })
     await screenshots(text, folder)
   }
