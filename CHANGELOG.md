@@ -1,5 +1,15 @@
 # Changelog
 
+## [2.24.0] - 2026-12-26
+
+### Added
+
+- Collapse or expand the code and tree together in XML and JSON with the button beside Format or from the command menu.
+- Select XML or place cursors in elements and open the command menu. Wrap, unwrap, duplicate, move, comment or uncomment elements, or switch between empty tag pairs and self-closing tags.
+- Rename all matching tags, change tag case, jump to the matching tag, select inner XML or all matching elements, and expand a selection one level at a time.
+- Replace prefixes on selected tags, find missing namespaces, add a declaration to a shared parent or remove unused prefix declarations.
+- Add or remove attributes in bulk, convert between attributes and child elements, clear values or remove empty branches. Undo each edit in one step.
+
 ## [2.23.0] - 2026-12-26
 
 ### Changed

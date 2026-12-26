@@ -28,14 +28,14 @@ export function readPrefix(input: string) {
     : null
 }
 
-interface Range {
+export interface XmlRange {
   from: number
   to: number
 }
 
 // CodeMirror orders ranges and merges overlaps. Find the first selection
 // ending after the name starts, even for thousands of "select all matches".
-function overlaps(spans: readonly Range[], from: number, to: number) {
+function overlaps(spans: readonly XmlRange[], from: number, to: number) {
   let lo = 0
   let hi = spans.length
   while (lo < hi) {
@@ -46,11 +46,18 @@ function overlaps(spans: readonly Range[], from: number, to: number) {
   return lo < spans.length && spans[lo].from < to
 }
 
-/** A selection can touch either name. Each bare cursor picks one element. */
 export function prefixSelection(
   nodes: Array<XmlNode>,
-  ranges: readonly Range[],
+  ranges: readonly XmlRange[],
   prefix: string | null,
+) {
+  return changePrefixes(selectedElements(nodes, ranges), prefix)
+}
+
+/** A selection can touch either name. Each bare cursor picks one element. */
+export function selectedElements(
+  nodes: Array<XmlNode>,
+  ranges: readonly XmlRange[],
 ) {
   const selected = new Set<XmlElement>()
   const spans = ranges.filter(({ from, to }) => from !== to)
@@ -70,7 +77,7 @@ export function prefixSelection(
         selected.add(el)
     }
   }
-  return changePrefixes(selected, prefix)
+  return [...selected].sort((a, b) => a.from - b.from)
 }
 
 function changePrefixes(

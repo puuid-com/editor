@@ -9,6 +9,8 @@ import {
   IconDots,
   IconDownload,
   IconEye,
+  IconFold,
+  IconFoldDown,
   IconGitCompare,
   IconLayoutColumns,
   IconLayoutRows,
@@ -32,7 +34,12 @@ import {
   downloadFile,
   formatActive,
 } from '#/components/editor/actions'
-import { editorStore, revealRange } from '#/components/editor/editor-store'
+import { foldFile } from '#/components/editor/fold-all'
+import {
+  editorStore,
+  getFileView,
+  revealRange,
+} from '#/components/editor/editor-store'
 import { Button } from '#/components/ui/button'
 import {
   DropdownMenu,
@@ -115,6 +122,12 @@ export function FileBar({
         <ViewSwitch language={kind.language} edge={edge} />
       )}
       <span className="min-w-2 flex-1" />
+      <FoldButton
+        fileId={fileId}
+        language={kind.language}
+        empty={empty}
+        act={act}
+      />
       {!kind.image && canFormat(kind.language) && (
         <BarButton
           label={m.action_format()}
@@ -175,9 +188,41 @@ export function FileBar({
   )
 }
 
+function FoldButton({
+  fileId,
+  language,
+  empty,
+  act,
+}: {
+  fileId: string
+  language: DocLanguage
+  empty: boolean
+  act: (action: () => void) => void
+}) {
+  const folded = useSelector(sessionStore, (s) =>
+    Boolean(s.collapsed[fileId]?.length),
+  )
+  if (empty || (language !== 'xml' && language !== 'json')) return null
+  return (
+    <BarButton
+      label={folded ? m.find_unfold_all() : m.find_fold_all()}
+      iconOnly
+      onClick={() =>
+        act(() => {
+          const view = getFileView(fileId)
+          if (view) foldFile(view, !folded)
+        })
+      }
+    >
+      {folded ? <IconFoldDown /> : <IconFold />}
+    </BarButton>
+  )
+}
+
 /** An action of the bar: its icon, and its name where there is room. */
 function BarButton({
   label,
+  iconOnly,
   hint,
   shortcut,
   disabled,
@@ -185,6 +230,7 @@ function BarButton({
   children,
 }: {
   label: string
+  iconOnly?: boolean
   hint?: string
   shortcut?: Shortcut
   disabled?: boolean
@@ -205,7 +251,7 @@ function BarButton({
             onClick={onClick}
           >
             {children}
-            <span className={barLabelClass}>{label}</span>
+            {!iconOnly && <span className={barLabelClass}>{label}</span>}
           </Button>
         </span>
       </TooltipTrigger>

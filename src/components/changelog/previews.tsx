@@ -34,6 +34,7 @@ import {
   IconFilePlus,
   IconKeyboard,
   IconFileText,
+  IconFold,
   IconFolder,
   IconFolderOpen,
   IconFolderPlus,
@@ -6429,6 +6430,49 @@ function FileToolbar() {
 }
 
 export const previews: Record<string, ComponentType> = {
+  '2.24.0': () => (
+    <Figure>
+      <Shot>
+        <div className="flex items-center gap-2 border-b px-3 py-2 text-muted-foreground">
+          <IconCode className="size-4" />
+          <span className="font-medium text-foreground">order.xml</span>
+          <span className="ml-auto flex items-center gap-1.5 rounded-md bg-muted px-2 py-1">
+            <IconFold className="size-4" />
+            {m.find_fold_all()}
+          </span>
+          <IconWand className="size-4" />
+        </div>
+        <Code
+          lines={[
+            '<order>',
+            '  <item id="42"/>',
+            '  <item id="73"/>',
+            '</order>',
+          ]}
+          marks={{ 1: 'active', 2: 'active' }}
+        />
+        <div className="grid gap-1 border-t p-2">
+          {[
+            m.xml_cmd_wrap(),
+            m.xml_cmd_duplicate(),
+            m.xml_cmd_toChildren(),
+          ].map((label, i) => (
+            <div
+              key={label}
+              className={cn(
+                'flex items-center gap-2 rounded-md px-2 py-1.5',
+                i === 0 && 'bg-muted',
+              )}
+            >
+              <IconCode className="size-4 shrink-0 text-muted-foreground" />
+              {label}
+              {i === 0 && <Kbd className="ml-auto">↵</Kbd>}
+            </div>
+          ))}
+        </div>
+      </Shot>
+    </Figure>
+  ),
   '2.23.0': () => (
     <Figure>
       <BeforeAfter

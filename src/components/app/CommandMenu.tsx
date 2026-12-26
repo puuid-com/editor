@@ -18,6 +18,8 @@ import {
   IconFileExport,
   IconFilePlus,
   IconFileSettings,
+  IconFold,
+  IconFoldDown,
   IconFolderOpen,
   IconFolderRoot,
   IconGitCompare,
@@ -51,6 +53,11 @@ import { downloadBackup, pickBackup } from './backup'
 import { FILE_TYPES, canReadAs, setFileType, useFileType } from './file-type'
 import { closestCommand, scoreCommand } from './command-search'
 import { convertActive } from './convert'
+import { fields, readArgument, xmlCommands } from './xml-commands'
+import type { XmlPrompt } from './xml-commands'
+import { docLanguage } from '#/components/editor/language'
+import { foldFile } from '#/components/editor/fold-all'
+import { runXml, tagCases } from '#/components/editor/xml-commands'
 import { searchCommands } from './search-commands'
 import { openSearch } from './search-store'
 import { FileIcon } from './FileIcon'
@@ -224,7 +231,7 @@ function FileCommands({
   const [search, setSearch] = useState('')
   // "Compare with…" and "Change type" open a second page of choices.
   const [page, setPage] = useState<Page>('root')
-  const newPrefix = page === 'addPrefix' ? readPrefix(search) : null
+  const input = inputCommand(page)
   const comparing = useSelector(uiStore, (s) => s.compare !== null)
   const activeFile = files.find((f) => f.id === activeId)
   // Opens on the command run last, so repeating it is just ↵.
@@ -284,14 +291,15 @@ function FileCommands({
     <Command
       ref={root}
       filter={scoreCommand}
-      shouldFilter={page !== 'addPrefix'}
-      value={page === 'addPrefix' ? 'addPrefix' : value}
+      shouldFilter={!input}
+      value={input ?? value}
       onValueChange={setValue}
       onKeyDown={(e) => {
         // Backspace in the empty search goes back, as in the cmdk docs.
         if (page !== 'root' && e.key === 'Backspace' && !search) {
           e.preventDefault()
-          openPage('root')
+          const previous = backPage(page)
+          openPage(previous.page, previous.search)
         }
       }}
     >
@@ -301,27 +309,12 @@ function FileCommands({
         onValueChange={setSearch}
       />
       <CommandList className="h-[min(26rem,60vh)] max-h-none">
-        {page === 'addPrefix' ? (
-          newPrefix ? (
-            <CommandItem
-              value="addPrefix"
-              onSelect={() =>
-                runInEditor((editor) => editSelectedPrefixes(editor, newPrefix))
-              }
-            >
-              <IconTagPlus />
-              {m.prefix_apply({ prefix: newPrefix })}
-            </CommandItem>
-          ) : (
-            <CommandEmpty>
-              {search ? m.prefix_invalid() : m.prefix_hint()}
-            </CommandEmpty>
-          )
-        ) : (
-          <CommandEmpty>
-            {page === 'prefix' ? m.prefix_none() : m.palette_empty()}
-          </CommandEmpty>
-        )}
+        <CommandPrompt
+          page={page}
+          search={search}
+          openPage={openPage}
+          runInEditor={runInEditor}
+        />
         {page === 'compare' && activeFile && (
           <CommandGroup
             heading={m.compare_with_heading({ name: activeFile.name })}
@@ -375,6 +368,10 @@ function FileCommands({
               saveLastCommand(value)
               openPage('type')
             }}
+            onXml={(command) => {
+              saveLastCommand(value)
+              openPage({ command, args: [] })
+            }}
             onPrefix={(next) => {
               saveLastCommand(value)
               openPage(next, next === 'prefix' ? readLastPrefix() : '')
@@ -403,7 +400,7 @@ function FileCommands({
 }
 
 type PrefixPage = 'prefix' | 'addPrefix'
-type Page = 'root' | 'compare' | 'type' | PrefixPage
+type Page = 'root' | 'compare' | 'type' | PrefixPage | XmlPrompt
 type RunInEditor = (command: (view: EditorView) => void) => void
 
 const shownEditor = (id: string | null) => (id ? getFileView(id) : undefined)
@@ -415,12 +412,146 @@ function useShownEditor(activeId: string | null) {
   return comparing || settings ? undefined : shownEditor(activeId)
 }
 
+/** While entering a free-form argument there is just one action to confirm. */
+function inputCommand(page: Page) {
+  if (page === 'addPrefix') return 'addPrefix'
+  if (typeof page === 'object' && page.command.action !== 'case')
+    return 'xmlInput'
+  return null
+}
+
+function backPage(page: Page): { page: Page; search?: string } {
+  if (typeof page === 'object' && page.args.length)
+    return {
+      page: { ...page, args: page.args.slice(0, -1) },
+      search: page.args.at(-1),
+    }
+  return { page: 'root' }
+}
+
+function CommandPrompt({
+  page,
+  search,
+  openPage,
+  runInEditor,
+}: {
+  page: Page
+  search: string
+  openPage: (page: Page) => void
+  runInEditor: RunInEditor
+}) {
+  if (typeof page === 'object')
+    return (
+      <XmlArguments
+        prompt={page}
+        search={search}
+        onNext={openPage}
+        runInEditor={runInEditor}
+      />
+    )
+  if (page !== 'addPrefix')
+    return (
+      <CommandEmpty>
+        {page === 'prefix' ? m.prefix_none() : m.palette_empty()}
+      </CommandEmpty>
+    )
+  const prefix = readPrefix(search)
+  if (!prefix)
+    return (
+      <CommandEmpty>
+        {search ? m.prefix_invalid() : m.prefix_hint()}
+      </CommandEmpty>
+    )
+  return (
+    <CommandItem
+      value="addPrefix"
+      onSelect={() =>
+        runInEditor((editor) => editSelectedPrefixes(editor, prefix))
+      }
+    >
+      <IconTagPlus />
+      {m.prefix_apply({ prefix })}
+    </CommandItem>
+  )
+}
+
 function searchPlaceholder(page: Page) {
+  if (typeof page === 'object')
+    return page.command.action === 'case'
+      ? m.xml_choose_case()
+      : fields[page.command.fields[page.args.length]]()
   if (page === 'compare') return m.compare_placeholder()
   if (page === 'type') return m.file_type_placeholder()
   if (page === 'addPrefix') return m.prefix_add_placeholder()
   if (page === 'prefix') return m.prefix_placeholder()
   return m.palette_placeholder()
+}
+
+function XmlArguments({
+  prompt: { command, args },
+  search,
+  onNext,
+  runInEditor,
+}: {
+  prompt: XmlPrompt
+  search: string
+  onNext: (page: XmlPrompt) => void
+  runInEditor: RunInEditor
+}) {
+  const Icon = command.icon
+  if (command.action === 'case')
+    return (
+      <>
+        <CommandEmpty>{m.palette_empty()}</CommandEmpty>
+        <CommandGroup heading={command.label()}>
+          {tagCases.map(({ label, apply }, index) => (
+            <CommandItem
+              key={label()}
+              value={label()}
+              onSelect={() =>
+                runInEditor((view) => runXml(view, 'case', [String(index)]))
+              }
+            >
+              <Icon />
+              {label()}
+              <CommandShortcut className="font-mono tracking-normal">
+                {apply('product_name')}
+              </CommandShortcut>
+            </CommandItem>
+          ))}
+        </CommandGroup>
+      </>
+    )
+  const field = command.fields[args.length]
+  const input = readArgument(field, search)
+  const last = command.fields.length === args.length + 1
+  if (input === null) {
+    return (
+      <CommandEmpty>
+        {!search
+          ? fields[field]()
+          : field === 'uri'
+            ? m.xml_invalid_uri()
+            : m.xml_invalid_field()}
+      </CommandEmpty>
+    )
+  }
+  const values = [...args, input]
+  return (
+    <CommandGroup heading={command.label()}>
+      <CommandItem
+        value="xmlInput"
+        onSelect={() => {
+          if (last) runInEditor((view) => runXml(view, command.action, values))
+          else onNext({ command, args: values })
+        }}
+      >
+        <Icon />
+        <span className="truncate font-mono">{values.join(' → ')}</span>
+        <CommandShortcut>{last ? m.xml_apply() : m.xml_next()}</CommandShortcut>
+      </CommandItem>
+    </CommandGroup>
+  )
 }
 
 /** The tag prefixes in the active file, to pick the one to remove. */
@@ -494,6 +625,7 @@ function RootCommands({
   runInEditor,
   onCompare,
   onChangeType,
+  onXml,
   onPrefix,
   onOpenFromDisk,
 }: {
@@ -506,6 +638,7 @@ function RootCommands({
   runInEditor: RunInEditor
   onCompare: () => void
   onChangeType: () => void
+  onXml: (command: XmlPrompt['command']) => void
   onPrefix: (page: PrefixPage) => void
   onOpenFromDisk: () => void
 }) {
@@ -529,6 +662,37 @@ function RootCommands({
             runInEditor={view && runInEditor}
             onPrefix={onPrefix}
           />
+          {view && view.state.facet(docLanguage) === 'xml' && (
+            <CommandGroup heading={m.xml_group()}>
+              {xmlCommands.map((command) => {
+                const { action, label, icon: Icon } = command
+                return (
+                  <CommandItem
+                    key={action}
+                    value={label()}
+                    keywords={['xml']}
+                    onSelect={() => {
+                      if (command.fields.length || action === 'case')
+                        onXml(command)
+                      else runInEditor((editor) => runXml(editor, action))
+                    }}
+                  >
+                    <Icon />
+                    {label()}
+                    {action === 'clear' && (
+                      <CommandShortcut>{m.xml_clear_hint()}</CommandShortcut>
+                    )}
+                    {(action === 'unused' ||
+                      action === 'missing' ||
+                      action === 'rename' ||
+                      action === 'select') && (
+                      <CommandShortcut>{m.prefix_file()}</CommandShortcut>
+                    )}
+                  </CommandItem>
+                )
+              })}
+            </CommandGroup>
+          )}
           <Profiles run={run} />
         </>
       )}
@@ -570,6 +734,35 @@ function OpenFiles({
         </CommandShortcut>
       </CommandItem>
     </CommandGroup>
+  )
+}
+
+function FoldCommands({
+  view,
+  runInEditor,
+}: {
+  view: EditorView | undefined
+  runInEditor: RunInEditor
+}) {
+  const language = view?.state.facet(docLanguage)
+  if (language !== 'xml' && language !== 'json') return null
+  return (
+    <>
+      <CommandItem
+        keywords={['fold']}
+        onSelect={() => runInEditor((editor) => foldFile(editor, true))}
+      >
+        <IconFold />
+        {m.find_fold_all()}
+      </CommandItem>
+      <CommandItem
+        keywords={['unfold']}
+        onSelect={() => runInEditor((editor) => foldFile(editor, false))}
+      >
+        <IconFoldDown />
+        {m.find_unfold_all()}
+      </CommandItem>
+    </>
   )
 }
 
@@ -620,6 +813,7 @@ function CurrentFile({
               </CommandItem>
             ),
           )}
+        <FoldCommands view={view} runInEditor={runInEditor} />
         {type && canFormat(type.language) && (
           <CommandItem onSelect={() => run(formatActive)}>
             <IconWand />

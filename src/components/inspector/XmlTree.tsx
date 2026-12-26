@@ -66,7 +66,10 @@ export function XmlTree() {
   const [focusedPath, setFocusedPath] = useState<string | null>(null)
   const [query, setQuery] = useState('')
   const [editingPath, setEditingPath] = useState<string | null>(null)
-  const [searchCollapsed, setSearchCollapsed] = useState<Set<string>>(new Set())
+  const [searchFolds, setSearchFolds] = useState({
+    base: collapsedList,
+    paths: new Set<string>(),
+  })
   // The row the context menu is open for, or was last.
   const [menuPath, setMenuPath] = useState<string | null>(null)
   const wide = useMediaQuery('(min-width: 768px)')
@@ -74,8 +77,12 @@ export function XmlTree() {
   const searching = query.trim() !== ''
 
   const collapsed = useMemo(
-    () => (searching ? searchCollapsed : new Set(collapsedList)),
-    [searching, searchCollapsed, collapsedList],
+    // A file-wide fold also applies while this search is active.
+    () =>
+      searching && searchFolds.base === collapsedList
+        ? searchFolds.paths
+        : new Set(collapsedList),
+    [searching, searchFolds, collapsedList],
   )
   const { rows, matches } = useMemo(
     () => searchTree(doc.nodes, query, collapsed, editingPath),
@@ -115,16 +122,18 @@ export function XmlTree() {
   const followCursor = useEffectEvent(() => {
     if (!selectedPath || !fileId || searching) return
     const hidden = ancestorPaths(selectedPath).filter((p) => collapsed.has(p))
-    if (hidden.length > 0) {
-      setCollapsed(fileId, hidden, false)
-      return
-    }
+    if (hidden.length > 0) setCollapsed(fileId, hidden, false)
+  })
+  useEffect(() => followCursor(), [selectedPath, fileId, searching])
+  // Scroll again once expanded ancestors render. Changing visibility by
+  // itself must not reopen a branch the user just collapsed.
+  const scrollToSelection = useEffectEvent(() => {
+    if (!selectedPath || searching) return
     const index = indexOf(selectedPath)
     if (index >= 0) virtualizer.scrollToIndex(index, { align: 'auto' })
   })
-  // `rows.length` re-runs it once expanded ancestors have rendered their rows.
   useEffect(
-    () => followCursor(),
+    () => scrollToSelection(),
     [selectedPath, fileId, rows.length, searching],
   )
   useEffect(() => virtualizer.scrollToOffset(0), [query, virtualizer])
@@ -139,23 +148,25 @@ export function XmlTree() {
         setCollapsed(fileId, paths, collapse)
         return
       }
-      setSearchCollapsed((previous) => {
-        const next = new Set(previous)
+      setSearchFolds((previous) => {
+        const next = new Set(
+          previous.base === collapsedList ? previous.paths : collapsedList,
+        )
         for (const path of paths) {
           if (collapse) next.add(path)
           else next.delete(path)
         }
-        return next
+        return { base: collapsedList, paths: next }
       })
     },
-    [fileId, searching],
+    [fileId, searching, collapsedList],
   )
 
   if (!fileId) return null
 
   const changeQuery = (value: string) => {
     setQuery(value)
-    setSearchCollapsed(new Set())
+    setSearchFolds({ base: collapsedList, paths: new Set() })
     setFocusedPath(null)
   }
 
