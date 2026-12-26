@@ -7,6 +7,7 @@ import { ViewPlugin } from '@codemirror/view'
 import { Parser } from '@lezer/common'
 
 import { csvSupport } from './csv-language'
+import { syncXmlTags } from './xml-tag-sync'
 import { zplHelpCompartment } from '#/components/zpl/editor-support'
 import { zpl, zplHelp } from '#/components/zpl/zpl-language'
 import { once, preloadWhenIdle } from '#/lib/lazy'
@@ -117,7 +118,7 @@ const xmlSupport = new LanguageSupport(
     [],
     'xml',
   ),
-  [autoCloseTags],
+  [autoCloseTags, syncXmlTags],
 )
 
 const jsonSupport = new LanguageSupport(
@@ -213,7 +214,7 @@ export async function loadLanguages(languages: Iterable<DocLanguage>) {
 
 /** Stock grammars, for a file whose variables are off: its text as written. */
 const PLAIN_SUPPORT: Partial<Record<DocLanguage, Extension>> = {
-  xml: new LanguageSupport(xmlLanguage, [autoCloseTags]),
+  xml: new LanguageSupport(xmlLanguage, [autoCloseTags, syncXmlTags]),
   json: new LanguageSupport(jsonLanguage),
 }
 

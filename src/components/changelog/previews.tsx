@@ -6429,6 +6429,36 @@ function FileToolbar() {
 }
 
 export const previews: Record<string, ComponentType> = {
+  '2.23.0': () => (
+    <Figure>
+      <BeforeAfter
+        before={
+          <Code
+            lines={[
+              '<order xmlns:s="urn:shop">',
+              '  <item>',
+              '    <id>42</id>',
+              '  </item>',
+              '</order>',
+            ]}
+            marks={{ 1: 'code', 2: 'code', 3: 'code' }}
+          />
+        }
+        after={
+          <Code
+            lines={[
+              '<order xmlns:s="urn:shop">',
+              '  <s:product>',
+              '    <s:id>42</s:id>',
+              '  </s:product>',
+              '</order>',
+            ]}
+            marks={{ 1: 'add', 2: 'add', 3: 'add' }}
+          />
+        }
+      />
+    </Figure>
+  ),
   '2.22.0': () => (
     <Figure>
       <BeforeAfter before={<FindWithList />} after={<FindWithList list />} />

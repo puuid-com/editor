@@ -11,6 +11,8 @@ import {
   revealElement,
   revealRange,
 } from './editor-store'
+import { parseEditor } from './parse'
+import { docLanguage } from './language'
 import { tagNameNear } from './syntax'
 import { editorText } from './text'
 import { redoIn, undoIn } from './undo'
@@ -51,7 +53,7 @@ import { defaultSummary } from '#/lib/xml/defaults'
 import { resolveVars } from '#/lib/xml/dynamic-vars'
 import { diffChange } from '#/lib/xml/edit'
 import { allElements, elementAt } from '#/lib/xml/locate'
-import { removePrefix, tagPrefixes } from '#/lib/xml/prefixes'
+import { prefixSelection, removePrefix, tagPrefixes } from '#/lib/xml/prefixes'
 import { hasName, isLeaf, leafValue } from '#/lib/xml/model'
 import { convertVars } from '#/lib/xml/vars'
 import type { XmlError } from '#/lib/xml/model'
@@ -199,6 +201,22 @@ export function commitDefaultsActive(skipped: ReadonlySet<string>) {
   if (changes.length === 0) return
   view.dispatch({ changes, userEvent: 'input.defaults' })
   notify.success(m.defaults_applied({ count: changes.length }))
+}
+
+/** Add a prefix to bare names, or strip existing prefixes at the selections. */
+export function editSelectedPrefixes(view: EditorView, prefix: string | null) {
+  if (view.state.facet(docLanguage) !== 'xml') return
+  const { changes, count } = prefixSelection(
+    parseEditor(view).nodes,
+    view.state.selection.ranges,
+    prefix,
+  )
+  if (!count) {
+    notify.info(prefix ? m.prefix_no_bare() : m.prefix_no_selected())
+    return
+  }
+  view.dispatch({ changes, userEvent: 'input.prefix' })
+  notify.success(m.prefix_changed({ count }))
 }
 
 /** Tag prefixes in the active XML file, with how many tags use each. */

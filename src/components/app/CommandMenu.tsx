@@ -33,6 +33,7 @@ import {
   IconReplace,
   IconSettings,
   IconTagMinus,
+  IconTagPlus,
   IconTextSize,
   IconTextWrap,
   IconTransform,
@@ -80,6 +81,7 @@ import {
   applyDefaultsActive,
   copyFile,
   downloadFile,
+  editSelectedPrefixes,
   formatActive,
   highlightAtCursor,
   historyDepth,
@@ -137,6 +139,7 @@ import {
 } from '#/components/editor/word-wrap'
 import { codeFonts, codeSizes } from '#/lib/code-font'
 import { m } from '#/paraglide/messages'
+import { readPrefix } from '#/lib/xml/prefixes'
 import { convertTargets } from '#/lib/convert/convert'
 import { canFormat, hasVariables, isPlain, typedName } from '#/lib/document'
 import type { DocLanguage } from '#/lib/document'
@@ -221,6 +224,7 @@ function FileCommands({
   const [search, setSearch] = useState('')
   // "Compare with…" and "Change type" open a second page of choices.
   const [page, setPage] = useState<Page>('root')
+  const newPrefix = page === 'addPrefix' ? readPrefix(search) : null
   const comparing = useSelector(uiStore, (s) => s.compare !== null)
   const activeFile = files.find((f) => f.id === activeId)
   // Opens on the command run last, so repeating it is just ↵.
@@ -280,7 +284,8 @@ function FileCommands({
     <Command
       ref={root}
       filter={scoreCommand}
-      value={value}
+      shouldFilter={page !== 'addPrefix'}
+      value={page === 'addPrefix' ? 'addPrefix' : value}
       onValueChange={setValue}
       onKeyDown={(e) => {
         // Backspace in the empty search goes back, as in the cmdk docs.
@@ -296,9 +301,27 @@ function FileCommands({
         onValueChange={setSearch}
       />
       <CommandList className="h-[min(26rem,60vh)] max-h-none">
-        <CommandEmpty>
-          {page === 'prefix' ? m.prefix_none() : m.palette_empty()}
-        </CommandEmpty>
+        {page === 'addPrefix' ? (
+          newPrefix ? (
+            <CommandItem
+              value="addPrefix"
+              onSelect={() =>
+                runInEditor((editor) => editSelectedPrefixes(editor, newPrefix))
+              }
+            >
+              <IconTagPlus />
+              {m.prefix_apply({ prefix: newPrefix })}
+            </CommandItem>
+          ) : (
+            <CommandEmpty>
+              {search ? m.prefix_invalid() : m.prefix_hint()}
+            </CommandEmpty>
+          )
+        ) : (
+          <CommandEmpty>
+            {page === 'prefix' ? m.prefix_none() : m.palette_empty()}
+          </CommandEmpty>
+        )}
         {page === 'compare' && activeFile && (
           <CommandGroup
             heading={m.compare_with_heading({ name: activeFile.name })}
@@ -352,9 +375,9 @@ function FileCommands({
               saveLastCommand(value)
               openPage('type')
             }}
-            onRemovePrefix={() => {
+            onPrefix={(next) => {
               saveLastCommand(value)
-              openPage('prefix', readLastPrefix())
+              openPage(next, next === 'prefix' ? readLastPrefix() : '')
             }}
             onOpenFromDisk={onOpenFromDisk}
           />
@@ -379,7 +402,8 @@ function FileCommands({
   )
 }
 
-type Page = 'root' | 'compare' | 'type' | 'prefix'
+type PrefixPage = 'prefix' | 'addPrefix'
+type Page = 'root' | 'compare' | 'type' | PrefixPage
 type RunInEditor = (command: (view: EditorView) => void) => void
 
 const shownEditor = (id: string | null) => (id ? getFileView(id) : undefined)
@@ -394,6 +418,7 @@ function useShownEditor(activeId: string | null) {
 function searchPlaceholder(page: Page) {
   if (page === 'compare') return m.compare_placeholder()
   if (page === 'type') return m.file_type_placeholder()
+  if (page === 'addPrefix') return m.prefix_add_placeholder()
   if (page === 'prefix') return m.prefix_placeholder()
   return m.palette_placeholder()
 }
@@ -469,7 +494,7 @@ function RootCommands({
   runInEditor,
   onCompare,
   onChangeType,
-  onRemovePrefix,
+  onPrefix,
   onOpenFromDisk,
 }: {
   files: Array<WorkspaceFile>
@@ -481,7 +506,7 @@ function RootCommands({
   runInEditor: RunInEditor
   onCompare: () => void
   onChangeType: () => void
-  onRemovePrefix: () => void
+  onPrefix: (page: PrefixPage) => void
   onOpenFromDisk: () => void
 }) {
   return (
@@ -499,7 +524,11 @@ function RootCommands({
             onCompare={onCompare}
             onChangeType={onChangeType}
           />
-          <Edit run={run} onRemovePrefix={onRemovePrefix} />
+          <Edit
+            run={run}
+            runInEditor={view && runInEditor}
+            onPrefix={onPrefix}
+          />
           <Profiles run={run} />
         </>
       )}
@@ -726,10 +755,12 @@ function ConvertCommands({
 
 function Edit({
   run,
-  onRemovePrefix,
+  runInEditor,
+  onPrefix,
 }: {
   run: Run
-  onRemovePrefix: () => void
+  runInEditor?: RunInEditor
+  onPrefix: (page: PrefixPage) => void
 }) {
   // Read as the menu opens; nothing edits the file while it is open.
   const [depth] = useState(historyDepth)
@@ -789,13 +820,35 @@ function Edit({
             </CommandShortcut>
           </CommandItem>
         )}
+        {xml && runInEditor && (
+          <>
+            <CommandItem
+              keywords={[m.prefix_keywords()]}
+              onSelect={() => onPrefix('addPrefix')}
+            >
+              <IconTagPlus />
+              {m.prefix_add_selection()}
+            </CommandItem>
+            <CommandItem
+              keywords={[m.prefix_keywords()]}
+              onSelect={() =>
+                runInEditor((editor) => editSelectedPrefixes(editor, null))
+              }
+            >
+              <IconTagMinus />
+              {m.prefix_remove_selection()}
+            </CommandItem>
+          </>
+        )}
         {xml && (
           <CommandItem
+            value={m.prefix_remove()}
             keywords={[m.prefix_keywords()]}
-            onSelect={onRemovePrefix}
+            onSelect={() => onPrefix('prefix')}
           >
             <IconTagMinus />
             {m.prefix_remove()}
+            <CommandShortcut>{m.prefix_file()}</CommandShortcut>
           </CommandItem>
         )}
       </CommandGroup>

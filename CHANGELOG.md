@@ -1,5 +1,15 @@
 # Changelog
 
+## [2.23.0] - 2026-12-26
+
+### Changed
+
+- Rename an opening or closing XML tag and its partner updates as you type. Undo changes both names together.
+
+### Added
+
+- Use the command menu to add or remove prefixes on selected XML tags or at each cursor. Adding skips tags with a prefix. Attributes and namespace declarations stay untouched.
+
 ## [2.22.4] - 2026-12-25
 
 ### Fixed
