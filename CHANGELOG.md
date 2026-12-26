@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.22.4] - 2026-12-25
+
+### Fixed
+
+- The tool that cleans HTML before the editor shows it is up to date, which fixes two known flaws.
+- The packages the site is built with are up to date, without any known critical or high severity vulnerabilities.
+
 ## [2.22.3] - 2026-12-25
 
 ### Changed
