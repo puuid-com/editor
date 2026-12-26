@@ -1,60 +1,70 @@
-// Publishes src-tauri/installers/ as a GitHub release, then tells installed
-// apps about it. They all read latest.json from the release tagged `updates`,
-// whose address never changes. Safe to run again if it stops halfway.
+// Publishes the release build-mac.ts drafted, with what src-tauri/installers/
+// holds added to it, then tells installed apps about it. They all read
+// latest.json from the release tagged `updates`, whose address never changes.
+// The workflow runs this for the macOS app, then again with the Windows one.
 //
 //   bun scripts/app/publish.ts <commit>
-import { readFileSync, readdirSync, writeFileSync } from 'node:fs'
+import { existsSync, readdirSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { $ } from 'bun'
-import { version } from '../../package.json'
-import { notesFor } from './release-notes'
+import {
+  findRelease,
+  installers,
+  releaseNotes,
+  repo,
+  tag,
+  version,
+} from './release'
 
 const [commit] = process.argv.slice(2)
 if (!commit) throw new Error('Which commit is being released?')
 
-const installers = join(import.meta.dirname, '../../src-tauri/installers')
-const repo = 'puuid-com/editor'
-const tag = `v${version}`
-const notes = notesFor(version)
-const files = readdirSync(installers)
+const notes = releaseNotes()
+const draft = await findRelease(tag)
+if (!draft)
+  throw new Error(`${tag} has no macOS app. Push main from a Mac to build it.`)
+if (draft.isDraft) {
+  if (draft.body.trim() !== commit)
+    throw new Error(`The macOS app of ${tag} is from commit ${draft.body}`)
+  // A prerelease until the downloads are signed. See the README.
+  await $`gh release edit ${tag} -R ${repo} --draft=false --prerelease --target ${commit} --notes ${notes}`
+}
 
-/** An installer of this version, which the updater checks against `.sig`. */
-function update(ending: string) {
-  const name = files.find((file) => file.endsWith(ending))
-  if (!name) throw new Error(`No installer ends in ${ending}`)
+if (existsSync(installers)) {
+  const files = readdirSync(installers).map((file) => join(installers, file))
+  await $`gh release upload ${tag} ${files} -R ${repo} --clobber`
+}
+
+const names = (await findRelease(tag))?.assets.map(({ name }) => name) ?? []
+
+/** The download with this ending, which the updater checks against `.sig`. */
+async function update(ending: string) {
+  const name = names.find((file) => file.endsWith(ending))
+  if (!name) return undefined
   return {
     url: `https://github.com/${repo}/releases/download/${tag}/${name}`,
-    signature: readFileSync(join(installers, `${name}.sig`), 'utf8'),
+    signature:
+      await $`gh release download ${tag} -R ${repo} --pattern ${`${name}.sig`} --output -`.text(),
   }
 }
 
-const mac = update('.app.tar.gz')
+const mac = await update('.app.tar.gz')
 const latest = {
   version,
   notes,
   pub_date: new Date().toISOString(),
+  // Windows is left out until its app is there, and offers nothing until then.
   platforms: {
     'darwin-aarch64': mac,
     'darwin-x86_64': mac,
-    'windows-x86_64': update('-setup.exe'),
+    'windows-x86_64': await update('-setup.exe'),
   },
 }
 
-const exists = async (name: string) =>
-  (await $`gh release view ${name} -R ${repo}`.quiet().nothrow()).exitCode === 0
-
-if (!(await exists(tag))) {
-  const downloads = files
-    .filter((file) => !file.endsWith('.sig'))
-    .map((file) => join(installers, file))
-  // A prerelease until the downloads are signed. See the README.
-  await $`gh release create ${tag} ${downloads} -R ${repo} --target ${commit} --title ${`Editor ${version}`} --notes ${notes} --prerelease`
-}
-
-const manifest = join(installers, 'latest.json')
+const manifest = join(tmpdir(), 'latest.json')
 writeFileSync(manifest, JSON.stringify(latest, null, 2))
-if (!(await exists('updates'))) {
-  await $`gh release create updates -R ${repo} --target ${commit} --title ${'Update feed'} --notes ${'Installed apps read this to find new versions. Download Editor from the other releases.'} --prerelease`
-}
 await $`gh release upload updates ${manifest} -R ${repo} --clobber`
-console.log(`Published ${tag}`)
+console.log(
+  `Published ${tag} for ${latest.platforms['windows-x86_64'] ? 'macOS and Windows' : 'macOS'}`,
+)

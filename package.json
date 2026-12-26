@@ -1,7 +1,7 @@
 {
   "name": "editor",
   "private": true,
-  "version": "2.26.0",
+  "version": "2.26.1",
   "type": "module",
   "packageManager": "bun@1.4.2",
   "imports": {
@@ -20,7 +20,7 @@
     "test:watch": "vitest",
     "format": "oxfmt && oxlint --fix",
     "check": "oxfmt --check",
-    "deploy": "bun run build && wrangler deploy",
+    "deploy": "bun run app:mac && wrangler deploy",
     "cf-typegen": "wrangler types",
     "icons": "bun scripts/icons.ts",
     "i18n:compile": "paraglide-js compile --strategy url baseLocale --silent",
@@ -29,6 +29,7 @@
     "deploy:preview": "bun run build && wrangler preview",
     "tauri": "tauri",
     "app:ui": "bun scripts/app/build-ui.ts",
+    "app:mac": "bun scripts/app/build-mac.ts",
     "app:build": "tauri build --bundles app",
     "app:start": "bun run app:build && open src-tauri/target/release/bundle/macos/Editor.app"
   },

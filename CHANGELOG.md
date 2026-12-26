@@ -1,5 +1,11 @@
 # Changelog
 
+## [2.26.1] - 2026-12-26
+
+### Changed
+
+- On a Mac, the app gets each new version as soon as the website does. On Windows it follows a few minutes later.
+
 ## [2.26.0] - 2026-12-26
 
 ### Changed

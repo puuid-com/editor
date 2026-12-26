@@ -113,15 +113,16 @@ Settings, open tabs and files not saved to disk yet live in the app's own storag
 
 ### Release the app
 
-Pushing `main` deploys the site, then [a workflow](.github/workflows/app.yml) builds both apps from that commit, opens the Windows one to check it, and publishes them as a GitHub release with the changelog entry. Nothing else to bump.
+Pushing `main` does it, with nothing else to bump. It needs a Mac with Rust, both targets (`rustup target add aarch64-apple-darwin x86_64-apple-darwin`) and the updates key in `~/.tauri/puuid-editor.key`.
 
-- **Updates:** installed apps read `latest.json` from the release tagged `updates`. They only install files signed with the key in the `TAURI_SIGNING_PRIVATE_KEY` secret. Without that key, nobody who has the app can be updated, so keep a copy of it outside GitHub. Versions up to 0.3.0 came from [editor-app](https://github.com/puuid-com/editor-app) and read the `updates` release there, which leads them to 2.26.0. Keep it.
-- **macOS signing:** join the Apple Developer Program, export a **Developer ID Application** certificate as `.p12`, and add these secrets. The next release is signed and notarized.
-  - `APPLE_CERTIFICATE`: the `.p12` in base64
-  - `APPLE_CERTIFICATE_PASSWORD`
-  - `APPLE_ID`, `APPLE_PASSWORD` (an app-specific password) and `APPLE_TEAM_ID`
+1. `bun run deploy`, which the push runs, builds the site and the macOS app on this Mac, uploads the app to a draft release (`scripts/app/build-mac.ts`), then deploys the site.
+2. Once the commit is on GitHub, [a workflow](.github/workflows/app.yml) publishes that draft, with the changelog entry.
+3. The same workflow builds the Windows app, opens it to check it and adds it to the release.
+
+- **Updates:** installed apps read `latest.json` from the release tagged `updates`. They only install files signed with the updates key, which the workflow has as the `TAURI_SIGNING_PRIVATE_KEY` secret. Without that key, nobody who has the app can be updated, so keep a copy of it outside GitHub. Versions up to 0.3.0 came from [editor-app](https://github.com/puuid-com/editor-app) and read the `updates` release there, which leads them to 2.26.0. Keep it.
+- **macOS signing:** join the Apple Developer Program and add a **Developer ID Application** certificate to this Mac's keychain. Pushing with `APPLE_SIGNING_IDENTITY` (its name), `APPLE_ID`, `APPLE_PASSWORD` (an app-specific password) and `APPLE_TEAM_ID` set then signs and notarizes the app.
 - **Windows signing:** not set up. It needs an Azure Artifact Signing account and a [`signCommand`](https://v2.tauri.app/distribute/sign/windows/#azure-artifact-signing).
-- **Going public:** releases are marked as prereleases. Remove `--prerelease` from the `v` release in `scripts/app/publish.ts` once the downloads are signed.
+- **Going public:** releases are marked as prereleases. Replace `--prerelease` with `--latest` in `scripts/app/publish.ts` once the downloads are signed.
 
 ### Test in the real webview (macOS)
 
