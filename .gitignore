@@ -20,6 +20,12 @@ build/
 .tanstack/
 count.txt
 
+# macOS and Windows app: Rust builds, the pages inside it, its installers
+src-tauri/target/
+src-tauri/gen/
+src-tauri/ui/
+src-tauri/installers/
+
 # Cloudflare / Wrangler
 .wrangler/
 .dev.vars

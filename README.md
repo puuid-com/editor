@@ -32,7 +32,7 @@ Pushing `main` runs every check, then deploys to Cloudflare Workers (`.githooks/
 - Use `{{name}}`, `<<name>>` and `${name}` variables in every text file type, filled in from the profile's values.
 - Download, copy (as text or base64) and share any file from the same menu on every pane, plus PDF for notes and PDF/PNG for labels.
 - Open files from disk and save back where the browser supports file handles.
-- Run as a [macOS and Windows app](https://github.com/puuid-com/editor-app), where files live in a workspace folder on disk. `src/lib/desktop.ts` is the bridge between the two.
+- Run as a [macOS and Windows app](#macos-and-windows-app), where files live in a workspace folder on disk.
 - Install it from Chrome or Edge as an app with its own window, from the address bar or **Install app** in the sidebar footer and command menu. Those show while the browser offers to install (`src/lib/install.ts`). The web manifest inlines its icons as data URLs: browsers load them under the page's Content Security Policy, which blocks every other image URL, and won't offer to install without them.
 - Archive closed files, export workspace backups, and restore them later.
 - Share a document and optional profile settings through a link.
@@ -84,6 +84,54 @@ The page never goes blank without a word. `src/lib/rescue/rescue.ts` is an inlin
 - `/?rescue` opens it on purpose. `window.__editorRescue` is its API.
 
 `installRescue` is serialized with `toString()`, so it must stay self-contained: no imports, nothing from outside its body. `rescue.test.ts` runs it from its text alone.
+
+## macOS and Windows app
+
+The site is also an app, made with [Tauri](https://tauri.app). It holds the same pages, built from the same commit and with the same version, so everything the site does is in it. It starts without a network connection and keeps files in a workspace folder on disk, `Editor` in the home folder unless you pick another.
+
+Get it from [Releases](https://github.com/puuid-com/editor/releases): the `.dmg` for macOS 14 or later, or the `-setup.exe` for Windows 10 and 11. It offers new versions when it opens. The downloads aren't signed yet, so the first time:
+
+- **macOS:** drag Editor to Applications and open it, then choose **Open Anyway** in System Settings → Privacy & Security.
+- **Windows:** choose **More info**, then **Run anyway**.
+
+### Build the app
+
+Needs Rust and Xcode's command line tools. `bun run app:start` builds the site and the app, then opens it from `src-tauri/target/release/bundle/macos/Editor.app`. On Windows, `build-ui.ts` doesn't run; the workflow builds the pages on Linux.
+
+### How the app works
+
+- `scripts/app/build-ui.ts` builds the site and saves its pages to `src-tauri/ui/` as static files, since the app has no server. It takes every page in the sitemap.
+- `src/lib/desktop.ts` is how the site knows it's in the app. What differs there goes through it.
+- `src-tauri/src/main.rs` opens the window. Links go to the browser, downloads to the Downloads folder, and quitting first saves edits the editor hasn't stored yet.
+- `src-tauri/src/update.rs` offers new versions, and saves edits before it installs one.
+- `src-tauri/src/page.js` runs before the editor and covers what it expects from a website in Chromium: its web address, and how notes are laid out for printing.
+- `src-tauri/src/disk.js` gives the page the File System Access API that Chromium browsers have, on both systems, so the editor opens and saves files with the code it uses on the web. `src-tauri/src/disk.rs` does the reading and writing. It only reaches files and folders picked in a dialog and the default workspace, listed in `granted.json` in the app's configuration folder.
+- `src-tauri/src/print.rs` makes **Download PDF…** open the print dialog on macOS. It uses private WebKit API, which the Mac App Store doesn't accept.
+- The Content Security Policy is written twice, in `src/router.tsx` for the site and in `src-tauri/tauri.conf.json` for the app. `src/lib/desktop.test.ts` compares them.
+
+Settings, open tabs and files not saved to disk yet live in the app's own storage, apart from the website's. Move them with **Back up workspace** there and **Restore from backup…** here. Files dropped on a Mac window open as copies, since WebKit doesn't say where they came from.
+
+### Release the app
+
+Pushing `main` deploys the site, then [a workflow](.github/workflows/app.yml) builds both apps from that commit, opens the Windows one to check it, and publishes them as a GitHub release with the changelog entry. Nothing else to bump.
+
+- **Updates:** installed apps read `latest.json` from the release tagged `updates`. They only install files signed with the key in the `TAURI_SIGNING_PRIVATE_KEY` secret. Without that key, nobody who has the app can be updated, so keep a copy of it outside GitHub. Versions up to 0.3.0 came from [editor-app](https://github.com/puuid-com/editor-app) and read the `updates` release there, which leads them to 2.26.0. Keep it.
+- **macOS signing:** join the Apple Developer Program, export a **Developer ID Application** certificate as `.p12`, and add these secrets. The next release is signed and notarized.
+  - `APPLE_CERTIFICATE`: the `.p12` in base64
+  - `APPLE_CERTIFICATE_PASSWORD`
+  - `APPLE_ID`, `APPLE_PASSWORD` (an app-specific password) and `APPLE_TEAM_ID`
+- **Windows signing:** not set up. It needs an Azure Artifact Signing account and a [`signCommand`](https://v2.tauri.app/distribute/sign/windows/#azure-artifact-signing).
+- **Going public:** releases are marked as prereleases. Remove `--prerelease` from the `v` release in `scripts/app/publish.ts` once the downloads are signed.
+
+### Test in the real webview (macOS)
+
+Builds with the `probe` feature run a script in the page and print what it reports with `probe_report`. See `src-tauri/src/probe.rs`. The second identifier keeps test files out of the app's storage. Set `EDITOR_APP_PROBE_UPDATE` to accept an update without the dialog, and `EDITOR_APP_PROBE_PICK` to the path every file dialog answers with. `HOME` decides where the default workspace goes. `cargo test` in `src-tauri` covers the file access itself.
+
+```bash
+bun run tauri build --debug --features probe --bundles app \
+  --config '{"identifier":"com.puuid.editor.test","productName":"EditorTest"}'
+EDITOR_APP_PROBE=script.js src-tauri/target/debug/bundle/macos/EditorTest.app/Contents/MacOS/editor-app
+```
 
 ## Service worker
 

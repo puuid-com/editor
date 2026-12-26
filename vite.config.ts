@@ -98,6 +98,8 @@ const config = defineConfig(({ command }) => ({
   // Redact has to redirect React imports inside server dependencies too.
   ssr: { noExternal: true },
   resolve: { tsconfigPaths: true },
+  // Rust builds of the macOS and Windows app write thousands of files.
+  server: { watch: { ignored: ['**/src-tauri/**'] } },
   // The Cloudflare plugin turns on sourcemaps for the worker build, but
   // vite:css-post reads the top-level flag and skips its map when that is
   // off (SOURCEMAP_BROKEN). Enable it here and keep the client build as it was.

@@ -1,7 +1,7 @@
-// The editor also runs as a macOS and Windows app (puuid-com/editor-app),
-// which loads these pages with a bridge to its native side. There, files live
-// in folders on disk rather than in the browser: a workspace folder is always
-// open, and saving goes to a file in it.
+// The editor also runs as a macOS and Windows app (src-tauri/), which loads
+// these pages with a bridge to its native side, made in src-tauri/src/disk.js.
+// There, files live in folders on disk rather than in the browser: a workspace
+// folder is always open, and saving goes to a file in it.
 
 /** What the app adds to the page before the editor loads. */
 export interface Desktop {

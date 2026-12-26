@@ -1,5 +1,13 @@
 # Changelog
 
+## [2.26.0] - 2026-12-26
+
+### Changed
+
+- The macOS and Windows app now does everything the website does: History, Convert, CSV tables, text and XML commands, search across files, and the new look.
+- Every new version of the site is now a new version of the app too, with the same number and the same features.
+- Download the app from the releases of the site’s own GitHub page. If you already have it, it offers to update when it opens.
+
 ## [2.25.0] - 2026-12-26
 
 ### Added
