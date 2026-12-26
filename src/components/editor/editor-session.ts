@@ -1,8 +1,18 @@
 import { forceLinting } from '@codemirror/lint'
-import { Annotation, EditorState, Transaction } from '@codemirror/state'
+import { EditorState, Transaction } from '@codemirror/state'
 
+import { getFileView } from './editor-store'
+import {
+  currentEditorState,
+  dropEditorState,
+  getEditorState,
+  keepEditorState,
+  keptScroll,
+  remoteChange,
+  remoteSync,
+  setEditorState,
+} from './editor-states'
 import { fileIdField } from './file-id'
-import { dropParse } from './parse'
 import {
   docLanguage,
   docVars,
@@ -10,25 +20,16 @@ import {
   languageExtension,
   structureGutters,
 } from './language'
+import { recordTransaction } from './text-steps'
 import { languageOf } from '#/lib/document'
 import { filesCollection } from '#/lib/store/files'
 import { isOwnWriter, writerId } from '#/lib/store/session'
 import { diffChange } from '#/lib/xml/edit'
-import type { Extension, StateEffect, TransactionSpec } from '@codemirror/state'
+import type { Extension, TransactionSpec } from '@codemirror/state'
 import type { EditorView } from '@codemirror/view'
 import type { DocLanguage } from '#/lib/document'
 import type { XmlFile } from '#/lib/store/files'
 import type { TextChange } from '#/lib/xml/edit'
-
-/** Prevents synchronized changes from being saved back to the collection. */
-export const remoteSync = Annotation.define<boolean>()
-
-function remoteChange(changes: TextChange): TransactionSpec {
-  return {
-    changes,
-    annotations: [remoteSync.of(true), Transaction.addToHistory.of(false)],
-  }
-}
 
 /** Already saved, but made here, such as by a backup restore: undoable. */
 function ownChange(changes: TextChange): TransactionSpec {
@@ -36,20 +37,6 @@ function ownChange(changes: TextChange): TransactionSpec {
     changes,
     annotations: [remoteSync.of(true), Transaction.userEvent.of('input.sync')],
   }
-}
-
-// Keep undo history and selection across file switches and editor remounts.
-const states = new Map<string, EditorState>()
-
-// Where each file was scrolled to, so it reads on from there after another
-// tab took its editor, or after its pane moved and the editor started over.
-const scrolls = new Map<string, StateEffect<unknown>>()
-
-/** Forgets a file's editor state after deleting or archiving it. */
-export function dropEditorState(fileId: string) {
-  states.delete(fileId)
-  scrolls.delete(fileId)
-  dropParse(fileId)
 }
 
 /** The language and the gutters that only make sense for it. */
@@ -128,7 +115,7 @@ export function createEditorSession(
           // So this page's own edit can be undone in a file not opened yet.
           const state = active
             ? view.state
-            : (states.get(file.id) ??
+            : (getEditorState(file.id) ??
               (own && previous && fileExtensions
                 ? createState(file.id, previous, fileExtensions)
                 : undefined))
@@ -139,7 +126,10 @@ export function createEditorSession(
               view.dispatch(spec)
               if (!own) callbacks.onRemoteChange(file)
             } else {
-              states.set(file.id, state.update(spec).state)
+              const tr = state.update(spec)
+              setEditorState(file.id, tr.state)
+              // An editor showing it in another pane records its own.
+              if (!getFileView(file.id)) recordTransaction(file.id, tr)
             }
           }
         } else if (active && view.state.doc.length !== file.content.length) {
@@ -162,22 +152,17 @@ export function createEditorSession(
       fileExtensions = extensions
       const previous = view.state.field(fileIdField, false)
       if (previous === fileId) return false
-      if (previous && filesCollection.has(previous)) {
-        states.set(previous, view.state)
-        scrolls.set(previous, view.scrollSnapshot())
-      }
+      if (previous && filesCollection.has(previous))
+        keepEditorState(previous, view)
 
       const file = filesCollection.get(fileId)
       const content = file?.content ?? ''
-      const cached = states.get(fileId)
-      if (cached) {
-        const diff = diffChange(cached.doc.toString(), content)
-        view.setState(diff ? cached.update(remoteChange(diff)).state : cached)
-        const scroll = scrolls.get(fileId)
-        if (scroll) view.dispatch({ effects: scroll })
-      } else {
-        view.setState(createState(fileId, file, extensions))
-      }
+      view.setState(
+        currentEditorState(fileId, content) ??
+          createState(fileId, file, extensions),
+      )
+      const scroll = keptScroll(fileId)
+      if (scroll) view.dispatch({ effects: scroll })
       // A file may have been renamed, or its variables turned off, while
       // its editor state was cached.
       if (file) syncLanguage(view, file, content)
@@ -186,10 +171,7 @@ export function createEditorSession(
     dispose() {
       subscription.unsubscribe()
       const id = view.state.field(fileIdField, false)
-      if (id && filesCollection.has(id)) {
-        states.set(id, view.state)
-        scrolls.set(id, view.scrollSnapshot())
-      }
+      if (id && filesCollection.has(id)) keepEditorState(id, view)
     },
   }
 }

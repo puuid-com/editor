@@ -165,7 +165,7 @@ interface LocalCollectionOptions<T> {
   /** Rows an empty workspace starts with. */
   initial?: () => Array<T>
   /** What of people's changes to the rows undo can take back. */
-  history?: Parameters<typeof watchCollection>[1]
+  history?: Parameters<typeof watchCollection>[2]
 }
 
 function createLocalCollection<
@@ -233,6 +233,7 @@ export function localCollection<
   return singleton(name, () => {
     const collection = watchCollection(
       createLocalCollection(name, schema),
+      name,
       options.history,
     )
     registered.push({
@@ -349,7 +350,7 @@ export function persistedStore<T extends object>(
     const key = STORAGE_PREFIX + name
     const storages = fallback ? [storage, fallback] : [storage]
     const store = new Store<T>(load(storages, key, initial))
-    if (undoable) watchStore(store)
+    if (undoable) watchStore(store, name)
     store.subscribe(() => {
       const raw = JSON.stringify(store.state)
       for (const target of storages) {

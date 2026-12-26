@@ -1,5 +1,3 @@
-import { redoDepth, undoDepth } from '@codemirror/commands'
-
 import {
   activeLanguage,
   activeVars,
@@ -77,14 +75,7 @@ export function redoActive() {
 
 /** How many steps undo and redo can take from here. */
 export function historyDepth() {
-  const view = getView()
-  const app = historyDepths(editorStore.state.fileId)
-  return view
-    ? {
-        undo: Math.max(app.undo, undoDepth(view.state)),
-        redo: Math.max(app.redo, redoDepth(view.state)),
-      }
-    : app
+  return historyDepths(editorStore.state.fileId)
 }
 
 /** Says what the active file's error keeps from working, and leads to it. */

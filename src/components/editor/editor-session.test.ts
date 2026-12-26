@@ -7,11 +7,8 @@ import {
 } from '@tanstack/react-db'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 
-import {
-  createEditorSession,
-  dropEditorState,
-  remoteSync,
-} from './editor-session'
+import { createEditorSession } from './editor-session'
+import { dropEditorState, remoteSync } from './editor-states'
 import { docLanguage } from './language'
 import { createBackup, restoreBackup } from '#/lib/store/backup'
 import {

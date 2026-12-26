@@ -19,7 +19,8 @@ import {
   publishParse,
   setView,
 } from './editor-store'
-import { createEditorSession, remoteSync } from './editor-session'
+import { createEditorSession } from './editor-session'
+import { remoteSync } from './editor-states'
 import { replayDraftEdits } from './draft'
 import { setVarValues } from './dynamic-vars'
 import { keepFind } from './find'

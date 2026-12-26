@@ -9,6 +9,7 @@ import {
   IconFolderPlus,
   IconFilePlus,
   IconFiles,
+  IconHistory,
   IconListSearch,
   IconSearch,
   IconUpload,
@@ -46,6 +47,8 @@ import { deleteFolders, duplicateFile, importFiles, showFile } from './files'
 import { FileIcon } from './FileIcon'
 import { ToolbarButton } from './ToolbarButton'
 import { askDelete, closeTab, setPalette } from './ui-store'
+import { historyPanel, openHistory } from './history-panel'
+import { HistoryPanel } from './HistoryPanel'
 import { SearchPanel } from './SearchPanel'
 import { openSearch, searchStore, showFiles } from './search-store'
 import {
@@ -257,6 +260,33 @@ function expandTo(collapsed: ReadonlySet<string>, folderId: string | null) {
   return next
 }
 
+type SidebarView = 'files' | 'search' | 'history'
+
+/** What the sidebar shows, brought out when one of them is asked for. */
+function useSidebarView() {
+  // On phones the sidebar is a drawer, which closes once a file is picked.
+  const { isMobile, setOpen, setOpenMobile } = useSidebar()
+  const inHistory = useSelector(historyPanel, (s) => s.shown)
+  const historyAsked = useSelector(historyPanel, (s) => s.asked)
+  const searching = useSelector(searchStore, (s) => s.shown)
+  const searchAsked = useSelector(searchStore, (s) => s.asked)
+  const reveal = useEffectEvent(() =>
+    isMobile ? setOpenMobile(true) : setOpen(true),
+  )
+  useEffect(() => {
+    if (searchAsked || historyAsked) reveal()
+  }, [searchAsked, historyAsked])
+  const view: SidebarView = inHistory
+    ? 'history'
+    : searching
+      ? 'search'
+      : 'files'
+  const closeDrawer = () => {
+    if (isMobile) setOpenMobile(false)
+  }
+  return { view, isMobile, closeDrawer }
+}
+
 export function FileExplorer({
   files: allFiles,
   activeId,
@@ -310,19 +340,7 @@ export function FileExplorer({
     setBrowserOpen(true)
     setCollapsed((previous) => expandTo(previous, activeFile.folderId))
   }
-  // On phones the sidebar is a drawer, which closes once a file is picked.
-  const { isMobile, setOpen, setOpenMobile } = useSidebar()
-  const searching = useSelector(searchStore, (s) => s.shown)
-  const searchAsked = useSelector(searchStore, (s) => s.asked)
-  const reveal = useEffectEvent(() =>
-    isMobile ? setOpenMobile(true) : setOpen(true),
-  )
-  useEffect(() => {
-    if (searchAsked) reveal()
-  }, [searchAsked])
-  const closeDrawer = () => {
-    if (isMobile) setOpenMobile(false)
-  }
+  const { view, isMobile, closeDrawer } = useSidebarView()
   const directoryInput = useRef<HTMLInputElement>(null)
   const run = (action: () => Promise<unknown>) => {
     void action().catch(() => notify.error(m.explorer_failed()))
@@ -448,7 +466,7 @@ export function FileExplorer({
           }}
         />
         <ExplorerHeader
-          searching={searching}
+          view={view}
           search={search}
           onSearch={setSearch}
           workspace={workspace?.name}
@@ -459,12 +477,13 @@ export function FileExplorer({
           onImportFolder={() => directoryInput.current?.click()}
           onOpenFolder={() => run(openFolder)}
         />
-        {searching && (
+        {view === 'search' && (
           <SearchPanel activeId={activeId} onOpened={closeDrawer} />
         )}
-        {/* Kept as it was behind the search, scrolled and unfolded. */}
+        {view === 'history' && <HistoryPanel onOpened={closeDrawer} />}
+        {/* Kept as it was behind the others, scrolled and unfolded. */}
         <SidebarContent
-          hidden={searching}
+          hidden={view !== 'files'}
           className="px-2 pb-2 group-data-[collapsible=icon]:invisible"
           {...explorer.drop(null)}
         >
@@ -604,7 +623,7 @@ const viewClass =
   'text-muted-foreground aria-pressed:bg-sidebar-accent aria-pressed:text-foreground'
 
 function ExplorerHeader({
-  searching,
+  view,
   search,
   onSearch,
   workspace,
@@ -613,8 +632,8 @@ function ExplorerHeader({
   onImportFolder,
   onOpenFolder,
 }: {
-  /** The search shows in place of the files. */
-  searching: boolean
+  /** What shows under it. */
+  view: SidebarView
   search: string
   /** The folder new files go to, in the app. */
   workspace: string | undefined
@@ -644,7 +663,7 @@ function ExplorerHeader({
           <ToolbarButton
             label={m.explorer_files()}
             size="icon-sm"
-            aria-pressed={!searching}
+            aria-pressed={view === 'files'}
             className={viewClass}
             onClick={showFiles}
           >
@@ -654,11 +673,21 @@ function ExplorerHeader({
             label={m.find_in_files()}
             shortcut={shortcuts.findInFiles}
             size="icon-sm"
-            aria-pressed={searching}
+            aria-pressed={view === 'search'}
             className={viewClass}
             onClick={() => openSearch()}
           >
             <IconListSearch />
+          </ToolbarButton>
+          <ToolbarButton
+            label={m.history_title()}
+            hint={m.history_hint()}
+            size="icon-sm"
+            aria-pressed={view === 'history'}
+            className={viewClass}
+            onClick={openHistory}
+          >
+            <IconHistory />
           </ToolbarButton>
         </div>
         <SidebarTrigger className="shrink-0 text-muted-foreground max-md:size-11" />
@@ -667,7 +696,7 @@ function ExplorerHeader({
       <div
         className={cn(
           'flex h-12 items-center gap-1.5 px-2 group-data-[collapsible=icon]:h-auto group-data-[collapsible=icon]:flex-col group-data-[collapsible=icon]:gap-1 group-data-[collapsible=icon]:py-1.5 md:h-10',
-          searching && 'hidden group-data-[collapsible=icon]:flex',
+          view !== 'files' && 'hidden group-data-[collapsible=icon]:flex',
         )}
       >
         {/* Collapsed, the search field and New menu are icons. */}
@@ -688,6 +717,15 @@ function ExplorerHeader({
           onClick={() => openSearch()}
         >
           <IconListSearch />
+        </ToolbarButton>
+        <ToolbarButton
+          label={m.history_title()}
+          hint={m.history_hint()}
+          size="icon-sm"
+          className="hidden text-muted-foreground group-data-[collapsible=icon]:inline-flex"
+          onClick={openHistory}
+        >
+          <IconHistory />
         </ToolbarButton>
         <InputGroup className="h-7 border-transparent bg-foreground/5 shadow-none group-data-[collapsible=icon]:hidden has-[[data-slot=input-group-control]:focus-visible]:bg-background max-md:h-10 dark:bg-foreground/7">
           <InputGroupAddon>

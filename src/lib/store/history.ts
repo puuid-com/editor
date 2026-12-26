@@ -1,19 +1,24 @@
-import type { Store } from '@tanstack/store'
+import { Store } from '@tanstack/store'
+import type { ChangeSet, EditorSelection, Text } from '@codemirror/state'
 
 import { singleton } from './singleton'
 
-// One undo timeline for the whole editor. Text edits stay in each file's
-// CodeMirror history; this keeps a marker for each of them, in order with
-// every other change people make: pins, colours, profiles, defaults,
-// variables, renames, preferences. Undo takes back the latest of those, so
-// ⌘Z after pinning a tag unpins it, wherever the focus is.
+// One undo timeline for the whole editor, kept until the page reloads: each
+// text edit, in order with every other change people make, such as pins,
+// colours, profiles, defaults, variables, renames and preferences. Undo takes
+// back the latest of those, so ⌘Z after pinning a tag unpins it, wherever the
+// focus is.
+//
+// Undo and redo go through `line`. A change made after going back replaces
+// the steps ahead of it there, but those stay in `steps`, each with the line
+// it was on, so `goToStep` can still return to them.
 //
 // Changes to the stores below are recorded on their own: what one action
 // writes, up to its last storage write, becomes one step. Synced changes
 // from other browser tabs don't go through these methods, so they never
 // land in this tab's history.
 
-type Row = { id: string } & Record<string, unknown>
+export type Row = { id: string } & Record<string, unknown>
 
 /** The collection methods history watches and replays changes through. */
 interface HistoryCollection {
@@ -37,16 +42,18 @@ interface CollectionOptions {
 interface WatchedCollection extends Required<
   Omit<CollectionOptions, 'fields'>
 > {
+  name: string
   collection: HistoryCollection
   fields?: (row: Row) => ReadonlyArray<string>
 }
 
 interface WatchedStore {
+  name: string
   store: Store<object>
   set: (state: object) => void
 }
 
-interface RowChange {
+export interface RowChange {
   source: WatchedCollection
   id: string
   before?: Row
@@ -62,56 +69,112 @@ interface StoreChange {
 }
 
 /** Undo and redo for changes made outside the stores, such as the theme. */
-export interface CustomStep {
+interface CustomStep {
+  name: string
   undo: () => void
   redo: () => void
 }
 
-type Entry =
-  | { kind: 'text'; fileId: string }
-  | {
-      kind: 'data'
-      rows: Array<RowChange>
-      stores: Array<StoreChange>
-      custom: Array<CustomStep>
-    }
+type Direction = 'undo' | 'redo'
 
-/** The file editor a step of text history belongs to, as undo sees it. */
-export interface TextHistory {
-  fileId: string | null
-  undo: () => boolean
-  redo: () => boolean
+interface StepBase {
+  /** Goes up in the order the steps were made. */
+  id: number
+  /** When it was made, or last typed into. */
+  at: number
+  /** It's in effect, rather than taken back. */
+  done: boolean
+  /** The line it was on, once another change took its place there. */
+  trail?: ReadonlyArray<Step>
+  /** Nothing can return to it: too old, or its file is gone. */
+  gone?: boolean
+}
+
+/** An edit in a file's text, with that text on both sides of it. */
+interface TextEdit {
+  fileId: string
+  /** CodeMirror's name for what made it, such as `input.paste`. */
+  event: string
+  /** Null when edits from elsewhere came in between. */
+  changes: ChangeSet | null
+  // Texts share what didn't change, so keeping one per step stays cheap.
+  before: Text
+  after: Text
+  selectionBefore: EditorSelection
+  selection: EditorSelection
+}
+
+export interface TextStep extends StepBase, TextEdit {
+  kind: 'text'
+}
+
+export interface DataStep extends StepBase {
+  kind: 'data'
+  rows: Array<RowChange>
+  stores: Array<StoreChange>
+  custom: Array<CustomStep>
+}
+
+export type Step = TextStep | DataStep
+
+/** Undoes and redoes text steps, which only the editor knows how to. */
+interface TextRunner {
+  /** Returns whether it could: not once the file is gone. */
+  run: (step: TextStep, direction: Direction) => boolean
+  /** Shows and saves what `run` did since the last time. */
+  flush: () => void
 }
 
 interface Group {
   rows: Map<WatchedCollection, Map<string, Row>>
   stores: Map<WatchedStore, object>
   custom: Array<CustomStep>
-  /** Where the step goes, so text typed meanwhile stays after it. */
-  index: number
+  /** The step's id, taken first so text typed meanwhile stays after it. */
+  id: number
   touches: number
 }
 
-const LIMIT = 500
+/** The most steps kept, and how many are left once there are more. */
+export const STEP_LIMIT = 5000
+export const STEPS_KEPT = 4500
 
 interface HistoryState {
-  undo: Array<Entry>
-  redo: Array<Entry>
+  /** Every step, in the order they were made. */
+  steps: Array<Step>
+  /** Those undo and redo go through, in that order too. */
+  line: Array<Step>
+  nextId: number
+  /** Older steps were let go, so the first one isn't where the page began. */
+  trimmed: boolean
   group: Group | null
   /** Replaying a step, or making changes that aren't the user's. */
   quiet: number
   settle: () => Promise<unknown>
-  collections: Array<WatchedCollection>
+  text: TextRunner
 }
 
 const state = singleton('history', (): HistoryState => ({
-  undo: [],
-  redo: [],
+  steps: [],
+  line: [],
+  nextId: 1,
+  trimmed: false,
   group: null,
   quiet: 0,
   settle: () => Promise.resolve(),
-  collections: [],
+  text: { run: () => false, flush: () => undefined },
 }))
+
+/** Goes up whenever the steps change, for what shows them. */
+export const historyStore = singleton('historyStore', () => new Store(0))
+
+function changed() {
+  historyStore.setState((version) => version + 1)
+}
+
+/** What undoes and redoes the text steps. */
+export function setTextRunner(text: TextRunner) {
+  state.text = text
+}
 
 /** What to wait for before an action counts as finished: its storage writes. */
 export function setHistorySettle(settle: () => Promise<unknown>) {
@@ -134,7 +197,7 @@ function openGroup() {
     rows: new Map(),
     stores: new Map(),
     custom: [],
-    index: state.undo.length,
+    id: state.nextId++,
     touches: 0,
   }
   state.group = group
@@ -172,14 +235,14 @@ function touchCollection(source: WatchedCollection) {
 
 /**
  * Records adding, editing and removing rows of `collection` in the undo
- * history. Returns the collection.
+ * history, as changes to `name`. Returns the collection.
  */
 export function watchCollection<T extends HistoryCollection>(
   collection: T,
+  name: string,
   { rows = true, fields, ignore = [] }: CollectionOptions = {},
 ) {
-  const source: WatchedCollection = { collection, rows, fields, ignore }
-  state.collections.push(source)
+  const source: WatchedCollection = { name, collection, rows, fields, ignore }
   for (const method of ['insert', 'update', 'delete'] as const) {
     const original = collection[method].bind(collection) as (
       ...args: Array<unknown>
@@ -194,10 +257,11 @@ export function watchCollection<T extends HistoryCollection>(
   return collection
 }
 
-/** Records changes to `store` in the undo history. Returns the store. */
-export function watchStore<T extends object>(store: Store<T>) {
+/** Records changes to `store` in the undo history, as changes to `name`. Returns the store. */
+export function watchStore<T extends object>(store: Store<T>, name: string) {
   const set = store.setState.bind(store)
   const source: WatchedStore = {
+    name,
     store,
     set: (next) => set(() => next as T),
   }
@@ -271,24 +335,113 @@ export function flushHistory() {
       : [{ source, before, after: source.store.state }],
   )
   if (!rows.length && !stores.length && !group.custom.length) return
-  const entry: Entry = { kind: 'data', rows, stores, custom: group.custom }
-  state.undo.splice(Math.min(group.index, state.undo.length), 0, entry)
-  state.redo = []
+  const { id, custom } = group
+  const at = Date.now()
+  add({ kind: 'data', id, at, done: true, rows, stores, custom })
+}
+
+/** Puts `step` where its id goes: last, unless it was typed past meanwhile. */
+function insert(steps: Array<Step>, step: Step) {
+  let i = steps.length
+  while (i > 0 && steps[i - 1].id > step.id) i--
+  steps.splice(i, 0, step)
+}
+
+function add(step: Step) {
+  leaveBehind()
+  insert(state.line, step)
+  insert(state.steps, step)
   trim()
+  changed()
+}
+
+/** Takes the steps ahead off the line: a new change goes in their place. */
+function leaveBehind() {
+  const { line } = state
+  if (line.every((step) => step.done)) return
+  for (const step of line) if (!step.done) step.trail = line
+  state.line = line.filter((step) => step.done)
+}
+
+/** The steps `step` was made on top of, and itself, on a line it left. */
+function pathTo(step: Step) {
+  const trail = step.trail ?? []
+  return trail.slice(0, trail.indexOf(step) + 1)
 }
 
 function trim() {
-  if (state.undo.length > LIMIT) state.undo.splice(0, state.undo.length - LIMIT)
+  if (state.steps.length <= STEP_LIMIT) return
+  const old = state.steps.slice(0, state.steps.length - STEPS_KEPT)
+  const line = new Set(state.line)
+  const settled = old.filter((step) => line.has(step))
+  const lost = old.filter((step) => !line.has(step))
+  for (const step of old) step.gone = true
+  // What was settled can't be taken back any more, nor what was lost made
+  // again, so steps that need either are out of reach.
+  for (const step of state.steps) {
+    if (step.gone || line.has(step)) continue
+    const path = new Set(pathTo(step))
+    step.gone =
+      settled.some((other) => !path.has(other)) ||
+      lost.some((other) => path.has(other))
+  }
+  state.trimmed = true
+  sweep()
+}
+
+/** Lets go of the steps nothing can return to. */
+function sweep() {
+  state.steps = state.steps.filter((step) => !step.gone)
+  state.line = state.line.filter((step) => !step.gone)
+}
+
+const isText = (step: Step, fileId: string): step is TextStep =>
+  step.kind === 'text' && step.fileId === fileId
+
+function lastDone(fileId: string) {
+  for (let i = state.line.length - 1; i >= 0; i--) {
+    const step = state.line[i]
+    if (step.done && isText(step, fileId)) return step
+  }
 }
 
 /**
- * Notes a text edit in a file. `steps` is how many undo steps its editor
- * gained, none when the edit joined the step before.
+ * Notes a text edit in a file. `joined` when its editor made it part of the
+ * edit before, as while typing.
  */
-export function recordTextEdit(fileId: string, steps: number) {
-  for (let i = 0; i < steps; i++) state.undo.push({ kind: 'text', fileId })
-  state.redo = []
-  trim()
+export function recordTextEdit(
+  edit: TextEdit & { changes: ChangeSet },
+  joined = false,
+) {
+  const step = joined ? lastDone(edit.fileId) : undefined
+  if (!step) {
+    const id = state.nextId++
+    add({ kind: 'text', id, at: Date.now(), done: true, ...edit })
+    return
+  }
+  leaveBehind()
+  step.changes = step.after.eq(edit.before)
+    ? (step.changes?.compose(edit.changes) ?? null)
+    : null
+  step.after = edit.after
+  step.selection = edit.selection
+  step.at = Date.now()
+  changed()
+}
+
+/**
+ * Notes that a file's editor undid or redid its latest text step by itself,
+ * as the browser's own Undo makes it. Returns the step.
+ */
+export function noteTextReplay(fileId: string, direction: Direction) {
+  const step =
+    direction === 'undo'
+      ? lastDone(fileId)
+      : state.line.find((s): s is TextStep => !s.done && isText(s, fileId))
+  if (!step) return
+  step.done = direction === 'redo'
+  changed()
+  return step
 }
 
 function plain(row: Row) {
@@ -309,7 +462,9 @@ function applyRow(change: RowChange, target: Row | undefined) {
     return
   }
   if (!collection.has(change.id)) {
-    run.insert(plain(target))
+    // An edit to a row that is gone for good, as a closed file of a folder
+    // on disk, has nothing left to change.
+    if (change.source.rows) run.insert(plain(target))
     return
   }
   if (!change.fields.length) {
@@ -329,7 +484,7 @@ function assign(draft: Row, target: Row, fields: Iterable<string>) {
   }
 }
 
-function apply(entry: Entry & { kind: 'data' }, direction: 'undo' | 'redo') {
+function apply(entry: DataStep, direction: Direction) {
   withoutHistory(() => {
     const rows = direction === 'undo' ? [...entry.rows].reverse() : entry.rows
     for (const change of rows)
@@ -342,53 +497,112 @@ function apply(entry: Entry & { kind: 'data' }, direction: 'undo' | 'redo') {
   })
 }
 
-function move(direction: 'undo' | 'redo', text: TextHistory | null) {
-  flushHistory()
-  const from = direction === 'undo' ? state.undo : state.redo
-  const to = direction === 'undo' ? state.redo : state.undo
-  for (let i = from.length - 1; i >= 0; i--) {
-    const entry = from[i]
-    if (entry.kind === 'text') {
-      // Another file's edits wait until that file is open again.
-      if (!text || entry.fileId !== text.fileId) continue
-      from.splice(i, 1)
-      // Its editor may have dropped the step, such as past its depth.
-      if (!text[direction]()) continue
-      to.push(entry)
-      return true
+/** Undoes or redoes one step. Returns whether it could. */
+function replay(step: Step, direction: Direction) {
+  if (step.kind === 'text') {
+    if (!withoutHistory(() => state.text.run(step, direction))) {
+      step.gone = true
+      return false
     }
-    from.splice(i, 1)
-    apply(entry, direction)
-    to.push(entry)
-    return true
+  } else {
+    // It may delete or bring back a file whose text the last steps changed.
+    showText()
+    apply(step, direction)
   }
-  // Text history made where this page couldn't see it, as in a closed file.
-  return text ? text[direction]() : false
+  step.done = direction === 'redo'
+  return true
 }
 
-/** Takes back the latest change, in the open file's text or anywhere else. */
-export function undoStep(text: TextHistory | null) {
-  return move('undo', text)
+function showText() {
+  withoutHistory(() => state.text.flush())
+}
+
+function move(direction: Direction, fileId: string | null) {
+  flushHistory()
+  // Another file's edits wait until that file is open again.
+  const next = state.line.filter(
+    (step) =>
+      step.done === (direction === 'undo') &&
+      (step.kind === 'data' || step.fileId === fileId),
+  )
+  if (direction === 'undo') next.reverse()
+  const moved = next.some((step) => replay(step, direction))
+  showText()
+  sweep()
+  changed()
+  return moved
+}
+
+/** Takes back the latest change, in the text of `fileId` or anywhere but in other files. */
+export function undoStep(fileId: string | null) {
+  return move('undo', fileId)
 }
 
 /** Makes the last undone change again. */
-export function redoStep(text: TextHistory | null) {
-  return move('redo', text)
+export function redoStep(fileId: string | null) {
+  return move('redo', fileId)
 }
 
-/** Whether undo and redo have something to do, besides the editor's own. */
-export function historyDepths(fileId: string | null) {
-  const count = (entries: Array<Entry>) =>
-    entries.filter((e) => e.kind === 'data' || e.fileId === fileId).length
-  return {
-    undo: count(state.undo) + (state.group ? 1 : 0),
-    redo: count(state.redo),
+/**
+ * Takes the whole editor to the moment right after `step`, in every file, or
+ * to before the first one with null. Nothing is lost on the way: the steps
+ * after it are only taken back.
+ */
+export function goToStep(step: Step | null) {
+  flushHistory()
+  if (step?.gone) return
+  const from = state.line
+  const line =
+    !step || from.includes(step)
+      ? from
+      : (step.trail ?? []).filter((other) => !other.gone)
+  const target = new Set(step ? line.slice(0, line.indexOf(step) + 1) : [])
+  for (let i = from.length - 1; i >= 0; i--)
+    if (from[i].done && !target.has(from[i])) replay(from[i], 'undo')
+  if (line !== from) {
+    for (const other of from) other.trail = from
+    for (const other of line) other.trail = undefined
+    state.line = line
   }
+  for (const other of target) if (!other.done) replay(other, 'redo')
+  showText()
+  sweep()
+  changed()
+}
+
+interface StepList {
+  version: number
+  /** Every step in the order they were made. */
+  steps: ReadonlyArray<Step>
+  /** The one the editor is at: null before the first. */
+  at: Step | null
+  trimmed: boolean
+}
+let listed: StepList = { version: -1, steps: [], at: null, trimmed: false }
+
+/** The steps as of `version`, which `historyStore` holds. */
+export function historySteps(version = historyStore.state) {
+  if (listed.version === version) return listed
+  let at: Step | null = null
+  for (const step of state.line) if (step.done) at = step
+  // A copy, as the steps are added in place.
+  const steps = [...state.steps]
+  listed = { version, steps, at, trimmed: state.trimmed }
+  return listed
+}
+
+/** How many steps undo and redo can take with `fileId` open. */
+export function historyDepths(fileId: string | null) {
+  const count = (done: boolean) =>
+    state.line.filter(
+      (step) =>
+        step.done === done && (step.kind === 'data' || step.fileId === fileId),
+    ).length
+  return { undo: count(true) + (state.group ? 1 : 0), redo: count(false) }
 }
 
 /** Forgets every step, for tests. */
 export function resetHistory() {
-  state.undo = []
-  state.redo = []
-  state.group = null
+  Object.assign(state, { steps: [], line: [], group: null, trimmed: false })
+  changed()
 }

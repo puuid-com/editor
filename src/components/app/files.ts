@@ -10,7 +10,7 @@ import { diskRoot, locationOf, setDiskLink } from '#/lib/store/disk'
 import { desktop } from '#/lib/desktop'
 import { baseName } from '#/lib/disk-tree'
 import { LANGUAGE_EXTENSIONS } from '#/lib/languages'
-import { dropEditorState } from '#/components/editor/editor-session'
+import { dropEditorState } from '#/components/editor/editor-states'
 import {
   archiveFiles,
   closeFiles,

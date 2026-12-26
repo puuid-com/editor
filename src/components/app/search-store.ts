@@ -1,6 +1,7 @@
 import { Store } from '@tanstack/store'
 
 import { escapeRegExp } from './file-search'
+import { closeHistory } from './history-panel'
 import type { SearchTerms } from './file-search'
 import { getView } from '#/components/editor/editor-store'
 import { selectedText } from '#/components/editor/find'
@@ -64,6 +65,7 @@ export function openSearch(
   changes?: Partial<SearchTerms & { scope: SearchScope }>,
 ) {
   const view = getView()
+  closeHistory()
   searchStore.setState(({ before, ...state }) => {
     const selected = view && !changes && !before ? selectedText(view.state) : ''
     return {
@@ -82,6 +84,7 @@ export function openSearch(
 
 /** Goes back to the files in the sidebar. */
 export function showFiles() {
+  closeHistory()
   searchStore.setState((state) => ({
     ...state,
     ...state.before,

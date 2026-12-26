@@ -3,7 +3,7 @@ import { Store } from '@tanstack/store'
 import type { ChangeSet, EditorSelection } from '@codemirror/state'
 import type { EditorView, ViewUpdate } from '@codemirror/view'
 
-import { remoteSync } from './editor-session'
+import { remoteSync } from './editor-states'
 import { editorText } from './text'
 import { typedName } from '#/lib/document'
 import { m } from '#/paraglide/messages'

@@ -26,6 +26,7 @@ Pushing `main` runs every check, then deploys to Cloudflare Workers (`.githooks/
 - Search this file, the open tabs or every file with ⇧⌘F (Ctrl+Shift+F), by text or regular expression, and only in the names or folders you pick. The sidebar lists up to 20,000 matches and keeps them current: a worker (`src/components/app/file-search.ts`) holds the files, and `search-session.ts` sends it only what changed.
 - Convert CSV, JSON and XML files to one another, to SQL inserts or to a Markdown table (`src/lib/convert/convert.ts`). Tables take the longest list that isn’t inside another one, and types are read a column at a time.
 - Rewrite the selected text from the command menu: case, SQL `IN` lists, sorting, encoding and more. The text functions are in `src/lib/text-transforms.ts`, and `src/components/editor/transforms.ts` lists them for the menu.
+- Go back and forth in everything done since the page opened with **History** in the sidebar (`src/components/app/HistoryPanel.tsx`): each typing step and action, in every file, including those undone and then replaced by a new change. It's kept in memory only, up to 5,000 steps.
 - Open multiple files, retain undo history across tabs, and compare two tabs in a git-style diff: split or unified, hunks with expandable context, word-level changes, and jumps between changes.
 - Keep formatting settings, tag highlights, pinned fields, defaults, and variables in profiles.
 - Use `{{name}}`, `<<name>>` and `${name}` variables in every text file type, filled in from the profile's values.
@@ -48,7 +49,9 @@ Both compressed `#zpl=…` and `#base64=…` / `?base64=…` links work, with op
 
 TanStack DB collections keep files, profiles, and rules in IndexedDB and synchronize changes across browser tabs. The route waits for `editorReady()` (the stored workspace, then the support for the file types on screen) before mounting the editor. Older localStorage workspaces are migrated on startup.
 
-TanStack Store holds UI and session state. CodeMirror owns the live document, selection, and undo history. `editor-session.ts` coordinates file switching, cached editor states, and collection updates; `editor-store.ts` exposes parsed documents and cursor state to the rest of the interface.
+TanStack Store holds UI and session state. CodeMirror owns the live document and selection. `editor-session.ts` coordinates file switching, cached editor states, and collection updates; `editor-store.ts` exposes parsed documents and cursor state to the rest of the interface.
+
+Undo, redo and the History list share one timeline, `src/lib/store/history.ts`, which holds text edits in every file and changes to the collections and stores it watches. `text-steps.ts` replays the text ones through CodeMirror's history, which keeps what other pages wrote in between, or from the texts kept with each step when CodeMirror no longer has it: its tab closed, or a new change replaced it.
 
 Content edits appear immediately and save after a 400 ms typing pause or when the browser tab is hidden. On reload or tab close, any edits still waiting to save are committed directly to IndexedDB. This protects the browser copy of files opened from disk, too.
 

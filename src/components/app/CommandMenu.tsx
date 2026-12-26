@@ -24,6 +24,7 @@ import {
   IconFolderRoot,
   IconGitCompare,
   IconHighlight,
+  IconHistory,
   IconLayoutSidebar,
   IconLayoutSidebarRight,
   IconLink,
@@ -59,6 +60,7 @@ import { docLanguage } from '#/components/editor/language'
 import { foldFile } from '#/components/editor/fold-all'
 import { runXml, tagCases } from '#/components/editor/xml-commands'
 import { searchCommands } from './search-commands'
+import { openHistory } from './history-panel'
 import { openSearch } from './search-store'
 import { FileIcon } from './FileIcon'
 import {
@@ -986,6 +988,10 @@ function Edit({
           <CommandShortcut>
             <ShortcutKeys shortcut={shortcuts.redo} />
           </CommandShortcut>
+        </CommandItem>
+        <CommandItem onSelect={() => run(openHistory)}>
+          <IconHistory />
+          {m.history_title()}
         </CommandItem>
         {!plain && (
           <>

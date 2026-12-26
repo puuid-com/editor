@@ -2,6 +2,7 @@ import {
   IconLock,
   IconBinaryTree2,
   IconCircleCheck,
+  IconClipboard,
   IconCode,
   IconLayoutRows,
   IconAdjustmentsHorizontal,
@@ -23,6 +24,7 @@ import {
   IconChevronUp,
   IconColumnsOff,
   IconCopy,
+  IconCursorText,
   IconDatabase,
   IconDeviceDesktopDown,
   IconDots,
@@ -34,6 +36,7 @@ import {
   IconFilePlus,
   IconKeyboard,
   IconFileText,
+  IconFlag,
   IconFold,
   IconFolder,
   IconFolderOpen,
@@ -5615,6 +5618,65 @@ function EveryMatch() {
   )
 }
 
+/** The History list of 2.25: each step, the one the file is at, and those left behind. */
+function HistoryList() {
+  const steps = [
+    [IconCursorText, m.step_typed(), 'express', '2:41 PM', 'here'],
+    [IconCursorText, m.step_typed(), 'standard', '2:39 PM', 'replaced'],
+    [IconWand, m.step_formatted(), '', '2:38 PM', 'done'],
+    [IconPin, m.step_pin_added(), 'customer', '2:36 PM', 'done'],
+    [IconClipboard, m.step_pasted(), '<order id="4821">', '2:35 PM', 'done'],
+  ] as const
+  return (
+    <div className="grid sm:grid-cols-[15rem_1fr] sm:divide-x">
+      <div className="bg-sidebar p-1.5 max-sm:border-b">
+        {steps.map(([Glyph, title, detail, time, state]) => (
+          <div
+            key={time}
+            className={cn(
+              'flex items-center gap-2 rounded-md px-2 py-1',
+              state === 'here' && 'bg-brand/10 dark:bg-brand/16',
+            )}
+          >
+            <Glyph className="size-3.5 shrink-0 text-muted-foreground" />
+            <span className="min-w-0 flex-1">
+              <span
+                className={cn(
+                  'flex gap-1.5',
+                  state === 'replaced' && 'text-muted-foreground',
+                )}
+              >
+                <span className="shrink-0 font-medium">{title}</span>
+                <span className="truncate font-mono">{detail}</span>
+              </span>
+              <span className="flex justify-between text-[11px] text-muted-foreground">
+                <span>
+                  {state === 'replaced' && `${m.history_aside()} · `}
+                  {title !== m.step_pin_added() && 'order.xml'}
+                </span>
+                {time}
+              </span>
+            </span>
+          </div>
+        ))}
+        <div className="flex items-center gap-2 px-2 py-1.5 font-medium">
+          <IconFlag className="size-3.5 text-muted-foreground" />
+          {m.history_start()}
+        </div>
+      </div>
+      <Code
+        lines={[
+          '<order id="4821">',
+          '  <customer>Maya Chen</customer>',
+          '  <shipping>express</shipping>',
+          '</order>',
+        ]}
+        marks={{ 2: 'active' }}
+      />
+    </div>
+  )
+}
+
 /** The find bar over a file, with or without its matches listed beside it. */
 function FindWithList({ list = false }: { list?: boolean }) {
   const lines = [2, 6, 10, 14, 18]
@@ -6430,6 +6492,13 @@ function FileToolbar() {
 }
 
 export const previews: Record<string, ComponentType> = {
+  '2.25.0': () => (
+    <Figure>
+      <Shot>
+        <HistoryList />
+      </Shot>
+    </Figure>
+  ),
   '2.24.0': () => (
     <Figure>
       <Shot>

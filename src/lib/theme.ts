@@ -26,7 +26,7 @@ export const themeScript = `(() => {
 /** Flips between light and dark and remembers the choice. Undoable. */
 export function toggleTheme() {
   flipTheme()
-  recordStep({ undo: flipTheme, redo: flipTheme })
+  recordStep({ name: 'theme', undo: flipTheme, redo: flipTheme })
 }
 
 function flipTheme() {

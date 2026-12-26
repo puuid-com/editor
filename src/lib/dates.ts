@@ -23,6 +23,13 @@ export function formatDateTime(date: number | string, locale: string) {
   }).format(new Date(date))
 }
 
+/** The time of day, for what happened since the page opened. */
+export function formatTime(date: number, locale: string) {
+  return formatter(locale, 'time', { timeStyle: 'short' }).format(
+    new Date(date),
+  )
+}
+
 /** A calendar day such as `2026-11-02`, the same in every time zone. */
 export function formatDay(day: string, locale: string) {
   return formatter(locale, 'day', {

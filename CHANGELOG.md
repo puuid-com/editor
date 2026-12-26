@@ -1,5 +1,22 @@
 # Changelog
 
+## [2.25.0] - 2026-12-26
+
+### Added
+
+- Open History in the sidebar or from the command menu to see everything you did since the page opened: typing, pasting, formatting, pins, colours, renames and more.
+- Click a step to go to that moment, back or forward. Every file and setting returns to how it was then, and the file you were typing in opens.
+- Steps you undid stay in the list after you make a new change, marked as replaced. Click one to get that version back.
+- The list lasts until you reload or close the page.
+
+### Changed
+
+- Undo keeps working in a file after you close its tab and open it again.
+
+### Fixed
+
+- Undo and Redo in the browser's Edit menu no longer get out of step with ⌘Z.
+
 ## [2.24.0] - 2026-12-26
 
 ### Added
