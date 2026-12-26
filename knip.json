@@ -7,5 +7,6 @@
     "src/components/ui/*.tsx",
     "src/components/showcase/kit/**/*.{ts,tsx}"
   ],
-  "project": ["src/**/*.{ts,tsx,css}", "scripts/*.ts"]
+  "project": ["src/**/*.{ts,tsx,css}", "scripts/*.ts"],
+  "ignoreDependencies": ["@inlang/plugin-message-format"]
 }

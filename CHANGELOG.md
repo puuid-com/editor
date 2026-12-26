@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.22.3] - 2026-12-25
+
+### Changed
+
+- The automatic checks on each release can only read the site's code, so a compromised tool can't change it.
+- The site's texts are now built with a fixed, verified tool instead of one downloaded again from another server each time.
+
 ## [2.22.2] - 2026-12-24
 
 ### Changed
