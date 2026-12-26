@@ -1,9 +1,11 @@
 // Installs the Windows app on the build machine, opens it and accepts the
 // default workspace, saves a file there and types in a new one, then closes the
 // window right away and checks that both are back the next time.
-// Saves a screenshot.
+// Saves a screenshot. Takes the installer, or the manifest of the Store's
+// package next to its files.
 //
 //   bun scripts/app/smoke-windows.ts <setup.exe> <screenshot.png>
+//   bun scripts/app/smoke-windows.ts <AppxManifest.xml> <screenshot.png>
 import { readFileSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
@@ -13,8 +15,25 @@ const [setup, screenshot] = process.argv.slice(2)
 if (!setup || !screenshot)
   throw new Error('Usage: <setup.exe> <screenshot.png>')
 
-const installed = await Bun.spawn([setup, '/S']).exited
-if (installed) throw new Error(`The installer ended with ${installed}`)
+const powershell = async (command: string) =>
+  (await $`powershell -NoProfile -Command ${command}`.text()).trim()
+
+/** How Windows calls the app inside the Store's package. */
+let packaged = ''
+if (setup.endsWith('.xml')) {
+  // Lets a package that isn't signed yet be tried from its folder.
+  const unlock =
+    'HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\AppModelUnlock'
+  await $`reg add ${unlock} /v AllowDevelopmentWithoutDevLicense /t REG_DWORD /d 1 /f`
+  await powershell(`Add-AppxPackage -Register '${join(process.cwd(), setup)}'`)
+  const family = await powershell(
+    `(Get-AppxPackage OlivierDeschnes.PuuidEditor).PackageFamilyName`,
+  )
+  packaged = `shell:AppsFolder\\${family}!Editor`
+} else {
+  const installed = await Bun.spawn([setup, '/S']).exited
+  if (installed) throw new Error(`The installer ended with ${installed}`)
+}
 
 // Build machines run as administrator, where WebView2 only takes browser
 // arguments from this policy and not from its environment variable.
@@ -32,9 +51,11 @@ async function until<T>(what: string, get: () => Promise<T>) {
 
 /** Opens the app and waits for the editor, which only appears once it runs. */
 async function open() {
-  const app = Bun.spawn([
-    join(process.env.LOCALAPPDATA ?? '', 'Editor', 'editor-app.exe'),
-  ])
+  if (packaged) Bun.spawn(['explorer.exe', packaged])
+  else
+    Bun.spawn([
+      join(process.env.LOCALAPPDATA ?? '', 'Editor', 'editor-app.exe'),
+    ])
   const address = await until('the window', async () => {
     const response = await fetch('http://127.0.0.1:9222/json')
     if (!response.ok) return undefined
@@ -78,9 +99,12 @@ async function open() {
   async function close() {
     socket.close()
     // Without /F this asks the window to close, like its X button.
-    await $`taskkill /PID ${app.pid}`
-    const code = await Promise.race([app.exited, Bun.sleep(15_000)])
-    if (code !== 0) throw new Error(`The app did not close: ${code}`)
+    await $`taskkill /IM editor-app.exe`
+    await until('the app to close', async () => {
+      const running =
+        await $`tasklist /FI ${'IMAGENAME eq editor-app.exe'}`.text()
+      return !running.includes('editor-app.exe')
+    })
   }
 
   await until('the editor', () =>

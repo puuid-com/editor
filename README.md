@@ -64,7 +64,7 @@ Every page downloads every tool, so opening a file or switching its language nev
 `fileName` in `vite.config.ts` splits that JavaScript by when it runs, and `preloadChunks` fetches all of it as the page starts, whatever file is open:
 
 - `app` and `libraries` hold what the editor starts with. It shows up once these are in.
-- `site` holds the about and changelog pages.
+- `site` holds the about, changelog and privacy pages.
 - `on-demand-app` and `on-demand-libraries` hold what only dynamic imports reach, such as Mermaid and Prettier. The small files next to them name what each import takes.
 
 Browsers keep the library files until a dependency changes. A static import of a large tool moves it in front of the editor, so import those dynamically. Keep dependencies on the asynchronous workspace database free of circular imports to avoid blocking startup.
@@ -121,6 +121,7 @@ Pushing `main` does it, with nothing else to bump. It needs a Mac with Rust, bot
 
 - **Updates:** installed apps read `latest.json` from the release tagged `updates`. They only install files signed with the updates key, which the workflow has as the `TAURI_SIGNING_PRIVATE_KEY` secret. Without that key, nobody who has the app can be updated, so keep a copy of it outside GitHub. Versions up to 0.3.0 came from [editor-app](https://github.com/puuid-com/editor-app) and read the `updates` release there, which leads them to 2.26.0. Keep it.
 - **macOS signing:** join the Apple Developer Program and add a **Developer ID Application** certificate to this Mac's keychain. Pushing with `APPLE_SIGNING_IDENTITY` (its name), `APPLE_ID`, `APPLE_PASSWORD` (an app-specific password) and `APPLE_TEAM_ID` set then signs and notarizes the app.
+- **Microsoft Store:** the workflow also packages the Windows app for the Store (`scripts/app/build-msix.ts`) and tries that package. Download `microsoft-store` from the workflow's run and upload it in Partner Center, with the texts in [`src-tauri/store/`](src-tauri/store/README.md). The Store signs it, and updates it instead of the app.
 - **Windows signing:** not set up. It needs an Azure Artifact Signing account and a [`signCommand`](https://v2.tauri.app/distribute/sign/windows/#azure-artifact-signing).
 - **Going public:** releases are marked as prereleases. Replace `--prerelease` with `--latest` in `scripts/app/publish.ts` once the downloads are signed.
 

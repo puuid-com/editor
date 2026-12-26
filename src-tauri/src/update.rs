@@ -1,5 +1,6 @@
 //! Offers new versions. The app asks once when it starts, and on macOS from
-//! **Check for Updates…**. `.github/workflows/app.yml` publishes them.
+//! **Check for Updates…**. `.github/workflows/app.yml` publishes them. The
+//! Microsoft Store updates the app it installed itself.
 
 use std::{
     sync::atomic::{AtomicBool, Ordering},
@@ -16,6 +17,10 @@ static CHECKING: AtomicBool = AtomicBool::new(false);
 /// `asked` is whether someone is waiting for an answer. Otherwise being offline
 /// or up to date says nothing.
 pub fn check(app: &AppHandle, asked: bool) {
+    #[cfg(windows)]
+    if from_store() {
+        return;
+    }
     if CHECKING.swap(true, Ordering::SeqCst) {
         return;
     }
@@ -45,6 +50,19 @@ pub fn check(app: &AppHandle, asked: bool) {
         }
         CHECKING.store(false, Ordering::SeqCst);
     });
+}
+
+/// Whether the app runs from a package, which only the Store installs.
+#[cfg(windows)]
+fn from_store() -> bool {
+    #[link(name = "kernel32")]
+    unsafe extern "system" {
+        fn GetCurrentPackageFullName(length: *mut u32, name: *mut u16) -> i32;
+    }
+    const APPMODEL_ERROR_NO_PACKAGE: i32 = 15700;
+    let mut length = 0;
+    let result = unsafe { GetCurrentPackageFullName(&mut length, std::ptr::null_mut()) };
+    result != APPMODEL_ERROR_NO_PACKAGE
 }
 
 async fn find(app: &AppHandle) -> tauri_plugin_updater::Result<Option<Update>> {

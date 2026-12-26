@@ -5618,6 +5618,35 @@ function EveryMatch() {
   )
 }
 
+/** The top of the privacy page of 2.27. */
+function PrivacyPage() {
+  const sections = [
+    [m.privacy_files_title(), m.privacy_files_body()],
+    [m.privacy_labels_title(), m.privacy_labels_body()],
+    [m.privacy_share_title(), m.privacy_share_body()],
+  ]
+  return (
+    <div className="p-5">
+      <p className="text-xl font-semibold tracking-tighter">
+        {m.privacy_title()}
+      </p>
+      <div className="mt-4 border-t">
+        {sections.map(([title, body]) => (
+          <div
+            key={title}
+            className="grid gap-1 border-b py-3 sm:grid-cols-[11rem_1fr] sm:gap-6"
+          >
+            <span className="font-medium">{title}</span>
+            <span className="line-clamp-2 leading-5 text-muted-foreground">
+              {body}
+            </span>
+          </div>
+        ))}
+      </div>
+    </div>
+  )
+}
+
 /** The History list of 2.25: each step, the one the file is at, and those left behind. */
 function HistoryList() {
   const steps = [
@@ -6492,6 +6521,13 @@ function FileToolbar() {
 }
 
 export const previews: Record<string, ComponentType> = {
+  '2.27.0': () => (
+    <Figure>
+      <Shot>
+        <PrivacyPage />
+      </Shot>
+    </Figure>
+  ),
   '2.25.0': () => (
     <Figure>
       <Shot>

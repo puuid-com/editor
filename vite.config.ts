@@ -21,6 +21,7 @@ const STARTUP = {
     'src/routes/_site.tsx?tsr-split=component',
     'src/routes/_site/about.tsx?tsr-split=component',
     'src/routes/_site/changelog.tsx?tsr-split=component',
+    'src/routes/_site/privacy.tsx?tsr-split=component',
   ],
 }
 

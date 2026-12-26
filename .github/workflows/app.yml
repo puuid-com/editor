@@ -91,11 +91,19 @@ jobs:
           version=$(bun -p "require('./package.json').version")
           mkdir src-tauri/installers
           cp src-tauri/target/release/bundle/nsis/*"_${version}_"*-setup.exe{,.sig} src-tauri/installers/
+      - run: bun scripts/app/build-msix.ts
+      - run: bun scripts/app/smoke-windows.ts src-tauri/target/release/store/layout/AppxManifest.xml store.png
       - run: bun scripts/app/smoke-windows.ts src-tauri/installers/*-setup.exe windows.png
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: windows-screenshot
-          path: windows.png
+          name: windows-screenshots
+          path: '*.png'
+      # To upload by hand in Partner Center.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: microsoft-store
+          path: src-tauri/target/release/store/*.msix
+          if-no-files-found: error
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: installers

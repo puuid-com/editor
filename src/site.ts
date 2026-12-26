@@ -21,5 +21,5 @@ export const site: Site = {
   repository: 'https://github.com/puuid-com/editor',
   themeColor: '#0a0a0a',
   /** Unlocalized paths listed in sitemap.xml. Add new public pages here. */
-  sitemapPaths: ['/', '/about', '/changelog'],
+  sitemapPaths: ['/', '/about', '/changelog', '/privacy'],
 }

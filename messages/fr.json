@@ -1395,5 +1395,22 @@
   "step_variable_set": "Variable définie",
   "step_variable_removed": "Variable retirée",
   "step_theme": "Thème changé",
-  "step_settings": "Réglages de l’éditeur modifiés"
+  "step_settings": "Réglages de l’éditeur modifiés",
+  "privacy_title": "Confidentialité",
+  "privacy_intro": "Ce qu’Editor conserve, ce qu’il envoie et à qui. Cette page couvre editor.puuid.com et l’application Windows et macOS, en date du 26 décembre 2026.",
+  "privacy_files_title": "Vos fichiers restent chez vous",
+  "privacy_files_body": "Les fichiers, profils et paramètres sont enregistrés sur votre appareil : dans votre navigateur pour le site, et dans l’application et les dossiers que vous y ouvrez. Nous ne les recevons jamais. Il n’y a ni compte, ni publicité, ni outil de mesure d’audience.",
+  "privacy_labels_title": "Les étiquettes passent par Labelary",
+  "privacy_labels_body": "Pour dessiner les étiquettes ZPL, dans les aperçus et les exports en image ou en PDF, Editor envoie leur texte et leur taille à Labelary, un service distinct, qui voit aussi votre adresse IP. Aucun autre type de fichier n’est envoyé.",
+  "privacy_share_title": "Un lien de partage contient le fichier",
+  "privacy_share_body": "Le fichier se trouve dans le lien lui-même, après le #, une partie que les navigateurs n’envoient pas au site. Toute personne à qui vous donnez le lien peut lire le fichier.",
+  "privacy_site_title": "Le site et les mises à jour",
+  "privacy_site_body": "Cloudflare héberge le site et conserve des journaux techniques des visites, comme la page et l’adresse IP. L’application téléchargée sur GitHub y cherche les nouvelles versions à l’ouverture. Celle du Microsoft Store est mise à jour par le Store.",
+  "privacy_report_title": "Rapports de problème",
+  "privacy_report_body": "Si Editor ne fonctionne plus, son écran de récupération peut rédiger un rapport avec vos paramètres et les erreurs récentes, sans le contenu de vos fichiers. Il n’est envoyé nulle part, sauf si vous le copiez ou l’ouvrez dans Claude ou ChatGPT.",
+  "privacy_delete_title": "Supprimer vos données",
+  "privacy_delete_body": "Supprimez des fichiers dans Editor, ou effacez les données du site dans votre navigateur pour tout retirer. Les fichiers des dossiers de votre appareil y restent tant que vous ne les supprimez pas.",
+  "privacy_contact_title": "Questions",
+  "privacy_contact_body": "Olivier Deschênes conçoit Editor. Posez vos questions sur GitHub :",
+  "seo_privacy_description": "Ce qu’Editor enregistre sur votre appareil, ce qu’il envoie à Labelary pour dessiner les étiquettes ZPL, et comment supprimer vos données."
 }

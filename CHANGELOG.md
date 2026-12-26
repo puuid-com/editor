@@ -1,5 +1,15 @@
 # Changelog
 
+## [2.27.0] - 2026-12-26
+
+### Added
+
+- See what the editor keeps on your device, what it sends and to whom on the new Privacy page, linked at the bottom of the About page.
+
+### Fixed
+
+- Markdown diagrams are drawn at the right size on computers with animations turned off. They used to come out tiny, with parts missing.
+
 ## [2.26.1] - 2026-12-26
 
 ### Changed

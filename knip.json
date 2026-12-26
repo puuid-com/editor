@@ -9,5 +9,5 @@
   ],
   "project": ["src/**/*.{ts,tsx,css}", "scripts/**/*.ts"],
   "ignoreDependencies": ["@inlang/plugin-message-format"],
-  "ignoreBinaries": ["reg"]
+  "ignoreBinaries": ["reg", "tasklist"]
 }
