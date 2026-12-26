@@ -9,6 +9,7 @@ import { collectPdfNotes } from './source'
 import type { PdfSource } from './source'
 import { browserQueryClient } from '#/integrations/tanstack-query/root-provider'
 import { CODE_FONT_PROPERTY, TEXT_FONT_PROPERTY } from '#/lib/code-font'
+import { desktop } from '#/lib/desktop'
 import { CENTER_ATTRIBUTE } from '#/lib/md-center'
 import { m } from '#/paraglide/messages'
 import printStyles from './print.css?inline'
@@ -136,7 +137,9 @@ export async function preparePdf(source: PdfSource, signal: AbortSignal) {
     return {
       count: notes.length,
       name,
-      print: () => {
+      print: async () => {
+        const app = desktop()
+        if (app?.print) return app.print(doc, name)
         previousTitle ??= document.title
         document.title = name
         try {

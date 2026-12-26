@@ -17,16 +17,4 @@
         ? site + text.slice(location.origin.length)
         : text,
     )
-
-  // Only macOS uses WebKit. Windows prints like the website in Edge.
-  if (location.protocol !== 'tauri:') return
-
-  // WebKit prints a page for the whole height of the frame notes are printed
-  // from, so one as tall as the paper adds a blank page. Its height has no
-  // effect on the note.
-  const style = new CSSStyleSheet()
-  style.replaceSync(
-    `iframe[aria-hidden='true'][style*='269mm'] { height: 100mm !important }`,
-  )
-  document.adoptedStyleSheets.push(style)
 })()

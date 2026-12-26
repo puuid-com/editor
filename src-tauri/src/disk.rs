@@ -20,6 +20,9 @@ use tauri::{
 };
 use tauri_plugin_dialog::{DialogExt, FileDialogBuilder, FilePath};
 
+#[cfg(target_os = "macos")]
+use crate::sandbox::{self, Bookmarks};
+
 /// An error with the `DOMException` name a browser would give it.
 #[derive(Debug, Serialize)]
 pub struct DiskError {
@@ -58,6 +61,9 @@ impl From<io::Error> for DiskError {
 pub struct Granted {
     paths: Mutex<Vec<PathBuf>>,
     file: PathBuf,
+    /// How the app gets back to those paths in the Mac App Store's sandbox.
+    #[cfg(target_os = "macos")]
+    bookmarks: Option<Bookmarks>,
 }
 
 impl Granted {
@@ -69,6 +75,8 @@ impl Granted {
             .unwrap_or_default();
         Ok(Self {
             paths: Mutex::new(paths),
+            #[cfg(target_os = "macos")]
+            bookmarks: Bookmarks::load(file.with_file_name("bookmarks.json")),
             file,
         })
     }
@@ -84,7 +92,19 @@ impl Granted {
                 .lock()
                 .unwrap()
                 .iter()
-                .any(|granted| path.starts_with(granted))
+                .any(|granted| path.starts_with(granted) && self.reaches(granted))
+    }
+
+    #[cfg(target_os = "macos")]
+    fn reaches(&self, granted: &Path) -> bool {
+        self.bookmarks
+            .as_ref()
+            .is_none_or(|bookmarks| bookmarks.reach(granted))
+    }
+
+    #[cfg(not(target_os = "macos"))]
+    fn reaches(&self, _: &Path) -> bool {
+        true
     }
 
     fn add(&self, path: &Path) -> Result<()> {
@@ -96,6 +116,10 @@ impl Granted {
         paths.push(path.to_path_buf());
         if let Some(folder) = self.file.parent() {
             fs::create_dir_all(folder)?;
+        }
+        #[cfg(target_os = "macos")]
+        if let Some(bookmarks) = &self.bookmarks {
+            bookmarks.keep(path)?;
         }
         let json = serde_json::to_vec(&*paths).map_err(io::Error::from)?;
         Ok(fs::write(&self.file, json)?)
@@ -231,13 +255,16 @@ pub fn disk_pick_save(
     let Some(path) = path else {
         return Ok(None);
     };
-    let entry = grant(&granted, &path, false)?;
+    // First, since only a file that exists can have a bookmark.
     create_file(&path)?;
-    Ok(Some(entry))
+    grant(&granted, &path, false).map(Some)
 }
 
 fn default_workspace(app: &AppHandle) -> Result<PathBuf> {
     match app.path().home_dir() {
+        #[cfg(target_os = "macos")]
+        Ok(home) => Ok(sandbox::real_home(&home).join("Editor")),
+        #[cfg(not(target_os = "macos"))]
         Ok(home) => Ok(home.join("Editor")),
         Err(error) => fail("NotFoundError", error.to_string()),
     }
@@ -251,9 +278,40 @@ pub fn disk_default_workspace(app: AppHandle) -> Result<String> {
     Ok(default_workspace(&app)?.display().to_string())
 }
 
+/// The sandbox only gives access to a folder picked in a dialog, so this one
+/// opens where the default workspace is, or is about to be.
+#[cfg(target_os = "macos")]
+fn confirm_default_workspace(window: &WebviewWindow, path: &Path) -> Result<PathBuf> {
+    let dialog = dialog(window, None).set_title("Editor keeps your files in this folder.");
+    let picked = if path.is_dir() {
+        picked(dialog.set_directory(path).blocking_pick_folder())
+    } else {
+        let home = path.parent().unwrap_or(path);
+        picked(
+            dialog
+                .set_directory(home)
+                .set_file_name("Editor")
+                .blocking_save_file(),
+        )
+    };
+    match picked {
+        Some(path) => Ok(path),
+        None => fail("AbortError", "No folder was picked"),
+    }
+}
+
 #[tauri::command(async)]
-pub fn disk_create_default_workspace(app: AppHandle, granted: State<Granted>) -> Result<Entry> {
-    let path = default_workspace(&app)?;
+pub fn disk_create_default_workspace(
+    window: WebviewWindow,
+    granted: State<Granted>,
+) -> Result<Entry> {
+    let path = default_workspace(window.app_handle())?;
+    #[cfg(target_os = "macos")]
+    let path = if sandbox::on() {
+        confirm_default_workspace(&window, &path)?
+    } else {
+        path
+    };
     fs::create_dir_all(&path)?;
     grant(&granted, &path, true)
 }
@@ -470,6 +528,8 @@ mod tests {
         let granted = Granted {
             paths: Mutex::default(),
             file: folder.join("config/granted.json"),
+            #[cfg(target_os = "macos")]
+            bookmarks: None,
         };
         let open = folder.join("open");
         granted.add(&open).unwrap();

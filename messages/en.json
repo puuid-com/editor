@@ -1405,7 +1405,7 @@
   "privacy_share_title": "Share links hold the file",
   "privacy_share_body": "A share link contains the file itself, in the part after the #, which browsers don’t send to the website. Anyone you give the link to can read the file.",
   "privacy_site_title": "The website and updates",
-  "privacy_site_body": "Cloudflare hosts the website and keeps technical logs of visits, such as the page and the IP address. The app downloaded from GitHub asks GitHub for new versions when it opens. The one from the Microsoft Store is updated by the Store.",
+  "privacy_site_body": "Cloudflare hosts the website and keeps technical logs of visits, such as the page and the IP address. The app downloaded from GitHub asks GitHub for new versions when it opens. The ones from the Microsoft Store and the Mac App Store are updated by the store.",
   "privacy_report_title": "Problem reports",
   "privacy_report_body": "If Editor breaks, its recovery screen can write a report with your settings and recent errors, without the contents of your files. It goes nowhere unless you copy it or open it in Claude or ChatGPT.",
   "privacy_delete_title": "Deleting your data",

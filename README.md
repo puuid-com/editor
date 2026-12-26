@@ -106,7 +106,8 @@ Needs Rust and Xcode's command line tools. `bun run app:start` builds the site a
 - `src-tauri/src/update.rs` offers new versions, and saves edits before it installs one.
 - `src-tauri/src/page.js` runs before the editor and covers what it expects from a website in Chromium: its web address, and how notes are laid out for printing.
 - `src-tauri/src/disk.js` gives the page the File System Access API that Chromium browsers have, on both systems, so the editor opens and saves files with the code it uses on the web. `src-tauri/src/disk.rs` does the reading and writing. It only reaches files and folders picked in a dialog and the default workspace, listed in `granted.json` in the app's configuration folder.
-- `src-tauri/src/print.rs` makes **Download PDF…** open the print dialog on macOS. It uses private WebKit API, which the Mac App Store doesn't accept.
+- `src-tauri/src/print.js` and `print.rs` make **Download PDF…** open the print dialog on macOS. WebKit only lets an app print a whole web view, so the note is printed from one of its own.
+- `src-tauri/src/sandbox.rs` keeps access to the files and folders someone picked, in the App Sandbox the Mac App Store requires. Only the app from there runs in it. Don't use private API: the App Store refuses it.
 - The Content Security Policy is written twice, in `src/router.tsx` for the site and in `src-tauri/tauri.conf.json` for the app. `src/lib/desktop.test.ts` compares them.
 
 Settings, open tabs and files not saved to disk yet live in the app's own storage, apart from the website's. Move them with **Back up workspace** there and **Restore from backup…** here. Files dropped on a Mac window open as copies, since WebKit doesn't say where they came from.
@@ -122,17 +123,24 @@ Pushing `main` does it, with nothing else to bump. It needs a Mac with Rust, bot
 - **Updates:** installed apps read `latest.json` from the release tagged `updates`. They only install files signed with the updates key, which the workflow has as the `TAURI_SIGNING_PRIVATE_KEY` secret. Without that key, nobody who has the app can be updated, so keep a copy of it outside GitHub. Versions up to 0.3.0 came from [editor-app](https://github.com/puuid-com/editor-app) and read the `updates` release there, which leads them to 2.26.0. Keep it.
 - **macOS signing:** join the Apple Developer Program and add a **Developer ID Application** certificate to this Mac's keychain. Pushing with `APPLE_SIGNING_IDENTITY` (its name), `APPLE_ID`, `APPLE_PASSWORD` (an app-specific password) and `APPLE_TEAM_ID` set then signs and notarizes the app.
 - **Microsoft Store:** the workflow also packages the Windows app for the Store (`scripts/app/build-msix.ts`) and tries that package. Download `microsoft-store` from the workflow's run and upload it in Partner Center, with the texts in [`src-tauri/store/`](src-tauri/store/README.md). The Store signs it, and updates it instead of the app.
+- **Mac App Store:** it doesn't follow each release. To send it the one you just pushed, run `bun scripts/app/appstore.ts build`, wait for Apple to process it (`state` says when), then `prepare` and `submit`. The build is the app the push made, put in the sandbox and signed with the account Xcode is signed in to. The texts, screenshots and review notes are in [`src-tauri/appstore/`](src-tauri/appstore/README.md). The other commands need the App Store Connect key in `~/.appstoreconnect`.
 - **Windows signing:** not set up. It needs an Azure Artifact Signing account and a [`signCommand`](https://v2.tauri.app/distribute/sign/windows/#azure-artifact-signing).
 - **Going public:** releases are marked as prereleases. Replace `--prerelease` with `--latest` in `scripts/app/publish.ts` once the downloads are signed.
 
 ### Test in the real webview (macOS)
 
-Builds with the `probe` feature run a script in the page and print what it reports with `probe_report`. See `src-tauri/src/probe.rs`. The second identifier keeps test files out of the app's storage. Set `EDITOR_APP_PROBE_UPDATE` to accept an update without the dialog, and `EDITOR_APP_PROBE_PICK` to the path every file dialog answers with. `HOME` decides where the default workspace goes. `cargo test` in `src-tauri` covers the file access itself.
+Builds with the `probe` feature run a script in the page and print what it reports with `probe_report`. See `src-tauri/src/probe.rs`. The second identifier keeps test files out of the app's storage. Set `EDITOR_APP_PROBE_UPDATE` to accept an update without the dialog, and `EDITOR_APP_PROBE_PICK` to the path every file dialog answers with. `EDITOR_APP_PROBE_SIZE`, such as `1440x900`, sets the size of the window. `HOME` decides where the default workspace goes. `cargo test` in `src-tauri` covers the file access itself.
 
 ```bash
 bun run tauri build --debug --features probe --bundles app \
   --config '{"identifier":"com.puuid.editor.test","productName":"EditorTest"}'
 EDITOR_APP_PROBE=script.js src-tauri/target/debug/bundle/macos/EditorTest.app/Contents/MacOS/editor-app
+```
+
+To try it in the sandbox, sign that build with the App Store's entitlements. The test script then has to be in the app's container, `~/Library/Containers/<identifier>/Data`, and nothing but a click answers the file dialogs.
+
+```bash
+codesign --force --sign - --entitlements src-tauri/appstore/Entitlements.plist EditorTest.app
 ```
 
 ## Service worker

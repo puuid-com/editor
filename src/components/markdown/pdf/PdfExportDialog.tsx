@@ -71,13 +71,9 @@ function ExportJob({ source }: { source: PdfSource }) {
         </Button>
         <Button
           disabled={!ready || !!error}
-          onClick={() => {
-            try {
-              ready?.print()
-            } catch {
-              setError(m.md_pdf_failed())
-            }
-          }}
+          onClick={() =>
+            void ready?.print().catch(() => setError(m.md_pdf_failed()))
+          }
         >
           <IconFileTypePdf />
           {m.md_pdf_save()}

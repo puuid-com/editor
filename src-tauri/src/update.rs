@@ -1,6 +1,6 @@
 //! Offers new versions. The app asks once when it starts, and on macOS from
 //! **Check for Updates…**. `.github/workflows/app.yml` publishes them. The
-//! Microsoft Store updates the app it installed itself.
+//! Microsoft Store and the Mac App Store update the apps they installed.
 
 use std::{
     sync::atomic::{AtomicBool, Ordering},
@@ -17,7 +17,6 @@ static CHECKING: AtomicBool = AtomicBool::new(false);
 /// `asked` is whether someone is waiting for an answer. Otherwise being offline
 /// or up to date says nothing.
 pub fn check(app: &AppHandle, asked: bool) {
-    #[cfg(windows)]
     if from_store() {
         return;
     }
@@ -50,6 +49,12 @@ pub fn check(app: &AppHandle, asked: bool) {
         }
         CHECKING.store(false, Ordering::SeqCst);
     });
+}
+
+/// Whether the app comes from the Mac App Store.
+#[cfg(target_os = "macos")]
+pub fn from_store() -> bool {
+    super::sandbox::on()
 }
 
 /// Whether the app runs from a package, which only the Store installs.

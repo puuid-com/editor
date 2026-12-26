@@ -1,0 +1,10 @@
+{
+  "name": "Puuid Editor",
+  "subtitle": "XML, JSON, CSV, SQL and ZPL",
+  "promotionalText": "Open a folder and edit its XML, JSON, CSV, SQL, Markdown and ZPL files in one fast, private workspace. No account, no ads, no tracking.",
+  "keywords": "text,code,markdown,viewer,formatter,convert,compare,diff,tree,table,label,zebra,beautify,validate",
+  "description": "Puuid Editor is one workspace for the structured text you work with every day: XML, JSON, CSV, SQL, Markdown, plain text and ZPL labels.\n\nOpen a folder and edit its files directly on your Mac. See XML and JSON as a tree beside the code, CSV as a table, Markdown as a formatted page and ZPL as the label it prints. Clean up messy files in one keystroke, compare two versions side by side, and search every file at once.\n\nXML and JSON\n• Format and check files, and jump straight to errors\n• Browse and edit them in a searchable tree\n• Rename XML tags in pairs, and edit tags, prefixes and attributes in bulk\n\nTables\n• See CSV files as a table, with a color for each column\n• Convert between CSV, JSON and XML, or to SQL inserts and Markdown tables\n\nMarkdown\n• Write with a live preview and diagrams\n• Export a note or a whole folder as PDF\n\nZPL labels\n• Preview labels as they print\n• Read what each command does beside the code\n• Export them as PNG or PDF\n\nEvery file\n• Compare two files, with the changes highlighted word by word\n• Search every file in your folders, with regular expressions\n• Go back to any step of your session from History\n• Edit up to four files side by side, in light or dark\n\nYour files stay on your Mac. There is no account, no ads and no tracking, and it works without an internet connection. Only ZPL labels are sent out, to Labelary, which draws them.\n\nFree, in English and French.",
+  "supportUrl": "https://github.com/puuid-com/editor/issues",
+  "marketingUrl": "https://editor.puuid.com",
+  "privacyPolicyUrl": "https://editor.puuid.com/privacy"
+}

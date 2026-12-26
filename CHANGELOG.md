@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.27.1] - 2026-12-26
+
+### Changed
+
+- Editor is on its way to the Mac App Store. The app from there can only reach the files and folders you pick, and the App Store updates it.
+- On a Mac set to French, the app's file and print dialogs are in French.
+
 ## [2.27.0] - 2026-12-26
 
 ### Added

@@ -1405,7 +1405,7 @@
   "privacy_share_title": "Un lien de partage contient le fichier",
   "privacy_share_body": "Le fichier se trouve dans le lien lui-même, après le #, une partie que les navigateurs n’envoient pas au site. Toute personne à qui vous donnez le lien peut lire le fichier.",
   "privacy_site_title": "Le site et les mises à jour",
-  "privacy_site_body": "Cloudflare héberge le site et conserve des journaux techniques des visites, comme la page et l’adresse IP. L’application téléchargée sur GitHub y cherche les nouvelles versions à l’ouverture. Celle du Microsoft Store est mise à jour par le Store.",
+  "privacy_site_body": "Cloudflare héberge le site et conserve des journaux techniques des visites, comme la page et l’adresse IP. L’application téléchargée sur GitHub y cherche les nouvelles versions à l’ouverture. Celles du Microsoft Store et du Mac App Store sont mises à jour par le magasin.",
   "privacy_report_title": "Rapports de problème",
   "privacy_report_body": "Si Editor ne fonctionne plus, son écran de récupération peut rédiger un rapport avec vos paramètres et les erreurs récentes, sans le contenu de vos fichiers. Il n’est envoyé nulle part, sauf si vous le copiez ou l’ouvrez dans Claude ou ChatGPT.",
   "privacy_delete_title": "Supprimer vos données",

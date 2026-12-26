@@ -16,6 +16,11 @@ export interface Desktop {
   reviveHandle: <T extends FileSystemHandle>(stored: T) => T
   /** Awaited before the app closes. */
   beforeQuit: (() => Promise<void>) | null
+  /**
+   * Opens the print dialog for the page of a frame, on macOS. WebKit has no
+   * other way to print one there. Windows prints like a browser.
+   */
+  print?: (note: Document, name: string) => Promise<void>
 }
 
 declare global {

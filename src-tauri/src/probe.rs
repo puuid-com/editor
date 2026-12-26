@@ -72,6 +72,14 @@ pub fn attach<'a, R: Runtime, M: Manager<R>>(
         return builder;
     };
     let script = std::fs::read_to_string(path).expect("EDITOR_APP_PROBE is readable");
+    let builder = match std::env::var("EDITOR_APP_PROBE_SIZE") {
+        Ok(size) => {
+            let (width, height) = size.split_once('x').expect("a size like 1440x900");
+            let points = |text: &str| text.parse().expect("a size like 1440x900");
+            builder.inner_size(points(width), points(height))
+        }
+        Err(_) => builder,
+    };
     builder
         .focused(false)
         .background_throttling(BackgroundThrottlingPolicy::Disabled)

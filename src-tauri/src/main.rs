@@ -5,6 +5,8 @@ mod disk;
 mod print;
 #[cfg(feature = "probe")]
 mod probe;
+#[cfg(target_os = "macos")]
+mod sandbox;
 mod update;
 
 use std::{
@@ -127,26 +129,30 @@ fn menu(app: &AppHandle) -> tauri::Result<tauri::menu::Menu<tauri::Wry>> {
         version: Some(app.package_info().version.to_string()),
         ..Default::default()
     };
+    let editor = Submenu::with_items(
+        app,
+        "Editor",
+        true,
+        &[
+            &PredefinedMenuItem::about(app, None, Some(about))?,
+            &PredefinedMenuItem::separator(app)?,
+            &PredefinedMenuItem::services(app, None)?,
+            &PredefinedMenuItem::separator(app)?,
+            &PredefinedMenuItem::hide(app, None)?,
+            &PredefinedMenuItem::hide_others(app, None)?,
+            &PredefinedMenuItem::show_all(app, None)?,
+            &PredefinedMenuItem::separator(app)?,
+            &MenuItem::with_id(app, QUIT, "Quit Editor", true, Some("CmdOrCtrl+Q"))?,
+        ],
+    )?;
+    if !update::from_store() {
+        let check = MenuItem::with_id(app, UPDATE, "Check for Updates…", true, None::<&str>)?;
+        editor.insert(&check, 1)?;
+    }
     Menu::with_items(
         app,
         &[
-            &Submenu::with_items(
-                app,
-                "Editor",
-                true,
-                &[
-                    &PredefinedMenuItem::about(app, None, Some(about))?,
-                    &MenuItem::with_id(app, UPDATE, "Check for Updates…", true, None::<&str>)?,
-                    &PredefinedMenuItem::separator(app)?,
-                    &PredefinedMenuItem::services(app, None)?,
-                    &PredefinedMenuItem::separator(app)?,
-                    &PredefinedMenuItem::hide(app, None)?,
-                    &PredefinedMenuItem::hide_others(app, None)?,
-                    &PredefinedMenuItem::show_all(app, None)?,
-                    &PredefinedMenuItem::separator(app)?,
-                    &MenuItem::with_id(app, QUIT, "Quit Editor", true, Some("CmdOrCtrl+Q"))?,
-                ],
-            )?,
+            &editor,
             &Submenu::with_items(
                 app,
                 "Edit",
@@ -218,13 +224,11 @@ fn open_window(app: &AppHandle) -> tauri::Result<()> {
             }
             true
         });
+    #[cfg(target_os = "macos")]
+    let builder = builder.initialization_script(include_str!("print.js"));
     #[cfg(feature = "probe")]
     let builder = probe::attach(builder);
-    let _window = builder.build()?;
-    #[cfg(target_os = "macos")]
-    _window.with_webview(|webview| {
-        print::enable(unsafe { &*webview.inner().cast::<objc2_web_kit::WKWebView>() });
-    })?;
+    builder.build()?;
     Ok(())
 }
 
@@ -255,6 +259,8 @@ fn main() {
             disk::disk_rename,
             disk::disk_read,
             disk::disk_write,
+            #[cfg(target_os = "macos")]
+            print::print_note,
             #[cfg(feature = "probe")]
             probe::probe_report,
             #[cfg(feature = "probe")]
