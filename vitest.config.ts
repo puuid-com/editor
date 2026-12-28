@@ -7,6 +7,7 @@ import { playwright } from '@vitest/browser-playwright'
 const browser = ['src/**/*.browser.test.tsx']
 /** Logic that never touches the page, so its tests skip jsdom. */
 const logic = [
+  'scripts/app/*.test.ts',
   'src/lib/!(md-center).test.ts',
   'src/lib/{convert,csv,flat,json,sql,xml}/*.test.ts',
   'src/lib/zpl/!(integration).test.ts',

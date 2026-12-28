@@ -1,5 +1,11 @@
 # Changelog
 
+## [2.28.1] - 2026-12-27
+
+### Changed
+
+- Windows releases are prepared for automatic submission to the Microsoft Store. If you installed Editor from the Store, you’ll get new versions there after Microsoft approves them.
+
 ## [2.28.0] - 2026-12-27
 
 ### Added

@@ -1,0 +1,78 @@
+# Keep the Store's submission separate from the App build. A newer push can
+# cancel a build, but must never interrupt an upload to Partner Center.
+name: Microsoft Store
+
+on:
+  workflow_run:
+    workflows: [App]
+    branches: [main]
+    types: [completed]
+  # Retry the newest release when an earlier one is still in certification.
+  schedule:
+    - cron: '23 */6 * * *'
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  contents: read
+
+concurrency:
+  group: editor-microsoft-store
+  cancel-in-progress: false
+
+jobs:
+  submit:
+    if: >-
+      github.repository == 'puuid-com/editor' && github.ref == 'refs/heads/main' &&
+      (github.event_name != 'workflow_run' ||
+       (github.event.workflow_run.conclusion == 'success' &&
+        github.event.workflow_run.head_repository.full_name == github.repository &&
+        github.event.workflow_run.head_sha == github.sha))
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: package.json
+      - name: Check whether the Store needs this version
+        id: check
+        env:
+          PARTNER_CENTER_TENANT_ID: ${{ secrets.PARTNER_CENTER_TENANT_ID }}
+          PARTNER_CENTER_CLIENT_ID: ${{ secrets.PARTNER_CENTER_CLIENT_ID }}
+          PARTNER_CENTER_CLIENT_SECRET: ${{ secrets.PARTNER_CENTER_CLIENT_SECRET }}
+        run: bun scripts/app/microsoft-store.ts check
+
+      # The artifact ZIP is already in Microsoft's format. Only take the one
+      # made by a successful main release of the exact commit checked out.
+      - name: Fetch the tested MSIX
+        if: steps.check.outputs.submit == 'true'
+        id: package
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          run_id=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/app.yml/runs?branch=main&status=success&head_sha=$GITHUB_SHA" \
+            --jq '[.workflow_runs[] | select(.head_repository.full_name == "puuid-com/editor" and (.event == "push" or .event == "workflow_dispatch"))][0].id // empty')
+          if [[ -z "$run_id" ]]; then
+            echo "::notice::Waiting for a successful App release of $GITHUB_SHA."
+            exit 0
+          fi
+          asset=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run_id/artifacts?name=microsoft-store" \
+            --jq '[.artifacts[] | select(.expired == false)][0]')
+          id=$(jq -er '.id' <<< "$asset")
+          digest=$(jq -er '.digest | sub("^sha256:"; "")' <<< "$asset")
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip" > "$RUNNER_TEMP/store.zip"
+          test "$(sha256sum "$RUNNER_TEMP/store.zip" | cut -d ' ' -f1)" = "$digest"
+          version=$(bun -p "require('./package.json').version")
+          test "$(unzip -Z1 "$RUNNER_TEMP/store.zip")" = "Editor_${version}_x64.msix"
+          echo "verified=true" >> "$GITHUB_OUTPUT"
+
+      - name: Submit to Microsoft for certification
+        if: steps.package.outputs.verified == 'true'
+        env:
+          PARTNER_CENTER_TENANT_ID: ${{ secrets.PARTNER_CENTER_TENANT_ID }}
+          PARTNER_CENTER_CLIENT_ID: ${{ secrets.PARTNER_CENTER_CLIENT_ID }}
+          PARTNER_CENTER_CLIENT_SECRET: ${{ secrets.PARTNER_CENTER_CLIENT_SECRET }}
+        run: bun scripts/app/microsoft-store.ts submit "$RUNNER_TEMP/store.zip"

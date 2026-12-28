@@ -1,6 +1,24 @@
 # Microsoft Store
 
-What to enter for [Puuid/Editor](https://apps.microsoft.com/detail/9PLV2Q1R9PHV) in Partner Center. The package is the `microsoft-store` file of a release's [App workflow](https://github.com/puuid-com/editor/actions/workflows/app.yml). Every release makes one, but it only reaches the Store when someone uploads it there.
+[Puuid/Editor](https://apps.microsoft.com/detail/9PLV2Q1R9PHV) gets updates through the Microsoft Store. The [App workflow](https://github.com/puuid-com/editor/actions/workflows/app.yml) builds and tests the MSIX on Windows. The [Microsoft Store workflow](https://github.com/puuid-com/editor/actions/workflows/microsoft-store.yml) submits that same package for certification after App succeeds on `main`. Microsoft publishes it after approval.
+
+## Automatic updates
+
+The first version must already be published in Partner Center. To enable subsequent submissions, set up a dedicated application for GitHub Actions.
+
+1. In Partner Center, open **Account settings → Tenants**. Associate a tenant you administer or [create one](https://learn.microsoft.com/en-us/windows/apps/publish/partner-center/create-new-azure-ad-tenant). [Microsoft Entra ID Free](https://learn.microsoft.com/en-us/azure/cost-management-billing/manage/microsoft-entra-id-free) is sufficient.
+2. Sign in as a Partner Center manager who is a global admin of that tenant. Under **Account settings → User management → Microsoft Entra applications**, [create an application](https://learn.microsoft.com/en-us/windows/apps/publish/partner-center/manage-azure-ad-applications-in-partner-center) for Editor releases. Assign the **Manager** role for the developer program, as required by the [submission API](https://learn.microsoft.com/en-us/windows/uwp/monetize/create-and-manage-submissions-using-windows-store-services).
+3. Open the application and choose **Add new key**. Save the following [repository secrets](https://github.com/puuid-com/editor/settings/secrets/actions). Microsoft only shows the key value once. Replace it before it expires.
+
+| GitHub Actions secret          | Partner Center value |
+| ------------------------------ | -------------------- |
+| `PARTNER_CENTER_TENANT_ID`     | Tenant ID            |
+| `PARTNER_CENTER_CLIENT_ID`     | Client ID            |
+| `PARTNER_CENTER_CLIENT_SECRET` | Key value            |
+
+Until the secrets are set, the workflow skips submission. To submit the current release after setup, select **Run workflow** on `main`. The workflow keeps the published listing, pricing and availability, replaces only the x64 package and skips versions already in the Store.
+
+While Microsoft reviews a submission, the workflow waits and checks the latest release again every six hours. It never overwrites a pending draft. If a draft or failed submission blocks an update, check the run summary and Partner Center. Microsoft warns against editing API submissions in the dashboard.
 
 ## Pricing and availability
 
@@ -20,7 +38,7 @@ A utility, with no violence, sex, gambling, purchases, chat between people, loca
 
 ## Packages
 
-Upload `Editor_<version>_x64.msix`, for Windows 10 and 11 on computers.
+For a manual submission, download the `microsoft-store` artifact from a successful App run, unzip it and upload `Editor_<version>_x64.msix` for Windows 10 and 11 on computers.
 
 ## Submission options
 
