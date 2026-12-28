@@ -1,6 +1,7 @@
 import { useForm } from '@tanstack/react-form'
 import { useState } from 'react'
 
+import { focusFileName } from './rename-file'
 import { Button } from '#/components/ui/button'
 import {
   Dialog,
@@ -21,6 +22,8 @@ export interface NameRequest {
   key: string
   title: string
   name: string
+  /** Leave the extension out of the initial selection. */
+  renamingFile?: boolean
   /** Resolves false to keep the dialog open, marked invalid. */
   submit: (name: string) => Promise<boolean>
 }
@@ -39,7 +42,10 @@ export function NameDialog({
         if (!open) onClose()
       }}
     >
-      <DialogContent className="sm:max-w-sm">
+      <DialogContent
+        className="sm:max-w-sm"
+        onOpenAutoFocus={request?.renamingFile ? focusFileName : undefined}
+      >
         {request && (
           <NameForm key={request.key} request={request} done={onClose} />
         )}

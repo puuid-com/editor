@@ -37,6 +37,7 @@ import {
 import {
   activeRowClass,
   nestClass,
+  renameOnF2,
   rowButtonClass,
   rowClass,
   scrollToRow,
@@ -169,6 +170,7 @@ function browserRequest(edit: Edit): NameRequest {
         ? m.explorer_new_folder()
         : m.file_new(),
     name: edit.name,
+    renamingFile: edit.kind === 'file' && !!edit.id,
     submit: async (name) => {
       if (edit.kind === 'folder')
         return saveFolder(name, edit.parentId, edit.id)
@@ -890,7 +892,13 @@ function FolderTree({
               onContextMenu={explorer.openRowMenu(folder.id)}
             >
               <CollapsibleTrigger asChild>
-                <Button variant="ghost" className={rowButtonClass}>
+                <Button
+                  variant="ghost"
+                  className={rowButtonClass}
+                  {...renameOnF2(() =>
+                    explorer.edit({ ...folder, kind: 'folder' }),
+                  )}
+                >
                   {collapsed.has(folder.id) ? (
                     <IconChevronRight />
                   ) : (
@@ -964,6 +972,7 @@ function FileRow({
         title={`${folderPath(file.folderId)} / ${file.name}`}
         onClick={() => explorer.open(file.id)}
         onDoubleClick={() => explorer.edit(entry)}
+        {...renameOnF2(() => explorer.edit(entry))}
       >
         <FileIcon file={file} />
         <span className="truncate">{file.name}</span>

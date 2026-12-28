@@ -1230,6 +1230,8 @@
   "shortcuts_tabs": "Tabs",
   "shortcuts_compare": "Comparing tabs",
   "shortcuts_save": "Save",
+  "shortcuts_rename": "Rename file or folder",
+  "shortcuts_tab_close": "Close tab",
   "shortcuts_tab_previous": "Previous tab",
   "shortcuts_tab_next": "Next tab",
   "shortcuts_panel_toggle": "Show or hide side panel",

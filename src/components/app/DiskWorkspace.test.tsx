@@ -1,11 +1,13 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen } from '@testing-library/react'
-import { describe, expect, it } from 'vitest'
+import { fireEvent, render, screen } from '@testing-library/react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { DiskWorkspace } from './DiskWorkspace'
 import { TooltipProvider } from '#/components/ui/tooltip'
 import type { DiskRoot } from '#/lib/store/disk'
 import { fakeFolder } from '#/test/fake-fs'
+
+afterEach(() => vi.unstubAllGlobals())
 
 function show(
   tree: Parameters<typeof fakeFolder>[1],
@@ -19,6 +21,7 @@ function show(
     handle: fakeFolder('Notes', tree).handle,
     access: 'granted',
   }
+  const askName = vi.fn()
   render(
     <QueryClientProvider client={new QueryClient()}>
       <TooltipProvider>
@@ -27,12 +30,13 @@ function show(
           tabs={tabs}
           activeId={activeId}
           search={search}
-          askName={() => undefined}
+          askName={askName}
           onOpened={() => undefined}
         />
       </TooltipProvider>
     </QueryClientProvider>,
   )
+  return askName
 }
 
 const notes = {
@@ -78,6 +82,29 @@ describe('an Obsidian vault in the explorer', () => {
 })
 
 describe('the active tab in the explorer', () => {
+  it('renames a focused file or folder even when another tab is open in the app', async () => {
+    vi.stubGlobal('editorDesktop', {})
+    const askName = show(notes, '', new Map([['Plan.md', 'tab']]), 'tab')
+    for (const name of ['Archive', 'Plan.md']) {
+      const row = await screen.findByRole('button', { name })
+      if (name === 'Archive') {
+        fireEvent.click(row)
+        expect(row).toHaveFocus()
+      }
+      expect(fireEvent.keyDown(row, { key: 'F2', code: 'F2' })).toBe(false)
+      expect(askName).toHaveBeenLastCalledWith(
+        expect.objectContaining({ name }),
+      )
+    }
+  })
+
+  it('keeps the website’s F2 binding on the active tab', async () => {
+    const askName = show(notes)
+    const row = await screen.findByRole('button', { name: 'Archive' })
+    expect(fireEvent.keyDown(row, { key: 'F2', code: 'F2' })).toBe(true)
+    expect(askName).not.toHaveBeenCalled()
+  })
+
   it('opens the folders down to its file', async () => {
     show(
       { invoices: { '2026': { 'order.xml': '' } }, 'rates.json': '' },

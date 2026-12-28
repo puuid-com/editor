@@ -2,14 +2,19 @@ import { fireEvent, render } from '@testing-library/react'
 import { useSelector } from '@tanstack/react-store'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { newFile, newJsonFile } from './files'
+import { closeTabs, newFile, newJsonFile } from './files'
+import { closeSettings, openSettings, settingsTab } from './settings-tab'
 import { askRename, setPalette, setTabListOpen, uiStore } from './ui-store'
 import { searchStore } from './search-store'
 import { useAppShortcuts } from './use-app-shortcuts'
 import { redoActive, undoActive } from '#/components/editor/actions'
 import { sessionStore, setActive, setPanelOpen } from '#/lib/store/session'
 
-vi.mock('./files', () => ({ newFile: vi.fn(), newJsonFile: vi.fn() }))
+vi.mock('./files', () => ({
+  newFile: vi.fn(() => 'new'),
+  newJsonFile: vi.fn(),
+  closeTabs: vi.fn(async () => {}),
+}))
 vi.mock('#/components/editor/actions', () => ({
   undoActive: vi.fn(),
   redoActive: vi.fn(),
@@ -19,12 +24,20 @@ const onOpenFromDisk = vi.fn()
 
 function Harness({ children }: { children?: React.ReactNode }) {
   const activeId = useSelector(sessionStore, (s) => s.activeId) ?? 'a'
-  useAppShortcuts({ activeId, fileIds: ['a', 'b', 'c'], onOpenFromDisk })
+  const settingsShown = useSelector(settingsTab, (s) => s.active)
+  useAppShortcuts({
+    activeId,
+    settingsShown,
+    fileIds: ['a', 'b', 'c'],
+    onOpenFromDisk,
+  })
   return <>{children}</>
 }
 
 afterEach(() => {
   vi.clearAllMocks()
+  vi.unstubAllGlobals()
+  closeSettings()
   askRename(null)
   setPalette(null)
   setTabListOpen(false)
@@ -33,6 +46,69 @@ afterEach(() => {
 })
 
 describe('useAppShortcuts', () => {
+  const create = { key: 'n', code: 'KeyN', ctrlKey: true }
+  const close = { key: 'w', code: 'KeyW', ctrlKey: true }
+  const commands = { key: 'P', code: 'KeyP', ctrlKey: true, shiftKey: true }
+
+  it('leaves desktop keys to the browser on the website', () => {
+    render(<Harness />)
+    for (const keys of [create, close, commands])
+      expect(fireEvent.keyDown(document, keys)).toBe(true)
+    expect(newFile).not.toHaveBeenCalled()
+    expect(closeTabs).not.toHaveBeenCalled()
+    expect(uiStore.state.palette).toBeNull()
+  })
+
+  it('creates and closes just one tab from the editor and opens commands in the app', () => {
+    vi.stubGlobal('editorDesktop', {})
+    const { getByTestId } = render(
+      <Harness>
+        <div data-testid="editor" contentEditable />
+      </Harness>,
+    )
+    const editor = getByTestId('editor')
+    for (const keys of [create, close, commands]) {
+      expect(fireEvent.keyDown(editor, keys)).toBe(false)
+      fireEvent.keyDown(editor, { ...keys, repeat: true })
+    }
+    expect(newFile).toHaveBeenCalledOnce()
+    expect(closeTabs).toHaveBeenCalledExactlyOnceWith(['a'], expect.any(Array))
+    expect(uiStore.state.palette).toBe('commands')
+    fireEvent.keyDown(editor, commands)
+    expect(uiStore.state.palette).toBeNull()
+  })
+
+  it('closes settings without closing or renaming the file behind them', () => {
+    vi.stubGlobal('editorDesktop', {})
+    openSettings()
+    render(<Harness />)
+    fireEvent.keyDown(document, { key: 'F2', code: 'F2' })
+    expect(uiStore.state.renameId).toBeNull()
+    fireEvent.keyDown(document, close)
+    expect(settingsTab.state.open).toBe(false)
+    expect(closeTabs).not.toHaveBeenCalled()
+  })
+
+  it.each(['dialog', 'alertdialog'])(
+    'leaves files alone under a %s',
+    (role) => {
+      vi.stubGlobal('editorDesktop', {})
+      const { getByRole } = render(
+        <Harness>
+          <div role={role}>
+            <button type="button">Cancel</button>
+          </div>
+        </Harness>,
+      )
+      for (const keys of [create, close, commands, { key: 'F2', code: 'F2' }])
+        fireEvent.keyDown(getByRole('button'), keys)
+      expect(newFile).not.toHaveBeenCalled()
+      expect(closeTabs).not.toHaveBeenCalled()
+      expect(uiStore.state.palette).toBeNull()
+      expect(uiStore.state.renameId).toBeNull()
+    },
+  )
+
   it('renames the active file with F2, even from the editor', () => {
     const { getByTestId } = render(
       <Harness>

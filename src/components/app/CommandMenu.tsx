@@ -131,9 +131,10 @@ import {
 import { Kbd } from '#/components/ui/kbd'
 import { useCanOpenFolders } from '#/hooks/use-can-open-folders'
 import { useCanWriteDisk } from '#/hooks/use-can-write-disk'
+import { useDesktop } from '#/hooks/use-desktop'
 import type { WorkspaceFile } from '#/hooks/use-files'
 import { useActiveProfile, useProfiles } from '#/hooks/use-profiles'
-import { profileShortcuts, shortcuts } from '#/lib/shortcuts'
+import { desktopShortcuts, profileShortcuts, shortcuts } from '#/lib/shortcuts'
 import { ShortcutKeys } from './ShortcutKeys'
 import { sessionStore, setActive } from '#/lib/store/session'
 import { joinPanes, setZoomed } from './panes'
@@ -1179,6 +1180,7 @@ function Workspace({
 }) {
   const split = useSelector(sessionStore, (s) => (s.panes?.length ?? 0) > 1)
   const zoomed = useSelector(sessionStore, (s) => !!s.zoomed)
+  const app = useDesktop()
   const canOpenFolders = useCanOpenFolders()
   const codeFont = useSelector(editorPrefs, (s) => s.codeFont)
   const codeSize = useSelector(editorPrefs, (s) => s.codeSize)
@@ -1205,7 +1207,9 @@ function Workspace({
           <IconFilePlus />
           {m.file_new()}
           <CommandShortcut>
-            <ShortcutKeys shortcut={shortcuts.newFile} />
+            <ShortcutKeys
+              shortcut={app ? desktopShortcuts.newFile : shortcuts.newFile}
+            />
           </CommandShortcut>
         </CommandItem>
         <CommandItem onSelect={() => run(newZplFile)}>

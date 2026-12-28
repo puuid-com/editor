@@ -11,8 +11,9 @@ import {
   DialogTitle,
 } from '#/components/ui/dialog'
 import { Kbd } from '#/components/ui/kbd'
+import { useDesktop } from '#/hooks/use-desktop'
 import { isMac } from '#/lib/platform'
-import { profileShortcuts, shortcuts } from '#/lib/shortcuts'
+import { desktopShortcuts, profileShortcuts, shortcuts } from '#/lib/shortcuts'
 import type { Shortcut } from '#/lib/shortcuts'
 import { m } from '#/paraglide/messages'
 
@@ -29,15 +30,20 @@ interface Group {
   rows: Array<Row>
 }
 
-function groups(): Array<Group> {
+function groups(app: boolean): Array<Group> {
   return [
     {
       title: m.shortcuts_general(),
       rows: [
         {
           label: m.palette_title(),
-          keys: [shortcuts.palette, shortcuts.quickOpen],
+          keys: app
+            ? [desktopShortcuts.palette, shortcuts.palette]
+            : [shortcuts.palette, shortcuts.quickOpen],
         },
+        ...(app
+          ? [{ label: m.palette_open(), keys: [shortcuts.quickOpen] }]
+          : []),
         { label: m.find_in_files(), keys: [shortcuts.findInFiles] },
         { label: m.shortcuts_panel_toggle(), keys: [shortcuts.togglePanel] },
         { label: m.word_wrap_toggle(), keys: [shortcuts.wordWrap] },
@@ -46,12 +52,20 @@ function groups(): Array<Group> {
     {
       title: m.palette_file(),
       rows: [
-        { label: m.file_new(), keys: [shortcuts.newFile] },
+        {
+          label: m.file_new(),
+          keys: app
+            ? [desktopShortcuts.newFile, shortcuts.newFile]
+            : [shortcuts.newFile],
+        },
         { label: m.file_new_json(), keys: [shortcuts.newJsonFile] },
         { label: m.file_open_disk(), keys: [shortcuts.openFile] },
         { label: m.shortcuts_save(), keys: [shortcuts.save] },
         { label: m.file_save_disk(), keys: [shortcuts.saveAs] },
-        { label: m.file_rename(), keys: [shortcuts.rename] },
+        {
+          label: app ? m.shortcuts_rename() : m.file_rename(),
+          keys: [shortcuts.rename],
+        },
       ],
     },
     {
@@ -77,6 +91,14 @@ function groups(): Array<Group> {
     {
       title: m.shortcuts_tabs(),
       rows: [
+        ...(app
+          ? [
+              {
+                label: m.shortcuts_tab_close(),
+                keys: [desktopShortcuts.closeTab],
+              },
+            ]
+          : []),
         { label: m.shortcuts_tab_previous(), keys: [shortcuts.previousTab] },
         { label: m.shortcuts_tab_next(), keys: [shortcuts.nextTab] },
         { label: m.tabs_list(), keys: [shortcuts.tabList] },
@@ -106,6 +128,7 @@ function groups(): Array<Group> {
 /** Every keyboard shortcut, grouped as in the command menu. */
 export function ShortcutsDialog() {
   const open = useSelector(uiStore, (s) => s.shortcutsOpen)
+  const app = useDesktop()
 
   return (
     <Dialog open={open} onOpenChange={setShortcutsOpen}>
@@ -115,7 +138,7 @@ export function ShortcutsDialog() {
           <DialogDescription>{m.shortcuts_description()}</DialogDescription>
         </DialogHeader>
         <div className="grid gap-x-8 gap-y-6 md:grid-cols-2">
-          {groups().map((group) => (
+          {groups(!!app).map((group) => (
             <section key={group.title} className="min-w-0">
               <h3 className="mb-1 text-xs font-medium text-muted-foreground">
                 {group.title}

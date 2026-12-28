@@ -87,16 +87,15 @@ export function EditorApp() {
     else inputRef.current?.click()
   }
 
+  // Settings can cover a file in one pane while another pane has the focus.
+  const settingsShown = settingsCover(settings, activeId, wide ? panes : [])
   useAppShortcuts({
     activeId,
+    settingsShown,
     fileIds:
       (wide && paneOfFile(panes, activeId)?.fileIds) || files.map((f) => f.id),
     onOpenFromDisk: openFromDisk,
   })
-
-  // The bottom bar is about the focused file, so it empties while the
-  // settings page covers that file.
-  const settingsShown = settingsCover(settings, activeId, wide ? panes : [])
 
   return (
     <SidebarProvider

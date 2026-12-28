@@ -1,5 +1,13 @@
 # Changelog
 
+## [2.28.0] - 2026-12-27
+
+### Added
+
+- In the desktop app, press ⌘N on Mac or Ctrl+N on Windows to start an untitled file. Press ⌘S or Ctrl+S when you’re ready to choose where to save it.
+- Press F2 in the app’s Explorer to rename the focused file or folder, even if a different file is open. In the editor, F2 still renames the active file.
+- Close the current tab with ⌘W or Ctrl+W and open the command menu with ⇧⌘P or Ctrl+Shift+P. The website keeps its usual shortcuts.
+
 ## [2.27.2] - 2026-12-26
 
 ### Changed

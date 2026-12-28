@@ -2,17 +2,25 @@ import { useHotkey, useHotkeys } from '@tanstack/react-hotkeys'
 
 import { newFile, newJsonFile } from './files'
 import { openSearch } from './search-store'
-import { askRename, setPalette, setTabListOpen, uiStore } from './ui-store'
+import { closeSettings, setSettingsActive } from './settings-tab'
+import {
+  askRename,
+  closeTab,
+  setPalette,
+  setTabListOpen,
+  uiStore,
+} from './ui-store'
 import { redoActive, undoActive } from '#/components/editor/actions'
-import { getFileView } from '#/components/editor/editor-store'
+import { focusFileView, getFileView } from '#/components/editor/editor-store'
 import { openFind, openReplace } from '#/components/editor/find'
 import { toggleWordWrap } from '#/components/editor/word-wrap'
 import {
   switchToNextProfile,
   switchToProfileAt,
 } from '#/components/profiles/actions'
+import { useDesktop } from '#/hooks/use-desktop'
 import { isMac } from '#/lib/platform'
-import { profileShortcuts, shortcuts } from '#/lib/shortcuts'
+import { desktopShortcuts, profileShortcuts, shortcuts } from '#/lib/shortcuts'
 import { sessionStore, setActive, setPanelOpen } from '#/lib/store/session'
 import type { EditorView } from '@codemirror/view'
 
@@ -25,19 +33,58 @@ function togglePalette() {
   setPalette(uiStore.state.palette ? null : 'commands')
 }
 
+const dialogOpen = () =>
+  !!document.querySelector('[role="dialog"], [role="alertdialog"]')
+
+/** Don't act behind a dialog or close several tabs with one held key. */
+function takeDesktopKey(event: KeyboardEvent, closingPalette = false) {
+  if (event.defaultPrevented || event.isComposing) return false
+  event.preventDefault()
+  return !event.repeat && (closingPalette || !dialogOpen())
+}
+
 /** Page-wide shortcuts for the editor screen. */
 export function useAppShortcuts({
   activeId,
+  settingsShown = false,
   fileIds = [],
   onOpenFromDisk,
   onTogglePanel = () => setPanelOpen(!sessionStore.state.panelOpen),
 }: {
   activeId: string | null
+  settingsShown?: boolean
   /** The open tabs, in order. */
   fileIds?: ReadonlyArray<string>
   onOpenFromDisk: () => void
   onTogglePanel?: () => void
 }) {
+  const app = useDesktop()
+  const desktopOptions = { enabled: !!app, preventDefault: false }
+  useHotkey(
+    desktopShortcuts.newFile.hotkey,
+    (event) => {
+      if (!takeDesktopKey(event)) return
+      if (settingsShown) setSettingsActive(false)
+      focusFileView(newFile())
+    },
+    desktopOptions,
+  )
+  useHotkey(
+    desktopShortcuts.closeTab.hotkey,
+    (event) => {
+      if (!takeDesktopKey(event)) return
+      if (settingsShown) closeSettings()
+      else if (activeId) closeTab(activeId)
+    },
+    desktopOptions,
+  )
+  useHotkey(
+    desktopShortcuts.palette.hotkey,
+    (event) => {
+      if (takeDesktopKey(event, !!uiStore.state.palette)) togglePalette()
+    },
+    desktopOptions,
+  )
   useHotkey(shortcuts.palette.hotkey, togglePalette)
   // VS Code's Quick Open; the command menu lists the open files first.
   useHotkey(shortcuts.quickOpen.hotkey, togglePalette)
@@ -122,8 +169,12 @@ export function useAppShortcuts({
     shortcuts.rename.hotkey,
     (e) => {
       if (e.defaultPrevented || !activeId) return
-      const target = e.target as HTMLElement
-      if (target.closest('input, textarea, select')) return
+      if (app && (settingsShown || dialogOpen() || e.repeat)) return
+      if (
+        e.target instanceof Element &&
+        e.target.closest('input, textarea, select')
+      )
+        return
       e.preventDefault()
       askRename(activeId)
     },

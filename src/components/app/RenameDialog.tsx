@@ -2,7 +2,7 @@ import { useForm } from '@tanstack/react-form'
 import { useQueryClient } from '@tanstack/react-query'
 import { useSelector } from '@tanstack/react-store'
 
-import { renameAnywhere } from './rename-file'
+import { focusFileName, renameAnywhere, selectBaseName } from './rename-file'
 import { askRename, uiStore } from './ui-store'
 import { Button } from '#/components/ui/button'
 import {
@@ -29,7 +29,7 @@ export function RenameDialog() {
         if (!open) askRename(null)
       }}
     >
-      <DialogContent className="sm:max-w-sm">
+      <DialogContent className="sm:max-w-sm" onOpenAutoFocus={focusFileName}>
         {file && <RenameForm key={file.id} id={file.id} name={file.name} />}
       </DialogContent>
     </Dialog>
@@ -71,13 +71,7 @@ function RenameForm({ id, name }: { id: string; name: string }) {
             <Input
               id="rename-file"
               autoFocus
-              onFocus={(e) => {
-                const dot = e.target.value.lastIndexOf('.')
-                e.target.setSelectionRange(
-                  0,
-                  dot > 0 ? dot : e.target.value.length,
-                )
-              }}
+              onFocus={(e) => selectBaseName(e.target)}
               value={field.state.value}
               aria-invalid={field.state.meta.errors.length > 0}
               onChange={(e) => field.handleChange(e.target.value)}

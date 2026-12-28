@@ -109,7 +109,12 @@ import { CODE_FONT_PROPERTY, codeFonts, codeSizes } from '#/lib/code-font'
 import { LANGUAGE_EXTENSIONS } from '#/lib/languages'
 import { HIGHLIGHT_PRESETS, highlightCss } from '#/lib/store/colors'
 import type { HighlightPreset } from '#/lib/store/colors'
-import { shortcutKeys, shortcutLabel, shortcuts } from '#/lib/shortcuts'
+import {
+  desktopShortcuts,
+  shortcutKeys,
+  shortcutLabel,
+  shortcuts,
+} from '#/lib/shortcuts'
 import type { Shortcut } from '#/lib/shortcuts'
 import { cn } from '#/lib/utils'
 import { m } from '#/paraglide/messages'
@@ -6521,6 +6526,32 @@ function FileToolbar() {
 }
 
 export const previews: Record<string, ComponentType> = {
+  '2.28.0': () => (
+    <Figure>
+      <Shot>
+        <div className="flex items-center gap-2 border-b bg-muted/50 px-4 py-2.5 text-sm font-medium">
+          <IconKeyboard className="size-4 text-muted-foreground" />
+          {m.shortcuts_title()}
+        </div>
+        <div className="divide-y px-4">
+          {[
+            { label: m.file_new(), shortcut: desktopShortcuts.newFile },
+            { label: m.shortcuts_rename(), shortcut: shortcuts.rename },
+            {
+              label: m.shortcuts_tab_close(),
+              shortcut: desktopShortcuts.closeTab,
+            },
+            { label: m.palette_title(), shortcut: desktopShortcuts.palette },
+          ].map(({ label, shortcut }) => (
+            <div key={label} className="flex items-center gap-3 py-2">
+              {label}
+              <Keys shortcut={shortcut} />
+            </div>
+          ))}
+        </div>
+      </Shot>
+    </Figure>
+  ),
   '2.27.0': () => (
     <Figure>
       <Shot>

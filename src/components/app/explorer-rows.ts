@@ -1,4 +1,30 @@
+import { matchesKeyboardEvent } from '@tanstack/react-hotkeys'
+import { desktop } from '#/lib/desktop'
+import { shortcuts } from '#/lib/shortcuts'
+
 // Row styles and behaviour every workspace of the explorer shares.
+
+/** On desktop, the focused row gets F2 before the active tab does. */
+export function renameOnF2(rename: () => void) {
+  if (!desktop()) return
+  return {
+    'aria-keyshortcuts': shortcuts.rename.hotkey,
+    // WebKit doesn't focus clicked buttons. Otherwise F2 after a click on
+    // a folder would rename the open tab instead.
+    onClickCapture: (event: React.MouseEvent<HTMLButtonElement>) => {
+      event.currentTarget.focus({ preventScroll: true })
+    },
+    onKeyDown: (event: React.KeyboardEvent) => {
+      if (
+        event.defaultPrevented ||
+        !matchesKeyboardEvent(event.nativeEvent, shortcuts.rename.hotkey)
+      )
+        return
+      event.preventDefault()
+      if (!event.repeat) rename()
+    },
+  }
+}
 
 /** A tree row owns its hover and selected colors; the buttons inside stay flat. */
 export const rowClass =

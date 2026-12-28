@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest'
 
-import { profileShortcuts, shortcutKeys, shortcuts } from './shortcuts'
+import {
+  desktopShortcuts,
+  profileShortcuts,
+  shortcutKeys,
+  shortcuts,
+} from './shortcuts'
 
 describe('shortcuts', () => {
   it('names editor shortcuts the way CodeMirror reads them', () => {
@@ -16,7 +21,11 @@ describe('shortcuts', () => {
   })
 
   it('uses each binding once', () => {
-    const all = [...Object.values(shortcuts), ...profileShortcuts]
+    const all = [
+      ...Object.values(shortcuts),
+      ...Object.values(desktopShortcuts),
+      ...profileShortcuts,
+    ]
     const hotkeys = all.map((shortcut) => shortcut.hotkey)
     expect(new Set(hotkeys).size).toBe(hotkeys.length)
   })

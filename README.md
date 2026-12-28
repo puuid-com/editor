@@ -94,6 +94,19 @@ Get it from [Releases](https://github.com/puuid-com/editor/releases): the `.dmg`
 - **macOS:** drag Editor to Applications and open it, then choose **Open Anyway** in System Settings → Privacy & Security.
 - **Windows:** choose **More info**, then **Run anyway**.
 
+### File shortcuts in the app
+
+| Action                                                                          | macOS | Windows      |
+| ------------------------------------------------------------------------------- | ----- | ------------ |
+| Start an untitled file                                                          | ⌘N    | Ctrl+N       |
+| Open a file                                                                     | ⌘O    | Ctrl+O       |
+| Save, choosing a location the first time                                        | ⌘S    | Ctrl+S       |
+| Rename the focused file or folder in Explorer, or the active file in the editor | F2    | F2           |
+| Close the current tab                                                           | ⌘W    | Ctrl+W       |
+| Open the command menu                                                           | ⇧⌘P   | Ctrl+Shift+P |
+
+The app also accepts the website’s shortcuts. Select the keyboard icon at the bottom of the sidebar for the full list.
+
 ### Build the app
 
 Needs Rust and Xcode's command line tools. `bun run app:start` builds the site and the app, then opens it from `src-tauri/target/release/bundle/macos/Editor.app`. On Windows, `build-ui.ts` doesn't run; the workflow builds the pages on Linux.

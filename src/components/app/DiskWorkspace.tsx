@@ -40,6 +40,7 @@ import {
 import {
   activeRowClass,
   nestClass,
+  renameOnF2,
   rowButtonClass,
   rowClass,
   scrollToRow,
@@ -191,6 +192,7 @@ export function DiskWorkspace({
         key: `rename:${root.id}/${entry.path}`,
         title: m.file_rename(),
         name: entry.name,
+        renamingFile: entry.kind === 'file',
         submit: async (name) => {
           const done = await renameDiskEntry(root, entry, name)
           if (done) await refresh()
@@ -318,7 +320,11 @@ function DirectoryRow({ tree, entry }: { tree: Tree; entry: DiskEntry }) {
     >
       <div className={rowClass}>
         <CollapsibleTrigger asChild>
-          <Button variant="ghost" className={rowButtonClass}>
+          <Button
+            variant="ghost"
+            className={rowButtonClass}
+            {...renameOnF2(() => tree.rename(entry))}
+          >
             {open ? <IconChevronDown /> : <IconChevronRight />}
             <IconFolder />
             <span className="truncate">{entry.name}</span>
@@ -405,6 +411,7 @@ function FileRow({
         aria-disabled={!editable || undefined}
         title={editable ? title : `${title}\n${m.folder_unsupported_file()}`}
         onClick={editable ? () => tree.open(entry) : undefined}
+        {...renameOnF2(() => tree.rename(entry))}
       >
         <FileIcon
           file={{ name: entry.name, empty: false, supported: editable }}

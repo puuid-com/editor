@@ -7,8 +7,6 @@ import type { HotkeyChord } from '@tanstack/react-hotkeys'
 // the `hotkey`; editor shortcuts are bound in the CodeMirror keymap with `key`
 // instead. How they look comes from the same binding, so the labels follow the
 // platform: ⌥⇧⌘N on macOS, Ctrl+Alt+Shift+N elsewhere.
-// Browsers keep ⌘N and ⌘W for themselves, so file shortcuts that VS Code puts
-// there use the same keys as VS Code for the Web instead.
 
 export interface Shortcut {
   hotkey: HotkeyChord
@@ -68,6 +66,13 @@ export const shortcuts = {
   // As in VS Code's diff editor.
   nextChange: { hotkey: 'F7' },
   previousChange: { hotkey: 'Shift+F7' },
+} satisfies Record<string, Shortcut>
+
+/** VS Code bindings the browser can reserve. The app keeps the web keys too. */
+export const desktopShortcuts = {
+  newFile: { hotkey: 'Mod+N' },
+  closeTab: { hotkey: 'Mod+W' },
+  palette: { hotkey: 'Mod+Shift+P' },
 } satisfies Record<string, Shortcut>
 
 /** ⌥⌘1 to ⌥⌘9 switch the current file to the profile in that position. */

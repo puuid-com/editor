@@ -16,8 +16,9 @@ import { focusFileView } from '#/components/editor/editor-store'
 import { hlStyle } from '#/components/highlights/hl-style'
 import { Tabs, TabsList, TabsTrigger } from '#/components/ui/tabs'
 import { useProfiles } from '#/hooks/use-profiles'
+import { useDesktop } from '#/hooks/use-desktop'
 import { useScrollEdges } from '#/hooks/use-scroll-edges'
-import { shortcuts } from '#/lib/shortcuts'
+import { desktopShortcuts, shortcuts } from '#/lib/shortcuts'
 import { profileCss, resolveProfile } from '#/lib/store/profiles'
 import { setActive } from '#/lib/store/session'
 import { cn } from '#/lib/utils'
@@ -90,6 +91,7 @@ export function TabStrip({
   /** The settings tab is picked rather than `activeId`. */
   settingsActive?: boolean
 }) {
+  const app = useDesktop()
   const [overId, setOverId] = useState<string | null>(null)
   // Focus that came from a press. Chrome can count it as keyboard focus
   // after typing, so the focus outline waits for a key in the strip.
@@ -242,7 +244,7 @@ export function TabStrip({
         {!narrow && (
           <ToolbarButton
             label={m.file_new()}
-            shortcut={shortcuts.newFile}
+            shortcut={app ? desktopShortcuts.newFile : shortcuts.newFile}
             size="icon-sm"
             onClick={newFile}
           >

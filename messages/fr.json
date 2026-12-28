@@ -1230,6 +1230,8 @@
   "shortcuts_tabs": "Onglets",
   "shortcuts_compare": "Comparaison d’onglets",
   "shortcuts_save": "Enregistrer",
+  "shortcuts_rename": "Renommer le fichier ou le dossier",
+  "shortcuts_tab_close": "Fermer l’onglet",
   "shortcuts_tab_previous": "Onglet précédent",
   "shortcuts_tab_next": "Onglet suivant",
   "shortcuts_panel_toggle": "Afficher ou masquer le panneau latéral",
