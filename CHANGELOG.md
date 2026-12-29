@@ -1,5 +1,21 @@
 # Changelog
 
+## [2.29.0] - 2026-12-28
+
+### Changed
+
+- Everything lines up. Text and icons start on the same edges, and the bars of side-by-side panes are the same height, so their lines meet across the window.
+- Every choice between a few options is now the same switch, with the picked one raised: Code, Split or Tree, what to search, and the choices in Settings.
+- Settings read down one column of names, with every control on the right.
+- Menus look the same whether they open from a button, a right-click or a list.
+- On phones, buttons, menus and settings are easier to tap.
+
+### Fixed
+
+- On narrow phones, the file bar no longer runs off the screen and hides the ⋯ button.
+- The outline that shows where you are with the keyboard is the same everywhere, and no longer cut off in the settings tabs on phones.
+- Lines in dialogs no longer stick out past the text, and the close button sits level with the title.
+
 ## [2.28.1] - 2026-12-27
 
 ### Changed

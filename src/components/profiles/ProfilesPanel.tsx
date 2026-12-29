@@ -2,6 +2,7 @@ import { IconCopy, IconPencil, IconPlus, IconTrash } from '@tabler/icons-react'
 
 import { switchProfile } from './actions'
 import { ProfileTag } from './ProfileTag'
+import { SettingGroup, settingRowClass } from '#/components/app/setting-rows'
 import { ShortcutKeys } from '#/components/app/ShortcutKeys'
 import { askDeleteProfile, setProfileDialog } from '#/components/app/ui-store'
 import { Button } from '#/components/ui/button'
@@ -30,7 +31,7 @@ export function ProfilesPanel() {
           <Label
             key={profile.id}
             htmlFor={`profile-${profile.id}`}
-            className="justify-between gap-4 px-3 py-2 leading-normal hover:bg-muted"
+            className={cn(settingRowClass, 'leading-normal hover:bg-muted')}
           >
             <span className="flex min-w-0 items-center gap-2">
               <RadioGroupItem id={`profile-${profile.id}`} value={profile.id} />
@@ -43,7 +44,7 @@ export function ProfilesPanel() {
         ))}
       </RadioGroup>
       <Separator />
-      <div className="flex flex-col py-1">
+      <SettingGroup>
         <PanelAction onClick={() => setProfileDialog({ mode: 'create' })}>
           <IconPlus />
           {m.profile_new()}
@@ -78,7 +79,7 @@ export function ProfilesPanel() {
             {m.profile_delete({ name: active.name })}
           </span>
         </PanelAction>
-      </div>
+      </SettingGroup>
     </>
   )
 }
@@ -91,7 +92,11 @@ function PanelAction({
     <Button
       variant="ghost"
       size="sm"
-      className={cn('justify-start px-3 font-normal', className)}
+      className={cn(
+        settingRowClass,
+        'justify-start gap-2 rounded-none font-normal',
+        className,
+      )}
       {...props}
     />
   )

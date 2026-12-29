@@ -56,7 +56,7 @@ export function InstallButton() {
       variant="ghost"
       size="sm"
       title={m.app_install_hint()}
-      className="gap-1.5 px-2 text-muted-foreground max-md:h-11"
+      className="gap-1.5 px-2 text-muted-foreground touch"
       onClick={installApp}
     >
       <IconDeviceDesktopDown />

@@ -144,8 +144,8 @@ export function DraftPane({ onOpenFromDisk }: { onOpenFromDisk: () => void }) {
       aria-label={name}
       className="flex h-full min-w-0 flex-col overflow-hidden bg-background"
     >
-      <header className="flex h-12 shrink-0 items-center gap-0.5 bg-chrome pr-1 shadow-[inset_0_-1px_0_var(--border)] md:h-9">
-        <SidebarTrigger className="shrink-0 text-muted-foreground max-md:size-11 md:hidden" />
+      <header className="flex h-tabs shrink-0 items-center gap-0.5 bg-chrome pr-1 line-b">
+        <SidebarTrigger className="shrink-0 text-muted-foreground touch md:hidden" />
         <span className="flex h-full max-w-60 min-w-0 items-center gap-2 border-r bg-background pr-4 pl-3 text-[13px] shadow-[inset_0_2px_0_var(--brand)] max-md:border-l max-md:pl-2 [&_svg]:size-4 [&_svg]:shrink-0">
           <FileIcon file={{ name, empty: !language }} />
           <span className="truncate">{name}</span>
@@ -153,7 +153,7 @@ export function DraftPane({ onOpenFromDisk }: { onOpenFromDisk: () => void }) {
         <span className="flex-1" />
         <CommandMenuButton />
       </header>
-      <div className="flex h-10 shrink-0 items-center gap-1 border-b bg-background px-2 max-md:h-12">
+      <div className="flex h-bar shrink-0 items-center gap-1 border-b bg-background px-2">
         <DraftType />
         <span className="flex-1" />
         <Button
@@ -183,7 +183,7 @@ export function DraftPane({ onOpenFromDisk }: { onOpenFromDisk: () => void }) {
 }
 
 const OPEN =
-  'h-7 gap-1.5 px-2 text-[12.5px] font-normal text-foreground/80 hover:text-foreground max-md:h-10 max-md:min-w-10 [&_svg]:text-muted-foreground'
+  'h-7 gap-1.5 px-2 text-[12.5px] font-normal text-foreground/80 hover:text-foreground touch [&_svg]:text-muted-foreground'
 
 /**
  * The type the file will get, where any file shows its own: picked from what

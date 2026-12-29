@@ -47,7 +47,7 @@ export function HighlightsBar() {
           <Button
             variant="ghost"
             size="xs"
-            className="shrink-0 gap-1.5 px-1.5 text-[11px] font-normal text-foreground max-md:h-11"
+            className="shrink-0 gap-1.5 px-1.5 text-[11px] font-normal text-foreground touch"
             aria-label={m.highlights_title()}
           >
             {groups.length > 0 && (

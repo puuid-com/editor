@@ -73,8 +73,7 @@ const searchTerms = (query: SearchQuery) => ({
   regexp: query.regexp,
 })
 
-const fieldClass =
-  'h-7 bg-background shadow-none max-md:h-10 has-[[data-slot=input-group-control]:focus-visible]:border-brand has-[[data-slot=input-group-control]:focus-visible]:ring-brand/30'
+const fieldClass = 'h-7 bg-background shadow-none touch'
 
 function FindBar({ panel }: { panel: FindPanel }) {
   const { view } = panel
@@ -108,7 +107,8 @@ function FindBar({ panel }: { panel: FindPanel }) {
   return (
     <search
       aria-label={m.search_find()}
-      className="flex items-start gap-1 bg-chrome px-2 py-1.5 text-xs"
+      // As tall as the other bars, counting the line under it.
+      className="flex items-start gap-1 bg-chrome px-2 pt-1.5 pb-[5px] text-xs"
       onFocus={() => {
         const id = view.state.field(fileIdField, false)
         if (id) setActive(id)
@@ -118,7 +118,7 @@ function FindBar({ panel }: { panel: FindPanel }) {
         label={m.search_replace_toggle()}
         aria-expanded={replacing}
         size="icon-sm"
-        className="shrink-0 text-muted-foreground max-md:size-10"
+        className="shrink-0 text-muted-foreground touch"
         onClick={() => setFindPrefs({ replacing: !replacing })}
       >
         {replacing ? <IconChevronDown /> : <IconChevronRight />}
@@ -183,7 +183,7 @@ function FindBar({ panel }: { panel: FindPanel }) {
             label={m.search_previous()}
             shortcut={shortcuts.findPrevious}
             size="icon-sm"
-            className="text-muted-foreground max-md:size-10"
+            className="text-muted-foreground touch"
             disabled={!count}
             onClick={() => findPrevious(view)}
           >
@@ -193,7 +193,7 @@ function FindBar({ panel }: { panel: FindPanel }) {
             label={m.search_next()}
             shortcut={shortcuts.findNext}
             size="icon-sm"
-            className="text-muted-foreground max-md:size-10"
+            className="text-muted-foreground touch"
             disabled={!count}
             onClick={() => findNext(view)}
           >
@@ -203,7 +203,7 @@ function FindBar({ panel }: { panel: FindPanel }) {
             label={m.search_all()}
             hint={m.search_all_hint()}
             size="icon-sm"
-            className="text-muted-foreground max-md:size-10"
+            className="text-muted-foreground touch"
             disabled={!count || count > CURSOR_LIMIT}
             onClick={() => {
               if (selectMatches(view)) view.focus()
@@ -215,7 +215,7 @@ function FindBar({ panel }: { panel: FindPanel }) {
             <Button
               variant="ghost"
               size="sm"
-              className="px-2 text-muted-foreground max-md:h-10"
+              className="px-2 text-muted-foreground touch"
               disabled={!count}
               onClick={() =>
                 openSearch({ ...searchTerms(query), scope: 'file' })
@@ -252,7 +252,7 @@ function FindBar({ panel }: { panel: FindPanel }) {
             <Button
               variant="outline"
               size="sm"
-              className="max-md:h-10"
+              className="touch"
               disabled={!count}
               onClick={() => replaceNext(view)}
             >
@@ -261,7 +261,7 @@ function FindBar({ panel }: { panel: FindPanel }) {
             <Button
               variant="outline"
               size="sm"
-              className="max-md:h-10"
+              className="touch"
               disabled={!count}
               onClick={onReplaceAll}
             >
@@ -273,7 +273,7 @@ function FindBar({ panel }: { panel: FindPanel }) {
       <ToolbarButton
         label={m.palette_hint_close()}
         size="icon-sm"
-        className="shrink-0 text-muted-foreground max-md:size-10"
+        className="shrink-0 text-muted-foreground touch"
         onClick={() => {
           closeSearchPanel(view)
           view.focus()

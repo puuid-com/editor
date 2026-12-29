@@ -99,7 +99,7 @@ function Row({
   children: React.ReactNode
 }) {
   return (
-    <div className="flex min-h-8 items-center gap-2 pl-1 max-md:min-h-11">
+    <div className="flex touch items-center gap-2 pl-1 md:min-h-8">
       <dt className="min-w-20 flex-1 text-muted-foreground">{label}</dt>
       <dd className="flex min-w-0 items-center gap-1">{children}</dd>
     </div>
@@ -124,7 +124,7 @@ function ProfileRow({ onRun }: { onRun: (action: () => void) => void }) {
             size="sm"
             aria-label={m.profile_label({ name: active.name })}
             style={hlStyle(profileCss(active))}
-            className="max-w-48 min-w-0 gap-1.5 px-2 max-md:h-11"
+            className="max-w-48 min-w-0 gap-1.5 px-2 touch"
           >
             <ProfileDot />
             <span className="truncate">{active.name}</span>
@@ -294,14 +294,11 @@ function VarStyleSwitch({
   on: boolean
   style: VarStyle | null
 }) {
-  const item =
-    'h-6 min-w-0 px-1.5 font-mono text-[10.5px] font-normal text-muted-foreground data-[state=on]:bg-foreground data-[state=on]:text-background max-md:h-8'
+  const item = 'px-1.5 font-mono text-[10.5px] font-normal'
   return (
     <ToggleGroup
       type="single"
-      variant="outline"
-      size="sm"
-      spacing={0}
+      variant="segmented"
       aria-label={m.vars_convert()}
       value={on ? (style ?? '') : NO_VARS}
       onValueChange={(value) => {
@@ -385,7 +382,7 @@ function RowButton({
         <Button
           variant="ghost"
           size="sm"
-          className="gap-1.5 px-2 max-md:h-11"
+          className="gap-1.5 px-2 touch"
           {...props}
         />
       </TooltipTrigger>

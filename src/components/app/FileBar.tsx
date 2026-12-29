@@ -114,14 +114,14 @@ export function FileBar({
     <div
       role="toolbar"
       aria-label={m.file_bar({ name: kind.name })}
-      className="@container flex h-10 shrink-0 items-center gap-1 border-b bg-background px-2 max-md:h-12"
+      className="@container flex h-bar shrink-0 items-center gap-1 border-b bg-background px-2 [--touch-width:2.5rem] max-md:gap-0"
     >
       <TypeChip fileId={fileId} name={kind.name} image={kind.image} />
       {active && !empty && <Validity language={kind.language} />}
       {pane.hasPanel && !empty && (
         <ViewSwitch language={kind.language} edge={edge} />
       )}
-      <span className="min-w-2 flex-1" />
+      <span className="flex-1 md:min-w-2" />
       <FoldButton
         fileId={fileId}
         language={kind.language}
@@ -179,7 +179,7 @@ export function FileBar({
           variant="ghost"
           size="icon-sm"
           aria-label={m.card_label({ name: kind.name })}
-          className="shrink-0 text-muted-foreground max-md:size-10"
+          className="shrink-0 text-muted-foreground touch"
         >
           <IconDots />
         </Button>
@@ -267,14 +267,14 @@ function BarButton({
 }
 
 const barButtonClass =
-  'h-7 gap-1.5 px-1.5 text-[12.5px] font-normal text-foreground/80 hover:text-foreground max-md:h-10 max-md:min-w-10 @4xl:px-2 [&_svg:not([class*=size-])]:size-4 [&_svg]:text-muted-foreground hover:[&_svg]:text-foreground'
+  'h-7 gap-1.5 px-1.5 text-[12.5px] font-normal text-foreground/80 hover:text-foreground touch @4xl:px-2 [&_svg:not([class*=size-])]:size-4 [&_svg]:text-muted-foreground hover:[&_svg]:text-foreground'
 
 /** Labels show once the bar is wide enough for all of them. */
 const barLabelClass = 'hidden @4xl:inline'
 
 /** The type's button at the start of the bar. */
 export const typeChipClass =
-  'h-7 shrink-0 gap-1.5 rounded-md px-2 text-[12.5px] font-medium max-md:h-10'
+  'h-7 shrink-0 gap-1.5 rounded-md px-2 text-[12.5px] font-medium touch'
 
 /** A dot in the type's colour, set as `--tone` around it. */
 export function TypeDot() {
@@ -384,7 +384,7 @@ function Validity({ language }: { language: DocLanguage }) {
         <Button
           variant="ghost"
           size="sm"
-          className="h-7 shrink-0 gap-1 px-1.5 text-[12.5px] font-normal text-destructive hover:bg-destructive/10 hover:text-destructive max-md:h-10"
+          className="h-7 shrink-0 gap-1 px-1.5 text-[12.5px] font-normal text-destructive hover:bg-destructive/10 hover:text-destructive touch"
           onClick={() => revealRange(first.from, first.to)}
         >
           <IconAlertTriangle className="size-4" />
@@ -437,13 +437,13 @@ function ViewSwitch({
   return (
     <ToggleGroup
       type="single"
-      spacing={0}
+      variant="segmented"
       aria-label={m.view_label()}
       value={view}
       onValueChange={(value) => {
         if (value) setPanelView(value as PanelView)
       }}
-      className="ml-1 shrink-0 rounded-lg bg-muted p-0.5"
+      className="ml-1 shrink-0 [--touch-width:2rem]"
     >
       {views.map((option) => (
         <Tooltip key={option.value}>
@@ -451,9 +451,7 @@ function ViewSwitch({
             <ToggleGroupItem
               value={option.value}
               aria-label={option.label}
-              // The tooltip takes over `data-state`, so the picked one is
-              // styled by `aria-checked`.
-              className="h-6 gap-1.5 rounded-md! border-0 px-2! text-[12px] font-normal text-muted-foreground hover:bg-transparent hover:text-foreground aria-checked:bg-background aria-checked:text-foreground aria-checked:shadow-[0_1px_2px_oklch(0_0_0/14%),0_0_0_0.5px_oklch(0_0_0/6%)] max-md:h-9 dark:aria-checked:bg-foreground/14 [&_svg:not([class*=size-])]:size-3.5"
+              className="gap-1.5 text-[12px] font-normal max-md:min-w-8 [&_svg:not([class*=size-])]:size-3.5"
             >
               {option.icon}
               <span className="hidden @2xl:inline">{option.label}</span>

@@ -33,7 +33,7 @@ export function SearchOptions({
         onPressedChange={(on) => onChange({ wholeWord: on })}
       >
         {/* A word between its two edges. */}
-        <IconLetterCaseLower className="rounded-[2px] border-x border-current" />
+        <IconLetterCaseLower className="rounded-xs border-x border-current" />
       </Option>
       <Option
         label={m.search_regexp()}

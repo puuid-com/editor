@@ -218,7 +218,7 @@ function CompareFiles({
       {/* The editor's syntax colours, even with no editor on the page. */}
       <style>{syntaxRules}</style>
       {/* The files' names take their own line where one can't hold it all. */}
-      <header className="flex shrink-0 flex-wrap items-center gap-x-2 gap-y-1 border-b px-3 py-1.5 @xl:grid @xl:h-12 @xl:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] @xl:py-0 @xl:md:h-10">
+      <header className="flex shrink-0 flex-wrap items-center gap-x-2 gap-y-1 border-b px-3 py-1.5 @xl:grid @xl:h-bar @xl:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] @xl:py-0">
         <SideName
           name={original.name}
           count={fileDiff.removed}
@@ -282,7 +282,7 @@ function CompareFiles({
               variant="secondary"
               size="sm"
               aria-label={m.compare_close()}
-              className="max-md:h-11"
+              className="touch"
               onClick={closeCompare}
             >
               {m.compare_done()}

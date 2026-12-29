@@ -57,9 +57,9 @@ export function RestoreDialog() {
             {m.restore_description({ date: preview?.date ?? '' })}
           </AlertDialogDescription>
         </AlertDialogHeader>
-        <dl className="-mx-1 flex flex-col border-y py-1 text-xs">
+        <dl className="flex flex-col border-y py-1 text-xs">
           {rows?.map(([label, count]) => (
-            <div key={label} className="flex items-center gap-3 px-1 py-1.5">
+            <div key={label} className="flex items-center gap-3 py-1.5">
               <dt className="min-w-0 flex-1 truncate">{label}</dt>
               <dd className="shrink-0 text-muted-foreground tabular-nums">
                 {count}

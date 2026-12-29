@@ -144,11 +144,11 @@ function ChangesDialog({
           <AlertDialogTitle>{title}</AlertDialogTitle>
           <AlertDialogDescription>{description}</AlertDialogDescription>
         </AlertDialogHeader>
-        <ul className="-mx-1 flex max-h-64 flex-col overflow-y-auto border-y py-1">
+        <ul className="flex max-h-64 flex-col overflow-y-auto border-y py-1">
           {changes.map((change) => (
             <li
               key={change.name}
-              className="flex items-center gap-3 px-1 py-1.5 font-mono text-xs"
+              className="flex items-center gap-3 py-1.5 font-mono text-xs"
             >
               {change.toggle && (
                 <Switch

@@ -94,7 +94,7 @@ function Row({
       onFocus={() => onFocusRow(el.path)}
       onClick={() => revealElement(el)}
       className={cn(
-        'group absolute left-0 flex w-full cursor-default items-center gap-1 pr-2 font-mono text-xs outline-none select-none hover:bg-muted/60 focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset',
+        'group absolute left-0 flex w-full cursor-default items-center gap-1 pr-2 font-mono text-xs outline-none select-none hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset',
         selected && 'bg-muted',
       )}
       style={{

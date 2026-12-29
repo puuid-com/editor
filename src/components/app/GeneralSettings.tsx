@@ -1,6 +1,6 @@
 import { useSelector } from '@tanstack/react-store'
 
-import { SettingSwitch } from './FormatControls'
+import { SettingGroup, SettingRow, SettingSwitch } from './setting-rows'
 import { ShortcutKeys } from './ShortcutKeys'
 import { setCodeFont, setCodeSize } from '#/components/editor/code-font'
 import { panelSideLabel } from './panel-side-label'
@@ -35,7 +35,7 @@ export function GeneralSettings() {
 
   return (
     <>
-      <div className="flex flex-col py-1">
+      <SettingGroup>
         <SettingSwitch
           id="settings-dark-theme"
           checked={dark}
@@ -60,72 +60,69 @@ export function GeneralSettings() {
         >
           {m.settings_sidebar_right()}
         </SettingSwitch>
-      </div>
+      </SettingGroup>
       <Separator />
-      <div className="flex items-center justify-between gap-4 px-3 py-2.5">
-        <span>{m.panel_position()}</span>
-        <Select
-          value={prefs.panelSide}
-          onValueChange={(side) => setPanelSide(side as PanelSide)}
-        >
-          <SelectTrigger size="sm" className="w-44">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {PANEL_SIDES.map((side) => (
-              <SelectItem key={side} value={side}>
-                {panelSideLabel(side)}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </div>
-      <div className="flex items-center justify-between gap-4 px-3 pt-0.5 pb-2.5">
-        <span>{m.code_font()}</span>
-        <Select
-          value={prefs.codeFont}
-          onValueChange={(id) => void setCodeFont(id as CodeFontId)}
-        >
-          <SelectTrigger size="sm" className="w-44">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {codeFonts.map((font) => (
-              <SelectItem
-                key={font.id}
-                value={font.id}
-                style={{ fontFamily: fontFace(font) }}
+      <SettingGroup>
+        <SettingRow label={m.panel_position()}>
+          <Select
+            value={prefs.panelSide}
+            onValueChange={(side) => setPanelSide(side as PanelSide)}
+          >
+            <SelectTrigger size="sm" className="w-44 touch">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {PANEL_SIDES.map((side) => (
+                <SelectItem key={side} value={side}>
+                  {panelSideLabel(side)}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </SettingRow>
+        <SettingRow label={m.code_font()}>
+          <Select
+            value={prefs.codeFont}
+            onValueChange={(id) => void setCodeFont(id as CodeFontId)}
+          >
+            <SelectTrigger size="sm" className="w-44 touch">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {codeFonts.map((font) => (
+                <SelectItem
+                  key={font.id}
+                  value={font.id}
+                  style={{ fontFamily: fontFace(font) }}
+                >
+                  {font.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </SettingRow>
+        <SettingRow label={m.code_size()}>
+          <ToggleGroup
+            type="single"
+            variant="segmented"
+            aria-label={m.code_size()}
+            value={String(prefs.codeSize)}
+            onValueChange={(value) => {
+              if (value) setCodeSize(Number(value) as CodeSize)
+            }}
+          >
+            {codeSizes.map((size) => (
+              <ToggleGroupItem
+                key={size}
+                value={String(size)}
+                className="tabular-nums"
               >
-                {font.name}
-              </SelectItem>
+                {size}
+              </ToggleGroupItem>
             ))}
-          </SelectContent>
-        </Select>
-      </div>
-      <div className="flex flex-col gap-2 px-3 pt-0.5 pb-2.5">
-        <span>{m.code_size()}</span>
-        <ToggleGroup
-          type="single"
-          variant="outline"
-          size="sm"
-          spacing={0}
-          className="w-full"
-          value={String(prefs.codeSize)}
-          onValueChange={(value) => {
-            if (value) setCodeSize(Number(value) as CodeSize)
-          }}
-        >
-          {codeSizes.map((size) => (
-            <ToggleGroupItem
-              key={size}
-              value={String(size)}
-              className="flex-1 tabular-nums"
-            >
-              {size}
-            </ToggleGroupItem>
-          ))}
-        </ToggleGroup>
-      </div>
+          </ToggleGroup>
+        </SettingRow>
+      </SettingGroup>
     </>
   )
 }

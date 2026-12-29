@@ -94,7 +94,7 @@ function NameForm({
         }}
       >
         {(field) => (
-          <div className="grid gap-2">
+          <div className="grid gap-1.5">
             <Label htmlFor="entry-name">{m.rename_label()}</Label>
             <Input
               id="entry-name"
@@ -112,7 +112,7 @@ function NameForm({
         )}
       </form.Field>
       {error && (
-        <p role="alert" className="text-sm text-destructive">
+        <p role="alert" className="text-xs text-destructive">
           {m.explorer_invalid()}
         </p>
       )}

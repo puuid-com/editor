@@ -3,6 +3,7 @@ import { useForm } from '@tanstack/react-form'
 import { useSelector } from '@tanstack/react-store'
 
 import { editorStore } from '#/components/editor/editor-store'
+import { SettingNote, settingRowClass } from '#/components/app/setting-rows'
 import { Button } from '#/components/ui/button'
 import { Input } from '#/components/ui/input'
 import { Separator } from '#/components/ui/separator'
@@ -16,6 +17,7 @@ import {
 } from '#/lib/store/defaults'
 import { localName } from '#/lib/names'
 import { defaultKeys } from '#/lib/xml/defaults'
+import { cn } from '#/lib/utils'
 import { m } from '#/paraglide/messages'
 import type { DefaultValue } from '#/lib/store/defaults'
 
@@ -25,9 +27,7 @@ export function DefaultsRules() {
 
   return (
     <>
-      <p className="px-3 py-2.5 text-muted-foreground">
-        {m.defaults_description()}
-      </p>
+      <SettingNote>{m.defaults_description()}</SettingNote>
       <Separator />
       {rules.length > 0 ? (
         <ul className="flex flex-col py-1">
@@ -36,7 +36,7 @@ export function DefaultsRules() {
           ))}
         </ul>
       ) : (
-        <p className="px-3 py-3 text-muted-foreground">{m.defaults_empty()}</p>
+        <SettingNote>{m.defaults_empty()}</SettingNote>
       )}
       <Separator />
       <AddDefaultForm existing={rules.map((r) => r.key)} />
@@ -46,7 +46,7 @@ export function DefaultsRules() {
 
 function RuleRow({ rule }: { rule: DefaultValue }) {
   return (
-    <li className="flex items-center gap-2 px-3 py-1">
+    <li className={cn(settingRowClass, 'gap-2')}>
       <Switch
         size="sm"
         checked={rule.enabled}
@@ -94,7 +94,7 @@ function AddDefaultForm({ existing }: { existing: Array<string> }) {
 
   return (
     <form
-      className="flex items-center gap-1 px-3 py-2.5"
+      className="flex items-center gap-2 px-3 py-2"
       onSubmit={(e) => {
         e.preventDefault()
         void form.handleSubmit()

@@ -41,7 +41,7 @@ export function StatusBar({
   const plain = isPlain(language)
 
   const footer =
-    'flex h-12 shrink-0 items-center gap-1 overflow-x-auto border-t bg-chrome px-1.5 text-[11px] whitespace-nowrap text-muted-foreground [scrollbar-width:none] max-md:bg-background md:h-8'
+    'flex h-status shrink-0 items-center gap-1 overflow-x-auto border-t bg-chrome px-2.5 text-[11px] whitespace-nowrap text-muted-foreground [scrollbar-width:none] max-md:bg-background'
   if (settings)
     return (
       <footer className={footer}>
@@ -79,7 +79,7 @@ function CursorCount() {
     <Button
       variant="ghost"
       size="xs"
-      className="text-foreground tabular-nums max-md:h-11"
+      className="text-foreground tabular-nums touch"
       title={m.edit_single_cursor()}
       onClick={() => {
         const view = getView()

@@ -27,7 +27,7 @@ export function ToolbarButton({
       variant="ghost"
       size={size}
       aria-label={label}
-      className={cn('max-md:size-11', className)}
+      className={cn('touch', className)}
       {...props}
     />
   )

@@ -62,7 +62,7 @@ export function ArchiveDialog() {
             {files.map((file) => (
               <li
                 key={file.id}
-                className="flex min-w-0 items-center gap-3 py-3"
+                className="flex min-w-0 items-center gap-3 py-2.5"
               >
                 <IconFileCode className="size-4 shrink-0 text-muted-foreground" />
                 <div className="min-w-0 flex-1">
@@ -79,7 +79,7 @@ export function ArchiveDialog() {
                 <Button
                   variant="outline"
                   size="sm"
-                  className="h-11 shrink-0 md:h-7"
+                  className="shrink-0 touch"
                   aria-label={m.archive_restore_file({ name: file.name })}
                   disabled={restoring !== null}
                   onClick={() => void restore(file.id)}

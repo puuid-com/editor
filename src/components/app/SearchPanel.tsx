@@ -40,7 +40,7 @@ import { cn } from '#/lib/utils'
 import { m } from '#/paraglide/messages'
 
 const fieldClass =
-  'h-7 border-transparent bg-foreground/5 shadow-none has-[[data-slot=input-group-control]:focus-visible]:bg-background max-md:h-10 dark:bg-foreground/7'
+  'h-7 border-transparent bg-foreground/5 shadow-none has-[[data-slot=input-group-control]:focus-visible]:bg-background touch dark:bg-foreground/7'
 
 /** Finds text in the files, and keeps every match listed while you work through them. */
 export function SearchPanel({
@@ -118,7 +118,7 @@ export function SearchPanel({
             hint={m.find_only_hint()}
             size="icon-sm"
             aria-pressed={filtering}
-            className="shrink-0 text-muted-foreground max-md:size-10 aria-pressed:bg-brand/15 aria-pressed:text-brand"
+            className="shrink-0 text-muted-foreground touch aria-pressed:bg-brand/15 aria-pressed:text-brand"
             onClick={() => {
               setFiltering(!filtering)
               if (filtering) updateSearch({ only: '' })
@@ -129,7 +129,7 @@ export function SearchPanel({
         </div>
         {filtering && <OnlyField only={only} />}
       </div>
-      <div className="flex h-8 shrink-0 items-center gap-1 pr-2 pl-3.5 text-xs text-muted-foreground max-md:h-11">
+      <div className="flex h-8 shrink-0 items-center gap-1 pr-2 pl-4 text-xs text-muted-foreground touch">
         <span
           role="status"
           className={cn(
@@ -161,7 +161,7 @@ export function SearchPanel({
         )}
       </div>
       {(limited || (skipped && !!terms.query)) && (
-        <p className="px-3.5 pb-2 text-xs text-muted-foreground">
+        <p className="px-4 pb-2 text-xs text-muted-foreground">
           {limited
             ? m.find_limit({ total: formatCount(MATCH_LIMIT) })
             : m.find_skipped()}
@@ -233,22 +233,17 @@ function ScopePicker({ scope }: { scope: SearchScope }) {
   return (
     <ToggleGroup
       type="single"
-      size="sm"
-      spacing={0}
+      variant="segmented"
       aria-label={m.find_scope()}
       value={scope}
       onValueChange={(value) => {
         const next = scopes.find((option) => option.value === value)
         if (next) updateSearch({ scope: next.value })
       }}
-      className="h-7 min-w-0 flex-1 bg-foreground/5 p-0.5 max-md:h-10 dark:bg-foreground/7"
+      className="min-w-0 flex-1"
     >
       {scopes.map(({ value, label }) => (
-        <ToggleGroupItem
-          key={value}
-          value={value}
-          className="h-full min-w-0 flex-1 rounded-sm! px-1! text-muted-foreground data-[state=on]:bg-background data-[state=on]:text-foreground data-[state=on]:shadow-xs dark:data-[state=on]:bg-foreground/12"
-        >
+        <ToggleGroupItem key={value} value={value} className="flex-1 px-1">
           <span className="truncate">{label()}</span>
         </ToggleGroupItem>
       ))}
@@ -382,7 +377,7 @@ function SearchResults({
               aria-selected={row.key === current}
               tabIndex={item.index === activeIndex ? 0 : -1}
               className={cn(
-                'absolute inset-x-1.5 top-0 flex cursor-pointer items-center gap-1.5 rounded-md px-1.5 text-xs outline-none select-none hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-ring/60 focus-visible:ring-inset',
+                'absolute inset-x-2 top-0 flex cursor-pointer items-center gap-1.5 rounded-md px-2 text-xs outline-none select-none hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset',
                 row.hit &&
                   row.key === current &&
                   'bg-brand/10 dark:bg-brand/16',

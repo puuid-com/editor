@@ -10,7 +10,6 @@ import { useSelector } from '@tanstack/react-store'
 import { CommandMenuButton } from './CommandMenuButton'
 import { FormatOptions } from './FormatControls'
 import { GeneralSettings } from './GeneralSettings'
-import { sheetClass } from './seam'
 import { setSettingsSection, settingsTab } from './settings-tab'
 import { TabStrip } from './TabStrip'
 import { DefaultsRules } from '#/components/defaults/DefaultsControls'
@@ -92,13 +91,13 @@ export function SettingsPage() {
       >
         <TabsList
           aria-label={m.editor_settings()}
-          className="shrink-0 justify-start gap-0.5 rounded-none bg-transparent p-0 max-md:w-full max-md:overflow-x-auto max-md:[scrollbar-width:none] md:w-40 md:items-stretch"
+          className="shrink-0 justify-start gap-0.5 rounded-none bg-transparent p-0 group-data-horizontal/tabs:h-auto max-md:-mx-0.5 max-md:overflow-x-auto max-md:p-0.5 max-md:[scrollbar-width:none] md:w-40 md:items-stretch"
         >
           {SECTIONS.map(({ id, label, icon: Icon }) => (
             <TabsTrigger
               key={id}
               value={id}
-              className="h-8 flex-none justify-start gap-2 px-2.5 font-normal text-muted-foreground hover:text-foreground data-active:bg-foreground/[0.06] data-active:font-medium data-active:text-foreground data-active:shadow-none dark:data-active:border-transparent dark:data-active:bg-foreground/10"
+              className="h-8 flex-none touch justify-start gap-2 px-2.5 font-normal text-muted-foreground hover:text-foreground data-active:bg-foreground/[0.06] data-active:font-medium data-active:text-foreground data-active:shadow-none dark:data-active:border-transparent dark:data-active:bg-foreground/10"
             >
               <Icon />
               {label()}
@@ -116,7 +115,7 @@ export function SettingsPage() {
                 </span>
               )}
             </div>
-            <div className="overflow-hidden rounded-lg border bg-card text-card-foreground shadow-xs">
+            <div className="overflow-hidden rounded-lg border bg-card text-card-foreground">
               {content()}
             </div>
           </TabsContent>
@@ -129,9 +128,9 @@ export function SettingsPage() {
 /** The sheet when no file is open: the settings tab alone. */
 export function SettingsSheet() {
   return (
-    <section className={sheetClass}>
-      <header className="flex h-12 shrink-0 items-center gap-0.5 border-b px-1.5 md:h-10">
-        <SidebarTrigger className="shrink-0 text-muted-foreground max-md:size-11 md:hidden" />
+    <section className="flex h-full min-w-0 flex-col overflow-hidden bg-background">
+      <header className="flex h-tabs shrink-0 items-center gap-0.5 bg-chrome pr-1 line-b">
+        <SidebarTrigger className="shrink-0 text-muted-foreground touch md:hidden" />
         <TabStrip
           files={[]}
           activeId={null}

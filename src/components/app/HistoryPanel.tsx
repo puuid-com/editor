@@ -109,7 +109,7 @@ export function HistoryPanel({ onOpened }: { onOpened: () => void }) {
       aria-label={m.history_title()}
       className="flex min-h-0 flex-1 flex-col group-data-[collapsible=icon]:invisible"
     >
-      <div className="flex h-9 shrink-0 items-center gap-0.5 border-b border-sidebar-border pr-1.5 pl-3.5 text-xs text-muted-foreground max-md:h-12">
+      <div className="flex h-bar shrink-0 items-center gap-0.5 border-b border-sidebar-border pr-2 pl-4 text-xs text-muted-foreground">
         <span role="status" className="min-w-0 flex-1 truncate tabular-nums">
           {steps.length === 1
             ? m.history_count_one()
@@ -146,7 +146,7 @@ export function HistoryPanel({ onOpened }: { onOpened: () => void }) {
           }}
         />
       ) : (
-        <p className="px-3.5 py-3 text-xs text-pretty text-muted-foreground">
+        <p className="px-4 py-2.5 text-xs text-pretty text-muted-foreground">
           {m.history_empty()}
         </p>
       )}
@@ -264,7 +264,7 @@ function StepList({
               aria-posinset={item.index + 1}
               tabIndex={item.index === index ? 0 : -1}
               className={cn(
-                'absolute inset-x-1.5 top-0 flex cursor-pointer items-center gap-2 rounded-md px-2 text-xs outline-none select-none hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-ring/60 focus-visible:ring-inset',
+                'absolute inset-x-2 top-0 flex cursor-pointer items-center gap-2 rounded-md px-2 text-xs outline-none select-none hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset',
                 item.index === here && 'bg-brand/10 dark:bg-brand/16',
               )}
               style={{

@@ -8,6 +8,7 @@ import { useForm } from '@tanstack/react-form'
 import { useSelector } from '@tanstack/react-store'
 import { useEffect, useRef, useState } from 'react'
 
+import { SettingNote } from './setting-rows'
 import { pickTemplate } from './sort-template'
 import { editorStore } from '#/components/editor/editor-store'
 import { Button } from '#/components/ui/button'
@@ -69,7 +70,7 @@ export function SortOrderEditor({ order }: { order: Array<string> }) {
 
   return (
     <div className="flex flex-col">
-      <p className="px-3 pb-2 text-muted-foreground">{m.sort_order_hint()}</p>
+      <p className="px-3 pb-2.5 text-muted-foreground">{m.sort_order_hint()}</p>
       <Separator />
       {order.length > 0 ? (
         <ol
@@ -116,7 +117,7 @@ export function SortOrderEditor({ order }: { order: Array<string> }) {
                 }}
                 aria-label={m.sort_order_move({ name })}
                 onKeyDown={(e) => onHandleKey(e, index)}
-                className="grid size-6 cursor-grab place-items-center text-muted-foreground hover:text-foreground focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none active:cursor-grabbing"
+                className="grid size-6 cursor-grab place-items-center text-muted-foreground hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none active:cursor-grabbing"
               >
                 <IconGripVertical className="size-3.5" />
               </button>
@@ -159,16 +160,14 @@ export function SortOrderEditor({ order }: { order: Array<string> }) {
           ))}
         </ol>
       ) : (
-        <p className="px-3 py-3 text-muted-foreground">
-          {m.sort_order_empty()}
-        </p>
+        <SettingNote>{m.sort_order_empty()}</SettingNote>
       )}
       <p aria-live="polite" className="sr-only">
         {announcement}
       </p>
       <Separator />
       <AddNameForm order={order} suggestions={missing} />
-      <div className="flex items-center gap-1 px-3 pb-2.5">
+      <div className="flex items-center gap-2 px-3 pb-2">
         <Button
           variant="outline"
           size="sm"
@@ -215,7 +214,7 @@ function AddNameForm({
 
   return (
     <form
-      className="flex items-center gap-1 px-3 py-2.5"
+      className="flex items-center gap-2 px-3 py-2"
       onSubmit={(e) => {
         e.preventDefault()
         void form.handleSubmit()

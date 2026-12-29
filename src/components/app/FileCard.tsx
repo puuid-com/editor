@@ -187,7 +187,7 @@ function NameField({ id, name }: { id: string; name: string }) {
     >
       <form.Field name="name">
         {(field) => (
-          <InputGroup className="max-md:h-11">
+          <InputGroup className="touch">
             <InputGroupAddon>
               <FileIcon file={{ name: field.state.value, empty: false }} />
             </InputGroupAddon>
@@ -361,7 +361,7 @@ function Action({
   return (
     <Button
       variant="ghost"
-      className="min-w-0 justify-start gap-2 px-2 font-normal max-md:h-11 [&>svg:first-child]:text-muted-foreground"
+      className="min-w-0 justify-start gap-2 px-2 font-normal touch [&>svg:first-child]:text-muted-foreground"
       {...props}
     >
       {icon}
@@ -388,7 +388,7 @@ function MenuAction({
         <Button
           variant="ghost"
           disabled={disabled}
-          className="min-w-0 justify-start gap-2 px-2 font-normal max-md:h-11 [&>svg:first-child]:text-muted-foreground"
+          className="min-w-0 justify-start gap-2 px-2 font-normal touch [&>svg:first-child]:text-muted-foreground"
         >
           {icon}
           <span className="truncate">{label}</span>
@@ -666,7 +666,7 @@ function Ending({
     <div className="flex items-center border-t p-1.5">
       <Button
         variant="ghost"
-        className="px-2 font-normal max-md:h-11"
+        className="px-2 font-normal touch"
         onClick={() => run(() => closeTab(fileId))}
       >
         {m.card_close()}
@@ -677,7 +677,7 @@ function Ending({
             <Button
               variant="ghost"
               size="icon"
-              className="w-6 text-muted-foreground max-md:size-11"
+              className="w-6 text-muted-foreground touch"
               aria-label={m.card_close_more()}
             >
               <IconChevronDown className="size-3" />
@@ -704,7 +704,7 @@ function Ending({
       {!filesCollection.get(fileId)?.location && (
         <Button
           variant="ghost"
-          className="ml-auto gap-2 px-2 font-normal text-destructive hover:bg-destructive/10 hover:text-destructive max-md:h-11"
+          className="ml-auto gap-2 px-2 font-normal text-destructive hover:bg-destructive/10 hover:text-destructive touch"
           onClick={() => run(() => askDelete(fileId))}
         >
           <IconTrash />

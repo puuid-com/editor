@@ -216,7 +216,7 @@ export function XmlTree() {
 
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <div className="flex h-12 shrink-0 items-center border-b px-1 md:h-9">
+      <div className="flex h-bar shrink-0 items-center border-b px-1">
         <TreeSearch
           query={query}
           matches={matches.size}
@@ -325,7 +325,7 @@ function TreeSearch({
 }) {
   const inputRef = useRef<HTMLInputElement>(null)
   return (
-    <InputGroup className="h-11 border-0 bg-transparent has-[[data-slot=input-group-control]:focus-visible]:ring-inset md:h-8 dark:bg-transparent">
+    <InputGroup className="h-8 touch border-0 bg-transparent has-[[data-slot=input-group-control]:focus-visible]:ring-inset dark:bg-transparent">
       <InputGroupInput
         ref={inputRef}
         aria-label={m.tree_search()}
@@ -357,7 +357,7 @@ function TreeSearch({
         <InputGroupAddon align="inline-end">
           <InputGroupButton
             size="icon-xs"
-            className="max-md:size-11"
+            className="touch"
             aria-label={m.tree_search_clear()}
             onClick={() => {
               onChange('')

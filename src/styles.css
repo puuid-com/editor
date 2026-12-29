@@ -85,8 +85,15 @@
   --chart-3: oklch(0.439 0 0);
   --chart-4: oklch(0.371 0 0);
   --chart-5: oklch(0.269 0 0);
-  /* Controls round to 6px, menus to 8px, dialogs to 12px. */
+  /* Controls round to 6px, what sits in them to 4px, menus and cards to 8px,
+     dialogs to 12px. */
   --radius: 0.5rem;
+  /* The rows of the frame, so lines meet from one pane to the next: tabs,
+     the bars under them and the status at the bottom. On phones each has room
+     for a finger. */
+  --row-tabs: 3rem;
+  --row-bar: 3rem;
+  --row-status: 3rem;
   /* The frame: the sidebar, the bars and the gaps between files. */
   --sidebar: oklch(0.982 0.003 265);
   --sidebar-foreground: oklch(0.22 0.008 265);
@@ -205,6 +212,35 @@
   --sql-operator: oklch(0.74 0 0);
 }
 
+@media (width >= 48rem) {
+  :root {
+    --row-tabs: 2.25rem;
+    --row-bar: 2.5rem;
+    --row-status: 2rem;
+  }
+}
+
+/* A control a finger can hit: 44px on phones. A bar short of room narrows its
+   own with `--touch-width`, and a swatch sets its size with `--touch`. */
+@utility touch {
+  @media (width < 48rem) {
+    min-width: var(--touch-width, var(--touch, 2.75rem));
+    min-height: var(--touch, 2.75rem);
+  }
+}
+
+/* A row's bottom line drawn inside it, so an active tab can cover it. */
+@utility line-b {
+  box-shadow: inset 0 -1px 0 var(--border);
+}
+
+/* The picked part of a switch, a hair above its track. */
+@utility raised {
+  box-shadow:
+    0 0 0 0.5px oklch(0 0 0 / 6%),
+    0 1px 2px oklch(0 0 0 / 14%);
+}
+
 /* Where a sheet's header stops short of its body, the corner between the two
    curves out to meet the body's edge. Used on `before` and `after`. */
 @utility sheet-fillet-left {
@@ -278,6 +314,9 @@
   --color-chart-3: var(--chart-3);
   --color-chart-4: var(--chart-4);
   --color-chart-5: var(--chart-5);
+  --spacing-tabs: var(--row-tabs);
+  --spacing-bar: var(--row-bar);
+  --spacing-status: var(--row-status);
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);

@@ -30,7 +30,7 @@ export function ZplStatusControls({ fileId }: { fileId: string }) {
           variant="ghost"
           size="xs"
           aria-label={m.zpl_settings()}
-          className="gap-1 px-1.5 text-[11px] font-normal tabular-nums max-md:h-11"
+          className="gap-1 px-1.5 text-[11px] font-normal tabular-nums touch"
         >
           <IconAdjustmentsHorizontal />
           {m.zpl_settings_summary({
@@ -59,7 +59,7 @@ export function ZplStatusControls({ fileId }: { fileId: string }) {
           size="xs"
           aria-pressed={syncZoom}
           onClick={() => setSyncZoom(!syncZoom)}
-          className="gap-1 px-1.5 text-[11px] font-normal aria-pressed:text-foreground max-md:h-11"
+          className="gap-1 px-1.5 text-[11px] font-normal aria-pressed:text-foreground touch"
         >
           <IconLink />
           {m.zpl_sync_zoom()}

@@ -85,7 +85,7 @@ export function AppHeader({
   const room = cn('shrink-0 max-md:hidden', compact ? 'w-7' : 'w-18.5')
 
   return (
-    <div className="flex h-12 shrink-0 bg-chrome shadow-[inset_0_-1px_0_var(--border)] md:h-9">
+    <div className="flex h-tabs shrink-0 bg-chrome line-b">
       {left ? <span className={room} /> : null}
       <header
         draggable={movable}
@@ -99,7 +99,7 @@ export function AppHeader({
       >
         {/* Phones open the sidebar as a drawer from here. */}
         {first ? (
-          <SidebarTrigger className="shrink-0 text-muted-foreground max-md:size-11 md:hidden" />
+          <SidebarTrigger className="shrink-0 text-muted-foreground touch md:hidden" />
         ) : null}
         <TabStrip
           files={files}

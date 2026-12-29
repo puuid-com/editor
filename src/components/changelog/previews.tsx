@@ -6525,7 +6525,71 @@ function FileToolbar() {
   return <BeforeAfter before={before} after={after} />
 }
 
+/** The General settings, before and after every control moved to the right. */
+function SettingsRows({ aligned }: { aligned?: boolean }) {
+  const select = (value: string) => (
+    <span className="flex h-7 w-28 items-center justify-between rounded-md border border-input pr-2 pl-2.5">
+      <span className="truncate">{value}</span>
+      <IconSelector className="size-4 shrink-0 text-muted-foreground" />
+    </span>
+  )
+  const row = 'flex min-h-9 items-center justify-between gap-3 px-3'
+  return (
+    <div className="flex flex-col py-1">
+      <div className={row}>
+        <span className="truncate">{m.panel_position()}</span>
+        {select(m.panel_position_auto())}
+      </div>
+      <div className={row}>
+        {m.code_font()}
+        {select('Geist Mono')}
+      </div>
+      {aligned ? (
+        <div className={row}>
+          {m.code_size()}
+          <span className="flex h-7 gap-0.5 rounded-md bg-foreground/5 p-0.5 font-medium dark:bg-foreground/7">
+            {codeSizes.map((size) => (
+              <span
+                key={size}
+                className={cn(
+                  'grid place-items-center rounded-sm px-1.5 text-muted-foreground tabular-nums',
+                  size === 14 &&
+                    'bg-background text-foreground raised dark:bg-foreground/14',
+                )}
+              >
+                {size}
+              </span>
+            ))}
+          </span>
+        </div>
+      ) : (
+        <div className="flex flex-col gap-2 px-3 pt-0.5 pb-2.5">
+          {m.code_size()}
+          <span className="flex h-7 divide-x divide-input rounded-md border border-input font-medium">
+            {codeSizes.map((size) => (
+              <span
+                key={size}
+                className={cn(
+                  'grid flex-1 place-items-center tabular-nums',
+                  size === 14 && 'bg-muted',
+                )}
+              >
+                {size}
+              </span>
+            ))}
+          </span>
+        </div>
+      )}
+    </div>
+  )
+}
+
 export const previews: Record<string, ComponentType> = {
+  '2.29.0': () => (
+    <Figure>
+      <BeforeAfter before={<SettingsRows />} after={<SettingsRows aligned />} />
+    </Figure>
+  ),
   '2.28.0': () => (
     <Figure>
       <Shot>

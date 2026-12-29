@@ -259,7 +259,7 @@ function ProfileChoices({
   ]
 
   return (
-    <div className="-mx-1 flex flex-col gap-3 border-y px-1 py-3">
+    <div className="flex flex-col gap-2 border-y py-2.5">
       <div className="flex flex-col gap-1">
         <div className="flex items-center gap-2">
           {m.share_open_profile()}
@@ -275,13 +275,13 @@ function ProfileChoices({
         aria-label={m.share_profile_choice()}
         value={value}
         onValueChange={(v) => onChange(v as ProfileChoice)}
-        className="gap-0"
+        className="-mx-2 gap-0"
       >
         {options.map((option) => (
           <Label
             key={option.value}
             htmlFor={`share-choice-${option.value}`}
-            className="items-start gap-3 px-1 py-1.5 leading-normal font-normal hover:bg-muted"
+            className="items-start gap-2 rounded-md px-2 py-1.5 leading-normal font-normal hover:bg-muted"
           >
             <RadioGroupItem
               id={`share-choice-${option.value}`}

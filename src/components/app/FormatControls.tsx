@@ -1,12 +1,17 @@
+import {
+  SettingGroup,
+  SettingRow,
+  SettingSwitch,
+  settingRowClass,
+} from './setting-rows'
 import { ShortcutKeys } from './ShortcutKeys'
 import { SortOrderEditor } from './SortOrderEditor'
-import { Label } from '#/components/ui/label'
 import { Separator } from '#/components/ui/separator'
-import { Switch } from '#/components/ui/switch'
 import { ToggleGroup, ToggleGroupItem } from '#/components/ui/toggle-group'
 import { shortcuts } from '#/lib/shortcuts'
 import { useFormatSettings } from '#/hooks/use-profiles'
 import { setFormatSetting } from '#/lib/store/profiles'
+import { cn } from '#/lib/utils'
 import { m } from '#/paraglide/messages'
 import type { SortOrder } from '#/lib/xml/format'
 
@@ -21,7 +26,7 @@ export function FormatOptions({ structured }: { structured: boolean }) {
 
   return (
     <>
-      <div className="flex flex-col py-1">
+      <SettingGroup>
         <SettingSwitch
           id="format-on-save"
           checked={settings.formatOnSave}
@@ -31,7 +36,7 @@ export function FormatOptions({ structured }: { structured: boolean }) {
           <ShortcutKeys shortcut={shortcuts.save} />
         </SettingSwitch>
         {structured && <StructuredSwitches />}
-      </div>
+      </SettingGroup>
       {structured && <SortOptions />}
     </>
   )
@@ -91,13 +96,12 @@ function StructuredSwitches() {
         {m.format_shorten_values()}
       </SettingSwitch>
       {settings.shortenValues && (
-        <div className="flex items-center justify-between gap-2 px-3 pt-1 pb-2">
+        <div className={cn(settingRowClass, 'justify-end gap-2')}>
           <span>{m.format_shorten_at()}</span>
           <ToggleGroup
             type="single"
-            variant="outline"
-            size="sm"
-            spacing={0}
+            variant="segmented"
+            aria-label={m.format_shorten_at()}
             value={String(settings.shortenAt)}
             onValueChange={(v) => {
               if (v) setFormatSetting('shortenAt', Number(v))
@@ -125,63 +129,33 @@ function SortOptions() {
   return (
     <>
       <Separator />
-      <div className="flex flex-col gap-2 px-3 py-2.5">
-        <span>{m.format_sort()}</span>
-        <ToggleGroup
-          type="single"
-          variant="outline"
-          size="sm"
-          spacing={0}
-          className="w-full"
-          value={settings.sort}
-          onValueChange={(v) => {
-            if (v) setFormatSetting('sort', v as SortOrder)
-          }}
-        >
-          <ToggleGroupItem value="none" className="flex-1">
-            {m.format_sort_none()}
-          </ToggleGroupItem>
-          <ToggleGroupItem value="asc" className="flex-1">
-            {m.format_sort_asc()}
-          </ToggleGroupItem>
-          <ToggleGroupItem value="desc" className="flex-1">
-            {m.format_sort_desc()}
-          </ToggleGroupItem>
-          <ToggleGroupItem value="custom" className="flex-1">
-            {m.format_sort_custom()}
-          </ToggleGroupItem>
-        </ToggleGroup>
-      </div>
+      <SettingGroup>
+        <SettingRow label={m.format_sort()}>
+          <ToggleGroup
+            type="single"
+            variant="segmented"
+            aria-label={m.format_sort()}
+            value={settings.sort}
+            onValueChange={(v) => {
+              if (v) setFormatSetting('sort', v as SortOrder)
+            }}
+          >
+            <ToggleGroupItem value="none">
+              {m.format_sort_none()}
+            </ToggleGroupItem>
+            <ToggleGroupItem value="asc">{m.format_sort_asc()}</ToggleGroupItem>
+            <ToggleGroupItem value="desc">
+              {m.format_sort_desc()}
+            </ToggleGroupItem>
+            <ToggleGroupItem value="custom">
+              {m.format_sort_custom()}
+            </ToggleGroupItem>
+          </ToggleGroup>
+        </SettingRow>
+      </SettingGroup>
       {settings.sort === 'custom' && (
         <SortOrderEditor order={settings.customOrder} />
       )}
     </>
-  )
-}
-
-export function SettingSwitch({
-  id,
-  checked,
-  onCheckedChange,
-  children,
-}: {
-  id: string
-  checked: boolean
-  onCheckedChange: (checked: boolean) => void
-  children: React.ReactNode
-}) {
-  return (
-    <Label
-      htmlFor={id}
-      className="justify-between gap-4 px-3 py-2 leading-normal hover:bg-muted"
-    >
-      <span className="flex items-center gap-2">{children}</span>
-      <Switch
-        id={id}
-        size="sm"
-        checked={checked}
-        onCheckedChange={onCheckedChange}
-      />
-    </Label>
   )
 }

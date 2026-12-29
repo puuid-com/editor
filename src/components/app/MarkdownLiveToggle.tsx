@@ -15,7 +15,7 @@ export function MarkdownLiveToggle() {
       size="xs"
       aria-pressed={on}
       onClick={toggleMarkdownLive}
-      className="text-muted-foreground aria-pressed:bg-muted aria-pressed:text-foreground max-md:size-auto max-md:h-11"
+      className="text-muted-foreground aria-pressed:bg-muted aria-pressed:text-foreground"
     >
       <IconEyeEdit />
       {m.md_live_toggle()}

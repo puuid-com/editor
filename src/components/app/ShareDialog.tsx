@@ -66,7 +66,7 @@ function ShareLinkForm({ name }: { name: string }) {
         <DialogDescription>{m.share_description()}</DialogDescription>
       </DialogHeader>
       {profile && (
-        <div className="-mx-1 flex flex-col border-y py-1">
+        <div className="flex flex-col divide-y border-y">
           <form.Field name="profile">
             {(field) => (
               <OptionSwitch
@@ -139,7 +139,7 @@ function OptionSwitch({
   onCheckedChange: (checked: boolean) => void
 }) {
   return (
-    <div className="flex items-start gap-3 px-1 py-2">
+    <div className="flex items-start gap-4 py-2.5">
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
         <Label htmlFor={id} className="gap-2">
           {label}

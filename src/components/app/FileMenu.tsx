@@ -78,7 +78,7 @@ export function FileMenu({
         collisionPadding={8}
         tabIndex={-1}
         aria-label={m.card_label({ name: file.name })}
-        className="max-h-(--radix-popover-content-available-height) w-92 max-w-[calc(100vw-1rem)] gap-0 overflow-y-auto overscroll-contain rounded-xl p-0"
+        className="max-h-(--radix-popover-content-available-height) w-92 max-w-[calc(100vw-1rem)] gap-0 overflow-y-auto overscroll-contain p-0"
         onOpenAutoFocus={(e) => {
           // The name is the first field; focusing it would invite typing over it.
           e.preventDefault()

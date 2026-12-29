@@ -69,7 +69,7 @@ export function StatusNotice({
             <Button
               variant="link"
               size="xs"
-              className="h-auto shrink-0 px-1 text-[11px] text-foreground underline max-md:h-11"
+              className="h-auto shrink-0 px-1 text-[11px] text-foreground underline touch"
               onClick={() => {
                 notice.action?.run()
                 dismissNotice(notice.id)

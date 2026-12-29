@@ -212,7 +212,7 @@ function AbsentRules({ rules }: { rules: Array<Highlight> }) {
             <Button
               variant="ghost"
               size="icon-xs"
-              className="max-md:size-11"
+              className="touch"
               aria-label={`${m.highlight_remove()}: ${rule.tag}`}
               onClick={() => removeHighlight(rule.id)}
             >

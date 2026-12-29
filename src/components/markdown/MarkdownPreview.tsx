@@ -206,7 +206,7 @@ export function MarkdownPreview({ fileId }: { fileId: string }) {
       role="region"
       aria-label={m.md_preview()}
       tabIndex={0}
-      className="h-full overflow-y-auto px-6 py-5 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+      className="h-full overflow-y-auto px-6 py-5 outline-none focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset"
     >
       <MarkdownDocument
         ref={contentRef}

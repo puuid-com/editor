@@ -1,5 +1,13 @@
 import * as React from 'react'
 import { cn } from '#/lib/utils'
+import {
+  menuCheckClass,
+  menuClass,
+  menuDangerClass,
+  menuItemClass,
+  menuLabelClass,
+  menuSeparatorClass,
+} from '#/components/ui/menu'
 import { ContextMenu as ContextMenuPrimitive } from 'radix-ui'
 import { IconChevronRight, IconCheck } from '@tabler/icons-react'
 
@@ -66,7 +74,8 @@ function ContextMenuContent({
       <ContextMenuPrimitive.Content
         data-slot="context-menu-content"
         className={cn(
-          'z-50 max-h-(--radix-context-menu-content-available-height) min-w-36 origin-(--radix-context-menu-content-transform-origin) overflow-x-hidden overflow-y-auto rounded-lg border bg-popover p-1 text-popover-foreground shadow-lg duration-75 data-open:animate-in data-open:fade-in-0',
+          menuClass,
+          'max-h-(--radix-context-menu-content-available-height) min-w-36 origin-(--radix-context-menu-content-transform-origin) overflow-x-hidden overflow-y-auto',
           className,
         )}
         {...props}
@@ -90,7 +99,9 @@ function ContextMenuItem({
       data-inset={inset}
       data-variant={variant}
       className={cn(
-        "group/context-menu-item relative flex h-8 cursor-default items-center gap-2.5 rounded-md px-2 text-[13px] outline-hidden select-none focus:bg-muted focus:text-foreground data-inset:pl-8.5 data-[variant=destructive]:text-destructive data-[variant=destructive]:focus:bg-destructive/10 data-[variant=destructive]:focus:text-destructive dark:data-[variant=destructive]:focus:bg-destructive/20 data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 *:[svg]:text-muted-foreground data-[variant=destructive]:*:[svg]:text-destructive",
+        'group/context-menu-item text-[13px] *:[svg]:text-muted-foreground',
+        menuItemClass,
+        menuDangerClass,
         className,
       )}
       {...props}
@@ -111,7 +122,8 @@ function ContextMenuSubTrigger({
       data-slot="context-menu-sub-trigger"
       data-inset={inset}
       className={cn(
-        "flex h-8 cursor-default items-center gap-2.5 rounded-md px-2 text-[13px] outline-hidden select-none focus:bg-muted focus:text-foreground data-inset:pl-8.5 data-open:bg-muted data-open:text-foreground [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 *:[svg]:text-muted-foreground",
+        menuItemClass,
+        'text-[13px] data-open:bg-muted data-open:text-foreground *:[svg]:text-muted-foreground',
         className,
       )}
       {...props}
@@ -130,7 +142,8 @@ function ContextMenuSubContent({
     <ContextMenuPrimitive.SubContent
       data-slot="context-menu-sub-content"
       className={cn(
-        'z-50 min-w-32 origin-(--radix-context-menu-content-transform-origin) overflow-hidden rounded-lg border bg-popover p-1 text-popover-foreground shadow-lg duration-75 data-open:animate-in data-open:fade-in-0',
+        menuClass,
+        'min-w-36 origin-(--radix-context-menu-content-transform-origin) overflow-hidden',
         className,
       )}
       {...props}
@@ -151,10 +164,7 @@ function ContextMenuCheckboxItem({
     <ContextMenuPrimitive.CheckboxItem
       data-slot="context-menu-checkbox-item"
       data-inset={inset}
-      className={cn(
-        "relative flex h-8 cursor-default items-center gap-2.5 rounded-md pr-8 pl-2 text-[13px] outline-hidden select-none focus:bg-muted focus:text-foreground data-inset:pl-8.5 data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
-        className,
-      )}
+      className={cn(menuItemClass, menuCheckClass, 'text-[13px]', className)}
       checked={checked}
       {...props}
     >
@@ -180,10 +190,7 @@ function ContextMenuRadioItem({
     <ContextMenuPrimitive.RadioItem
       data-slot="context-menu-radio-item"
       data-inset={inset}
-      className={cn(
-        "relative flex h-8 cursor-default items-center gap-2.5 rounded-md pr-8 pl-2 text-[13px] outline-hidden select-none focus:bg-muted focus:text-foreground data-inset:pl-8.5 data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
-        className,
-      )}
+      className={cn(menuItemClass, menuCheckClass, 'text-[13px]', className)}
       {...props}
     >
       <span className="pointer-events-none absolute right-2">
@@ -207,10 +214,7 @@ function ContextMenuLabel({
     <ContextMenuPrimitive.Label
       data-slot="context-menu-label"
       data-inset={inset}
-      className={cn(
-        'px-2 py-1.5 text-xs text-muted-foreground data-inset:pl-8.5',
-        className,
-      )}
+      className={cn(menuLabelClass, className)}
       {...props}
     />
   )
@@ -223,7 +227,7 @@ function ContextMenuSeparator({
   return (
     <ContextMenuPrimitive.Separator
       data-slot="context-menu-separator"
-      className={cn('-mx-1 my-1 h-px bg-border', className)}
+      className={cn(menuSeparatorClass, className)}
       {...props}
     />
   )

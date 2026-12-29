@@ -8,6 +8,7 @@ import {
   editorStore,
   getText,
 } from '#/components/editor/editor-store'
+import { SettingNote, settingRowClass } from '#/components/app/setting-rows'
 import { Button } from '#/components/ui/button'
 import { Input } from '#/components/ui/input'
 import { Separator } from '#/components/ui/separator'
@@ -19,6 +20,7 @@ import {
   updateVariableValue,
 } from '#/lib/store/variables'
 import { findVars } from '#/lib/xml/vars'
+import { cn } from '#/lib/utils'
 import { m } from '#/paraglide/messages'
 import type { Variable } from '#/lib/store/variables'
 
@@ -28,9 +30,7 @@ export function VariablesList() {
 
   return (
     <>
-      <p className="px-3 py-2.5 text-muted-foreground">
-        {m.variables_description()}
-      </p>
+      <SettingNote>{m.variables_description()}</SettingNote>
       <Separator />
       {variables.length > 0 ? (
         <ul className="flex flex-col py-1">
@@ -39,7 +39,7 @@ export function VariablesList() {
           ))}
         </ul>
       ) : (
-        <p className="px-3 py-3 text-muted-foreground">{m.variables_empty()}</p>
+        <SettingNote>{m.variables_empty()}</SettingNote>
       )}
       <Separator />
       <AddVariableForm existing={variables.map((v) => v.name)} />
@@ -50,7 +50,7 @@ export function VariablesList() {
 function VariableRow({ variable }: { variable: Variable }) {
   const { name } = variable
   return (
-    <li className="flex items-center gap-2 px-3 py-1">
+    <li className={cn(settingRowClass, 'gap-2')}>
       <span className="w-28 shrink-0 truncate" title={name}>
         {name}
       </span>
@@ -103,7 +103,7 @@ function AddVariableForm({ existing }: { existing: Array<string> }) {
 
   return (
     <form
-      className="flex items-center gap-1 px-3 py-2.5"
+      className="flex items-center gap-2 px-3 py-2"
       onSubmit={(e) => {
         e.preventDefault()
         void form.handleSubmit()

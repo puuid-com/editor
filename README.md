@@ -37,6 +37,20 @@ Pushing `main` runs every check, then deploys to Cloudflare Workers (`.githooks/
 - Archive closed files, export workspace backups, and restore them later.
 - Share a document and optional profile settings through a link.
 
+## Design
+
+The look follows [Vercel’s design guidelines](https://vercel.com/design.md), with the system’s own font for the interface and Geist Mono for code. Colours are the tokens in `src/styles.css`, in light and dark. The rules below keep it consistent, so that something you’ve used once works the same everywhere. `src/components/ui/design-system.test.ts` checks the ones a class name can break.
+
+- **Rows of the frame** use `h-tabs` (36px), `h-bar` (40px) and `h-status` (32px), and are 48px on phones. Neighbouring panes use the same ones, so their lines meet.
+- **Edges**: 16px to the first text or icon on the frame (sidebar, file bar, status bar), 12px in panels and cards. Lines in a dialog are as wide as its text.
+- **Corners**: 6px for controls (`md`), 4px for the parts inside them (`sm`), 8px for menus and cards (`lg`), 12px for dialogs (`xl`).
+- **Depth**: a border separates what sits on the page. `elevated` is for what floats over it, and `raised` for the picked part of a switch. There are no other shadows.
+- **Touch**: `touch` makes a control at least 44px on phones. In a tight bar, `--touch-width` narrows it. A minimum height for larger screens goes after it, as `touch md:min-h-8`, because a plain `min-h-8` would cancel it.
+- **Focus**: a 2px ring in `--ring`, inset on rows. A control with a border colours it and adds 1px. A whole pane gets 1px, inset.
+- **One of a few**: `<ToggleGroup variant="segmented">`. More options than fit in a row go in a select.
+- **Menus** take their classes from `src/components/ui/menu.ts`, whatever opens them.
+- **Settings** use the rows in `src/components/app/setting-rows.tsx`: the name on the left, what changes it on the right.
+
 ## ZPL and mixed panes
 
 Open up to four editable files side by side through a tab’s **Open side by side** action or a pane’s **Add pane** menu. The selected file controls shared actions and the structure panel. On phones, tabs switch between files. Pane selection survives reloads.

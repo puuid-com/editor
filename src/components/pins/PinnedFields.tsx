@@ -234,7 +234,7 @@ export function PinnedFields() {
                     if (row) e.dataTransfer.setDragImage(row, 8, 8)
                   }}
                   onDragEnd={() => setDrag(null)}
-                  className="grid min-h-11 w-5 cursor-grab place-items-center text-muted-foreground hover:text-foreground focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none active:cursor-grabbing md:min-h-6"
+                  className="grid min-h-11 w-5 cursor-grab place-items-center text-muted-foreground hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none active:cursor-grabbing md:min-h-6"
                 >
                   <IconGripVertical aria-hidden className="size-3.5" />
                 </button>
@@ -347,7 +347,7 @@ function PinnedField({
               type="button"
               aria-label={m.pin_copy_name({ name: tag })}
               title={m.pin_copy_name({ name: tag })}
-              className="grid min-h-11 w-6 shrink-0 cursor-pointer place-items-center opacity-60 hover:opacity-100 focus-visible:opacity-100 focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none md:min-h-0 md:w-5"
+              className="grid min-h-11 w-6 shrink-0 cursor-pointer place-items-center opacity-60 hover:opacity-100 focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none md:min-h-0 md:w-5"
               onClick={() => void copyText(tag, tag)}
             >
               <IconTag aria-hidden className="size-3" />
@@ -356,7 +356,7 @@ function PinnedField({
               type="button"
               aria-label={m.pin_reveal({ name: tag })}
               disabled={matches.length === 0}
-              className="flex min-h-11 min-w-0 cursor-pointer items-center pr-1 text-left hover:underline focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none disabled:cursor-default disabled:no-underline md:min-h-0"
+              className="flex min-h-11 min-w-0 cursor-pointer items-center pr-1 text-left hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:cursor-default disabled:no-underline md:min-h-0"
               onClick={() => {
                 // Each click steps to the next occurrence, wrapping around.
                 const next = matches.at((current + 1) % matches.length)
@@ -407,7 +407,7 @@ function PinnedField({
               aria-current={index === current ? 'location' : undefined}
               onClick={() => revealElement(match.el)}
               className={cn(
-                'relative col-start-2 flex min-h-11 max-w-44 min-w-0 items-center self-stretch pr-1 pl-5 text-left font-mono text-[11px] text-muted-foreground hover:text-foreground focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none md:min-h-6',
+                'relative col-start-2 flex min-h-11 max-w-44 min-w-0 items-center self-stretch pr-1 pl-5 text-left font-mono text-[11px] text-muted-foreground hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none md:min-h-6',
                 // The guide line down from the tag, with a tick to each label.
                 'before:absolute before:-top-1 before:left-2.5 before:w-px before:bg-muted-foreground/40',
                 'after:absolute after:top-1/2 after:left-2.5 after:h-px after:w-1.5 after:bg-muted-foreground/40',
@@ -499,7 +499,7 @@ function PinValue({
           size="icon-xs"
           aria-label={m.pin_copy({ name: tag })}
           disabled={!el}
-          className="text-muted-foreground max-md:size-11"
+          className="text-muted-foreground touch"
           onClick={() => void copyText(draft.value, draft.value)}
         >
           <IconCopy className="size-3" />
@@ -509,7 +509,7 @@ function PinValue({
             size="icon-xs"
             aria-label={m.zpl_open_name({ name: tag })}
             disabled={!el || !draft.value.trim()}
-            className="text-muted-foreground max-md:size-11"
+            className="text-muted-foreground touch"
             onClick={() => openZplLabel(draft.value)}
           >
             <IconExternalLink className="size-3" />

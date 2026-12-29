@@ -653,11 +653,11 @@ function ExplorerHeader({
       {/* On the tabs' line: the name, and the toggle that hugs the edge. */}
       <div
         className={cn(
-          'flex h-12 items-center gap-2 pl-3.5 shadow-[inset_0_-1px_0_var(--sidebar-border)] group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0 md:h-9',
+          'flex h-tabs items-center gap-2 pl-3.5 line-b group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0',
           sidebarRight ? 'flex-row-reverse pr-3.5 pl-1.5' : 'pr-1.5',
         )}
       >
-        <Logo className="size-5 shrink-0 rounded-[5px] group-data-[collapsible=icon]:hidden" />
+        <Logo className="size-5 shrink-0 rounded-sm group-data-[collapsible=icon]:hidden" />
         <span className="min-w-0 flex-1 truncate text-[13px] font-semibold tracking-tight group-data-[collapsible=icon]:hidden">
           {site.name}
         </span>
@@ -692,12 +692,12 @@ function ExplorerHeader({
             <IconHistory />
           </ToolbarButton>
         </div>
-        <SidebarTrigger className="shrink-0 text-muted-foreground max-md:size-11" />
+        <SidebarTrigger className="shrink-0 text-muted-foreground touch" />
       </div>
       {/* On the file bar's line: search, and what's new. */}
       <div
         className={cn(
-          'flex h-12 items-center gap-1.5 px-2 group-data-[collapsible=icon]:h-auto group-data-[collapsible=icon]:flex-col group-data-[collapsible=icon]:gap-1 group-data-[collapsible=icon]:py-1.5 md:h-10',
+          'flex h-bar items-center gap-1.5 px-2 group-data-[collapsible=icon]:h-auto group-data-[collapsible=icon]:flex-col group-data-[collapsible=icon]:gap-1 group-data-[collapsible=icon]:py-1.5',
           view !== 'files' && 'hidden group-data-[collapsible=icon]:flex',
         )}
       >
@@ -729,7 +729,7 @@ function ExplorerHeader({
         >
           <IconHistory />
         </ToolbarButton>
-        <InputGroup className="h-7 border-transparent bg-foreground/5 shadow-none group-data-[collapsible=icon]:hidden has-[[data-slot=input-group-control]:focus-visible]:bg-background max-md:h-10 dark:bg-foreground/7">
+        <InputGroup className="h-7 border-transparent bg-foreground/5 shadow-none group-data-[collapsible=icon]:hidden has-[[data-slot=input-group-control]:focus-visible]:bg-background touch dark:bg-foreground/7">
           <InputGroupAddon>
             <IconSearch />
           </InputGroupAddon>
@@ -759,14 +759,14 @@ function ExplorerHeader({
               size="icon-sm"
               aria-label={m.explorer_new()}
               title={m.explorer_new()}
-              className="shrink-0 bg-brand text-brand-foreground hover:bg-brand/88 max-md:size-10"
+              className="shrink-0 bg-brand text-brand-foreground hover:bg-brand/88 touch"
             >
               <IconPlus />
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-60">
             <DropdownMenuGroup>
-              <DropdownMenuLabel className="text-xs text-muted-foreground">
+              <DropdownMenuLabel>
                 {workspace
                   ? m.explorer_in_folder({ name: workspace })
                   : m.explorer_in_browser()}
@@ -782,9 +782,7 @@ function ExplorerHeader({
             </DropdownMenuGroup>
             <DropdownMenuSeparator />
             <DropdownMenuGroup>
-              <DropdownMenuLabel className="text-xs text-muted-foreground">
-                {m.explorer_from_device()}
-              </DropdownMenuLabel>
+              <DropdownMenuLabel>{m.explorer_from_device()}</DropdownMenuLabel>
               <MenuEntry
                 icon={<IconUpload />}
                 label={workspace ? m.file_open_disk() : m.explorer_import()}
@@ -1107,7 +1105,7 @@ function FileMenuItems({
 function ExplorerFooter() {
   return (
     // On the status bar's line, with the same height and hairline.
-    <SidebarFooter className="flex-row items-center gap-0.5 border-t border-sidebar-border px-1.5 py-0 group-data-[collapsible=icon]:flex-col group-data-[collapsible=icon]:py-1.5 max-md:py-1 md:h-8">
+    <SidebarFooter className="flex-row items-center gap-0.5 border-t border-sidebar-border px-2.5 py-0 group-data-[collapsible=icon]:h-auto group-data-[collapsible=icon]:flex-col group-data-[collapsible=icon]:px-1.5 group-data-[collapsible=icon]:py-1.5 h-status">
       <SettingsButton />
       <ShortcutsButton />
       <ArchiveButton />
