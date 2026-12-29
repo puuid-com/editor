@@ -411,7 +411,10 @@ function FileRow({ group, open }: { group: SearchGroup; open: boolean }) {
       <span className="flex shrink-0 [&_svg]:size-3.5">
         <FileIcon file={{ name: group.name, empty: false }} />
       </span>
-      <span title={group.name} className="flex min-w-0 flex-1 gap-1.5">
+      <span
+        title={group.name}
+        className="flex min-w-0 flex-1 gap-1.5 text-[13px]"
+      >
         <span className="shrink-0 truncate font-medium max-w-full">
           {baseName(group.name)}
         </span>

@@ -41,6 +41,8 @@ Pushing `main` runs every check, then deploys to Cloudflare Workers (`.githooks/
 
 The look follows [Vercel’s design guidelines](https://vercel.com/design.md), with the system’s own font for the interface and Geist Mono for code. Colours are the tokens in `src/styles.css`, in light and dark. The rules below keep it consistent, so that something you’ve used once works the same everywhere. `src/components/ui/design-system.test.ts` checks the ones a class name can break.
 
+- **Text** is 11px for status and counts, 12px (`text-xs`) for controls, settings, dialogs and descriptions, 13px for names and menus, and 14px (`text-sm`) for titles and empty states. Pages and their sections have headings of 16px and up. Headings are in sentence case.
+- **Icons**: an action has the same icon everywhere, and no two actions share one. Copy is `IconCopy`, duplicate `IconCopyPlus`, convert `IconFileExport`, share `IconShare2`, collapse all `IconFold`, delete and deleted files `IconTrash`, defaults `IconWriting`, profiles `IconStack2`. In menus they are grey, except the ones coloured by file type.
 - **Rows of the frame** use `h-tabs` (36px), `h-bar` (40px) and `h-status` (32px), and are 48px on phones. Neighbouring panes use the same ones, so their lines meet.
 - **Edges**: 16px to the first text or icon on the frame (sidebar, file bar, status bar), 12px in panels and cards. Lines in a dialog are as wide as its text.
 - **Corners**: 6px for controls (`md`), 4px for the parts inside them (`sm`), 8px for menus and cards (`lg`), 12px for dialogs (`xl`).

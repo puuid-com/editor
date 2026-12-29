@@ -669,7 +669,7 @@
   text-align: center;
   vertical-align: baseline;
   font-family: var(--code-font);
-  font-size: 10px;
+  font-size: 11px;
   color: var(--muted-foreground);
 }
 /* Over the header: a strip of column letters, A, B, C… */

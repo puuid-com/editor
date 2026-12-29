@@ -66,12 +66,15 @@ export function ArchiveDialog() {
               >
                 <IconFileCode className="size-4 shrink-0 text-muted-foreground" />
                 <div className="min-w-0 flex-1">
-                  <p className="truncate font-mono text-sm" title={file.name}>
+                  <p
+                    className="truncate font-mono text-[13px]"
+                    title={file.name}
+                  >
                     {file.name}
                   </p>
                   <time
                     dateTime={new Date(file.deletedAt!).toISOString()}
-                    className="text-xs text-muted-foreground"
+                    className="text-[11px] text-muted-foreground"
                   >
                     {formatDateTime(file.deletedAt!, getLocale())}
                   </time>

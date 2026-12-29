@@ -1,4 +1,4 @@
-import { IconBookmark, IconVariable } from '@tabler/icons-react'
+import { IconVariable, IconWriting } from '@tabler/icons-react'
 import { useState } from 'react'
 
 import { leafAt } from './actions'
@@ -119,7 +119,7 @@ export function TagContextMenu({ children }: { children: React.ReactNode }) {
                 )
               }}
             >
-              <IconBookmark />
+              <IconWriting />
               {m.defaults_save_current()}
             </ContextMenuItem>
             <PinMenuItem tag={leaf.name} />

@@ -199,7 +199,7 @@ function MenuEntry({
 }) {
   return (
     <DropdownMenuItem className="items-start" onSelect={onSelect}>
-      <span className="mt-0.5 flex">{icon}</span>
+      <span className="mt-0.5 flex text-muted-foreground">{icon}</span>
       <span className="flex flex-col gap-0.5">
         {label}
         <span className="text-xs text-muted-foreground">{description}</span>
@@ -611,7 +611,7 @@ function BrowserWorkspace({
           <FolderTree explorer={explorer} parentId={null} />
         )}
         {empty ? (
-          <p className="p-2 text-xs text-muted-foreground">
+          <p className="p-2 text-sm text-muted-foreground">
             {m.explorer_empty()}
           </p>
         ) : null}

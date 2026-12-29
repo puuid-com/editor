@@ -7,7 +7,7 @@ const LAST_STEP = /[/.](?:[^/.[]|\[[^\]]*\])*$/
 const PROBE = '0'.repeat(20)
 
 const MARKER =
-  'mx-1 inline-flex h-3.5 shrink-0 items-center border bg-popover px-1 text-[10px] tracking-wider text-foreground'
+  'mx-1 inline-flex h-3.5 shrink-0 items-center border bg-popover px-1 text-[11px] tracking-wider text-foreground'
 
 /**
  * A monospace path that fits its line by hiding the middle behind a marker,

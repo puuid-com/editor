@@ -1,7 +1,7 @@
 import {
   IconBinary,
   IconChevronDown,
-  IconClipboard,
+  IconCopy,
   IconCopyPlus,
   IconDeviceFloppy,
   IconDownload,
@@ -285,7 +285,7 @@ function MainActions({
       )}
       {!kind.image && (
         <Tile
-          icon={<IconClipboard />}
+          icon={<IconCopy />}
           label={m.card_copy()}
           hint={m.file_copy()}
           disabled={empty}

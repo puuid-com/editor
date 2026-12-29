@@ -1,6 +1,6 @@
 import {
   IconAdjustmentsHorizontal,
-  IconUserCircle,
+  IconStack2,
   IconVariable,
   IconWand,
   IconWriting,
@@ -61,7 +61,7 @@ const SECTIONS: Array<{
   {
     id: 'profiles',
     label: m.profiles_title,
-    icon: IconUserCircle,
+    icon: IconStack2,
     content: () => <ProfilesPanel />,
   },
 ]

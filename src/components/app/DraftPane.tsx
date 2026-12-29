@@ -183,7 +183,7 @@ export function DraftPane({ onOpenFromDisk }: { onOpenFromDisk: () => void }) {
 }
 
 const OPEN =
-  'h-7 gap-1.5 px-2 text-[12.5px] font-normal text-foreground/80 hover:text-foreground touch [&_svg]:text-muted-foreground'
+  'h-7 gap-1.5 px-2 text-xs font-normal text-foreground/80 hover:text-foreground touch [&_svg]:text-muted-foreground'
 
 /**
  * The type the file will get, where any file shows its own: picked from what

@@ -82,7 +82,7 @@ function DropdownMenuItem({
       data-inset={inset}
       data-variant={variant}
       className={cn(
-        'group/dropdown-menu-item text-xs',
+        'group/dropdown-menu-item',
         menuItemClass,
         menuDangerClass,
         className,
@@ -105,7 +105,7 @@ function DropdownMenuCheckboxItem({
     <DropdownMenuPrimitive.CheckboxItem
       data-slot="dropdown-menu-checkbox-item"
       data-inset={inset}
-      className={cn(menuItemClass, menuCheckClass, 'text-xs', className)}
+      className={cn(menuItemClass, menuCheckClass, className)}
       checked={checked}
       {...props}
     >
@@ -145,7 +145,7 @@ function DropdownMenuRadioItem({
     <DropdownMenuPrimitive.RadioItem
       data-slot="dropdown-menu-radio-item"
       data-inset={inset}
-      className={cn(menuItemClass, menuCheckClass, 'text-xs', className)}
+      className={cn(menuItemClass, menuCheckClass, className)}
       {...props}
     >
       <span
@@ -227,7 +227,7 @@ function DropdownMenuSubTrigger({
       data-inset={inset}
       className={cn(
         menuItemClass,
-        'text-xs data-open:bg-muted data-open:text-foreground',
+        'data-open:bg-muted data-open:text-foreground',
         className,
       )}
       {...props}

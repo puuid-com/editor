@@ -131,7 +131,7 @@ function SelectItem({
       className={cn(
         menuItemClass,
         menuCheckClass,
-        'w-full text-xs *:[span]:last:flex *:[span]:last:items-center *:[span]:last:gap-2',
+        'w-full *:[span]:last:flex *:[span]:last:items-center *:[span]:last:gap-2',
         className,
       )}
       {...props}

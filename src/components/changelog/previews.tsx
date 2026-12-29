@@ -48,6 +48,7 @@ import {
   IconInfoCircle,
   IconLayoutBottombar,
   IconLetterCase,
+  IconLink,
   IconJson,
   IconLayoutColumns,
   IconLayoutSidebar,
@@ -64,6 +65,7 @@ import {
   IconTagMinus,
   IconSelector,
   IconShare,
+  IconShare2,
   IconTag,
   IconTextWrap,
   IconTransform,
@@ -6584,7 +6586,54 @@ function SettingsRows({ aligned }: { aligned?: boolean }) {
   )
 }
 
+/** The file bar over the command menu, with an icon of its own in each or shared. */
+function ActionIcons({ shared }: { shared?: boolean }) {
+  const actions = [
+    { label: m.card_copy(), bar: IconCopy, menu: IconClipboard },
+    { label: m.bar_convert(), bar: IconTransform, menu: IconFileExport },
+    { label: m.card_share(), bar: IconShare2, menu: IconLink },
+  ]
+  if (shared) {
+    actions[0].menu = IconCopy
+    actions[1].bar = IconFileExport
+    actions[2].menu = IconShare2
+  }
+  return (
+    <>
+      <div className="flex h-10 items-center justify-between gap-1 border-b px-3">
+        {actions.map(({ label, bar: Icon }) => (
+          <span key={label} className="flex items-center gap-1.5">
+            <Icon className="size-4 text-muted-foreground" />
+            {label}
+          </span>
+        ))}
+      </div>
+      <div className="p-1.5 text-[13px]">
+        <div
+          className={cn(
+            'px-2 pt-1 pb-1.5 font-medium text-muted-foreground',
+            shared ? 'text-xs' : 'text-[11px] tracking-wide uppercase',
+          )}
+        >
+          {m.palette_current()}
+        </div>
+        {actions.map(({ label, menu: Icon }) => (
+          <div key={label} className="flex h-8 items-center gap-2.5 px-2.5">
+            <Icon className="size-4 text-muted-foreground" />
+            {label}
+          </div>
+        ))}
+      </div>
+    </>
+  )
+}
+
 export const previews: Record<string, ComponentType> = {
+  '2.30.0': () => (
+    <Figure>
+      <BeforeAfter before={<ActionIcons />} after={<ActionIcons shared />} />
+    </Figure>
+  ),
   '2.29.0': () => (
     <Figure>
       <BeforeAfter before={<SettingsRows />} after={<SettingsRows aligned />} />

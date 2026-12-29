@@ -99,7 +99,7 @@ function ContextMenuItem({
       data-inset={inset}
       data-variant={variant}
       className={cn(
-        'group/context-menu-item text-[13px] *:[svg]:text-muted-foreground',
+        'group/context-menu-item',
         menuItemClass,
         menuDangerClass,
         className,
@@ -123,7 +123,7 @@ function ContextMenuSubTrigger({
       data-inset={inset}
       className={cn(
         menuItemClass,
-        'text-[13px] data-open:bg-muted data-open:text-foreground *:[svg]:text-muted-foreground',
+        'data-open:bg-muted data-open:text-foreground',
         className,
       )}
       {...props}
@@ -164,7 +164,7 @@ function ContextMenuCheckboxItem({
     <ContextMenuPrimitive.CheckboxItem
       data-slot="context-menu-checkbox-item"
       data-inset={inset}
-      className={cn(menuItemClass, menuCheckClass, 'text-[13px]', className)}
+      className={cn(menuItemClass, menuCheckClass, className)}
       checked={checked}
       {...props}
     >
@@ -190,7 +190,7 @@ function ContextMenuRadioItem({
     <ContextMenuPrimitive.RadioItem
       data-slot="context-menu-radio-item"
       data-inset={inset}
-      className={cn(menuItemClass, menuCheckClass, 'text-[13px]', className)}
+      className={cn(menuItemClass, menuCheckClass, className)}
       {...props}
     >
       <span className="pointer-events-none absolute right-2">

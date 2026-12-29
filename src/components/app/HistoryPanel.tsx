@@ -11,10 +11,10 @@ import {
   IconMoon,
   IconPencil,
   IconPin,
-  IconReplace,
   IconSettings,
-  IconUserCircle,
+  IconStack2,
   IconVariable,
+  IconWriting,
 } from '@tabler/icons-react'
 import { useSelector } from '@tanstack/react-store'
 import { defaultRangeExtractor, useVirtualizer } from '@tanstack/react-virtual'
@@ -55,10 +55,10 @@ const ICONS: Record<StepKind, typeof IconFile> = {
   edited: IconPencil,
   file: IconFile,
   folder: IconFolder,
-  profile: IconUserCircle,
+  profile: IconStack2,
   pin: IconPin,
   highlight: IconHighlight,
-  default: IconReplace,
+  default: IconWriting,
   variable: IconVariable,
   theme: IconMoon,
   settings: IconSettings,
@@ -146,7 +146,7 @@ export function HistoryPanel({ onOpened }: { onOpened: () => void }) {
           }}
         />
       ) : (
-        <p className="px-4 py-2.5 text-xs text-pretty text-muted-foreground">
+        <p className="px-4 py-2.5 text-sm text-pretty text-muted-foreground">
           {m.history_empty()}
         </p>
       )}
@@ -281,7 +281,7 @@ function StepList({
               ) : (
                 <>
                   <IconFlag className="size-3.5 shrink-0 text-muted-foreground" />
-                  <span className="truncate font-medium">
+                  <span className="truncate text-[13px] font-medium">
                     {trimmed ? m.history_oldest() : m.history_start()}
                   </span>
                 </>
@@ -307,7 +307,7 @@ function StepRow({ version, step }: { version: number; step: Step }) {
         <span
           title={detail ? `${title} ${detail}` : title}
           className={cn(
-            'flex min-w-0 gap-1.5',
+            'flex min-w-0 gap-1.5 text-[13px]',
             !done && 'text-muted-foreground',
           )}
         >

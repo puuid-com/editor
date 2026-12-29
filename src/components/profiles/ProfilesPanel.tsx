@@ -1,4 +1,9 @@
-import { IconCopy, IconPencil, IconPlus, IconTrash } from '@tabler/icons-react'
+import {
+  IconCopyPlus,
+  IconPencil,
+  IconPlus,
+  IconTrash,
+} from '@tabler/icons-react'
 
 import { switchProfile } from './actions'
 import { ProfileTag } from './ProfileTag'
@@ -54,7 +59,7 @@ export function ProfilesPanel() {
             setProfileDialog({ mode: 'clone', profileId: active.id })
           }
         >
-          <IconCopy />
+          <IconCopyPlus />
           <span className="truncate">
             {m.profile_clone({ name: active.name })}
           </span>

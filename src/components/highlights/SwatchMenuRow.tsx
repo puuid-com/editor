@@ -8,7 +8,7 @@ import { cn } from '#/lib/utils'
 import { m } from '#/paraglide/messages'
 
 const SWATCH =
-  'size-4 min-h-0 shrink-0 justify-center [--touch:1rem] rounded-full p-0 ring-offset-2 ring-offset-popover focus:ring-2 focus:ring-ring data-selected:ring-2 data-selected:ring-foreground/60'
+  'size-4 md:min-h-0 shrink-0 justify-center [--touch:1rem] rounded-full p-0 ring-offset-2 ring-offset-popover focus:ring-2 focus:ring-ring data-selected:ring-2 data-selected:ring-foreground/60'
 
 /**
  * Colour dots laid out inline in a context menu. Each dot is a menu item, so

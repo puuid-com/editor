@@ -9,6 +9,7 @@ import {
   IconDots,
   IconDownload,
   IconEye,
+  IconFileExport,
   IconFold,
   IconFoldDown,
   IconGitCompare,
@@ -16,7 +17,6 @@ import {
   IconLayoutRows,
   IconShare2,
   IconTable,
-  IconTransform,
   IconWand,
 } from '@tabler/icons-react'
 import { useSelector } from '@tanstack/react-store'
@@ -206,7 +206,7 @@ function FoldButton({
   return (
     <BarButton
       label={folded ? m.find_unfold_all() : m.find_fold_all()}
-      iconOnly
+      labelClass="hidden @6xl:inline"
       onClick={() =>
         act(() => {
           const view = getFileView(fileId)
@@ -222,7 +222,7 @@ function FoldButton({
 /** An action of the bar: its icon, and its name where there is room. */
 function BarButton({
   label,
-  iconOnly,
+  labelClass = barLabelClass,
   hint,
   shortcut,
   disabled,
@@ -230,7 +230,7 @@ function BarButton({
   children,
 }: {
   label: string
-  iconOnly?: boolean
+  labelClass?: string
   hint?: string
   shortcut?: Shortcut
   disabled?: boolean
@@ -251,7 +251,7 @@ function BarButton({
             onClick={onClick}
           >
             {children}
-            {!iconOnly && <span className={barLabelClass}>{label}</span>}
+            <span className={labelClass}>{label}</span>
           </Button>
         </span>
       </TooltipTrigger>
@@ -267,14 +267,14 @@ function BarButton({
 }
 
 const barButtonClass =
-  'h-7 gap-1.5 px-1.5 text-[12.5px] font-normal text-foreground/80 hover:text-foreground touch @4xl:px-2 [&_svg:not([class*=size-])]:size-4 [&_svg]:text-muted-foreground hover:[&_svg]:text-foreground'
+  'h-7 gap-1.5 px-1.5 text-xs font-normal text-foreground/80 hover:text-foreground touch @[67rem]:px-2 [&_svg:not([class*=size-])]:size-4 [&_svg]:text-muted-foreground hover:[&_svg]:text-foreground'
 
-/** Labels show once the bar is wide enough for all of them. */
-const barLabelClass = 'hidden @4xl:inline'
+/** Labels show once the bar holds them all, in French too. */
+const barLabelClass = 'hidden @[67rem]:inline'
 
 /** The type's button at the start of the bar. */
 export const typeChipClass =
-  'h-7 shrink-0 gap-1.5 rounded-md px-2 text-[12.5px] font-medium touch'
+  'h-7 shrink-0 gap-1.5 rounded-md px-2 text-xs font-medium touch'
 
 /** A dot in the type's colour, set as `--tone` around it. */
 export function TypeDot() {
@@ -373,7 +373,7 @@ function Validity({ language }: { language: DocLanguage }) {
   const first = errors.at(0)
   if (!first)
     return (
-      <span className="flex h-7 shrink-0 items-center gap-1 px-1.5 text-[12.5px] text-success max-md:hidden">
+      <span className="flex h-7 shrink-0 items-center gap-1 px-1.5 text-xs text-success max-md:hidden">
         <IconCircleCheck className="size-4" />
         <span className="hidden @2xl:inline">{m.file_valid()}</span>
       </span>
@@ -384,7 +384,7 @@ function Validity({ language }: { language: DocLanguage }) {
         <Button
           variant="ghost"
           size="sm"
-          className="h-7 shrink-0 gap-1 px-1.5 text-[12.5px] font-normal text-destructive hover:bg-destructive/10 hover:text-destructive touch"
+          className="h-7 shrink-0 gap-1 px-1.5 text-xs font-normal text-destructive hover:bg-destructive/10 hover:text-destructive touch"
           onClick={() => revealRange(first.from, first.to)}
         >
           <IconAlertTriangle className="size-4" />
@@ -451,7 +451,7 @@ function ViewSwitch({
             <ToggleGroupItem
               value={option.value}
               aria-label={option.label}
-              className="gap-1.5 text-[12px] font-normal max-md:min-w-8 [&_svg:not([class*=size-])]:size-3.5"
+              className="gap-1.5 text-xs font-normal max-md:min-w-8 [&_svg:not([class*=size-])]:size-3.5"
             >
               {option.icon}
               <span className="hidden @2xl:inline">{option.label}</span>
@@ -488,7 +488,7 @@ function ConvertMenu({
           aria-label={m.convert()}
           className={barButtonClass}
         >
-          <IconTransform />
+          <IconFileExport />
           <span className={barLabelClass}>{m.bar_convert()}</span>
         </Button>
       </DropdownMenuTrigger>

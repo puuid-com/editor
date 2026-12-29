@@ -1,5 +1,20 @@
 # Changelog
 
+## [2.30.0] - 2026-12-28
+
+### Changed
+
+- Each action has one icon wherever you find it. Copy, Convert, Share, Collapse all and Defaults used to have two.
+- Three icons now look like what they are: a trash can for Deleted files, a stack for Profiles, and a plus for Clone profile.
+- Text comes in fewer sizes. Names are as big in menus and search results as in the sidebar, and the smallest text is easier to read.
+- Collapse all has a label in wide windows, like the buttons beside it.
+- Menu icons are grey everywhere, and headings in the command menu are no longer in capitals.
+
+### Fixed
+
+- The buttons above a file no longer run off the edge in medium-width windows, most often in French.
+- The highlight colours in the right-click menu are round again.
+
 ## [2.29.0] - 2026-12-28
 
 ### Changed

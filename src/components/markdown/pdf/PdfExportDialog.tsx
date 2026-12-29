@@ -56,10 +56,7 @@ function ExportJob({ source }: { source: PdfSource }) {
   }, [source])
   return (
     <>
-      <p
-        role={error ? 'alert' : 'status'}
-        className="text-sm text-muted-foreground"
-      >
+      <p role={error ? 'alert' : 'status'} className="text-muted-foreground">
         {error ??
           (ready
             ? m.md_pdf_ready({ count: ready.count, name: `${ready.name}.pdf` })

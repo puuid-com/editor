@@ -1,10 +1,10 @@
 import {
-  IconArchive,
   IconDeviceDesktopDown,
   IconKeyboard,
   IconMoon,
   IconSettings,
   IconSun,
+  IconTrash,
 } from '@tabler/icons-react'
 import { useSelector } from '@tanstack/react-store'
 
@@ -28,7 +28,7 @@ export function ArchiveButton() {
       className="text-muted-foreground"
       onClick={() => setArchiveOpen(true)}
     >
-      <IconArchive />
+      <IconTrash />
     </ToolbarButton>
   )
 }

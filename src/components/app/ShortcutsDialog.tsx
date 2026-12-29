@@ -147,7 +147,7 @@ export function ShortcutsDialog() {
                 {group.rows.map((row) => (
                   <li
                     key={row.label}
-                    className="flex min-h-9 items-center justify-between gap-4 py-1.5 text-sm"
+                    className="flex min-h-9 items-center justify-between gap-4 py-1.5"
                   >
                     <span className="min-w-0">{row.label}</span>
                     <span className="flex shrink-0 items-center gap-1.5 text-xs text-muted-foreground">

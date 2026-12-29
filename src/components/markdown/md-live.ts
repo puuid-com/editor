@@ -321,7 +321,7 @@ export function markdownLivePreview(): Extension {
       '.cm-md-level': {
         marginRight: '0.5em',
         fontFamily: 'var(--font-mono)',
-        fontSize: '10px',
+        fontSize: '11px',
         fontWeight: '400',
         color: 'var(--muted-foreground)',
         verticalAlign: 'middle',

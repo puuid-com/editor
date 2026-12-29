@@ -294,7 +294,7 @@ function VarStyleSwitch({
   on: boolean
   style: VarStyle | null
 }) {
-  const item = 'px-1.5 font-mono text-[10.5px] font-normal'
+  const item = 'px-1.5 font-mono text-[11px] font-normal'
   return (
     <ToggleGroup
       type="single"
@@ -359,7 +359,7 @@ function Nothing({
 function Count({ value }: { value: number }) {
   if (value === 0) return null
   return (
-    <span className="font-mono text-[10px] text-muted-foreground tabular-nums">
+    <span className="font-mono text-[11px] text-muted-foreground tabular-nums">
       {value}
     </span>
   )

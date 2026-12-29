@@ -35,6 +35,10 @@ const rules: Array<{
     not: /(?<![:\w-])min-h-[1-9][^'"`]*\btouch\b|\btouch\b[^'"`]*(?<![:\w-])min-h-[1-9]/,
   },
   {
+    use: '`md:min-h-0` to make a menu item small, as a plain `min-h-0` loses',
+    not: /(?<![:\w-])min-h-0\b[^'"`]*\[--touch:/,
+  },
+  {
     use: '`h-tabs`, `h-bar` or `h-status` for the rows of the frame',
     not: /\bh-12\b[^'"`]*\bmd:h-(?:8|9|10)\b|\bh-(?:8|9|10)\b[^'"`]*\bmax-md:h-12\b/,
   },
@@ -56,6 +60,20 @@ const rules: Array<{
   {
     use: 'a 2px focus ring, or a border and 1px',
     not: /focus(?:-visible)?:ring-(?:\[|[3-9]\b|ring\/(?!50\b))/,
+  },
+  {
+    use: 'the text sizes: 11, 12, 13 or 14px, and the headings',
+    not: /\btext-\[(?!1[13]px\])[\d.]+(?:px|r?em)\]/,
+  },
+  {
+    use: 'sentence case for headings',
+    not: /(?<![\w-])uppercase(?![\w-])/,
+    // A text transform's own name.
+    except: ['editor/transforms.ts'],
+  },
+  {
+    use: 'the icon each action already has, listed in the README',
+    not: /<Icon(?:Archive|Bookmark|ChevronsDown|ChevronsUp|Clipboard|UserCircle)\b/,
   },
   {
     use: '`variant="segmented"` to pick one of a few',

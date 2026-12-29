@@ -1,9 +1,9 @@
 import {
   IconChevronDown,
   IconChevronRight,
-  IconChevronsDown,
-  IconChevronsUp,
   IconExternalLink,
+  IconFold,
+  IconFoldDown,
   IconPin,
 } from '@tabler/icons-react'
 import { memo, useState } from 'react'
@@ -299,11 +299,11 @@ export function TreeRowMenu({
       {hasChildren && (
         <>
           <ContextMenuItem onSelect={() => collapseChildren(true)}>
-            <IconChevronsUp />
+            <IconFold />
             {m.tree_collapse_all()}
           </ContextMenuItem>
           <ContextMenuItem onSelect={() => collapseChildren(false)}>
-            <IconChevronsDown />
+            <IconFoldDown />
             {m.tree_expand_all()}
           </ContextMenuItem>
           <ContextMenuSeparator />

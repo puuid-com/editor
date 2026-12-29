@@ -1,14 +1,13 @@
 import { exportMarkdownPdf } from '#/components/markdown/pdf/export-store'
 import {
-  IconArchive,
   IconArrowBackUp,
   IconArrowForwardUp,
   IconArrowsMaximize,
   IconArrowsMinimize,
   IconCheck,
-  IconClipboard,
   IconColumnsOff,
   IconCopy,
+  IconCopyPlus,
   IconDatabaseExport,
   IconDatabaseImport,
   IconDeviceDesktopDown,
@@ -27,7 +26,6 @@ import {
   IconHistory,
   IconLayoutSidebar,
   IconLayoutSidebarRight,
-  IconLink,
   IconListSearch,
   IconMarkdown,
   IconMoon,
@@ -35,6 +33,8 @@ import {
   IconPlus,
   IconReplace,
   IconSettings,
+  IconShare2,
+  IconStack2,
   IconTagMinus,
   IconTagPlus,
   IconTextSize,
@@ -43,7 +43,6 @@ import {
   IconTrash,
   IconTxt,
   IconTypography,
-  IconUserCircle,
   IconVariable,
   IconWand,
 } from '@tabler/icons-react'
@@ -863,14 +862,14 @@ function CurrentFile({
           </CommandItem>
         )}
         <CommandItem onSelect={() => run(() => void copyFile(activeId))}>
-          <IconClipboard />
+          <IconCopy />
           {m.file_copy()}
         </CommandItem>
         <CommandItem
           keywords={[m.share_keywords()]}
           onSelect={() => run(() => setShareOpen(true))}
         >
-          <IconLink />
+          <IconShare2 />
           <div className="flex flex-col">
             {m.share_copy()}
             <span className="text-xs text-muted-foreground">
@@ -1071,7 +1070,7 @@ function Profiles({ run }: { run: Run }) {
             value={`profile ${profile.name} ${profile.id}`}
             onSelect={() => run(() => void switchProfile(profile.id))}
           >
-            <IconUserCircle />
+            <IconStack2 />
             <ProfileTag profile={profile} className="max-w-60" />
             {profile.id === activeProfile.id && (
               <IconCheck className="size-3 text-muted-foreground" />
@@ -1085,7 +1084,7 @@ function Profiles({ run }: { run: Run }) {
         ))}
         {profiles.length > 1 && (
           <CommandItem onSelect={() => run(switchToNextProfile)}>
-            <IconUserCircle />
+            <IconStack2 />
             {m.profile_next()}
             <CommandShortcut>
               <ShortcutKeys shortcut={shortcuts.nextProfile} />
@@ -1108,7 +1107,7 @@ function Profiles({ run }: { run: Run }) {
             )
           }
         >
-          <IconCopy />
+          <IconCopyPlus />
           <span className="truncate">
             {m.profile_clone({ name: activeProfile.name })}
           </span>
@@ -1247,7 +1246,7 @@ function Workspace({
       <CommandSeparator />
       <CommandGroup heading={m.palette_data()}>
         <CommandItem onSelect={() => run(() => setArchiveOpen(true))}>
-          <IconArchive />
+          <IconTrash />
           {m.archive_title()}
         </CommandItem>
         <CommandItem onSelect={() => run(downloadBackup)}>

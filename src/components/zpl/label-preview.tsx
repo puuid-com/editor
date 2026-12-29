@@ -146,9 +146,7 @@ export function LabelPreview({
             <div className="preview-empty-state flex min-h-full flex-col">
               <Empty>
                 <EmptyHeader>
-                  <EmptyTitle className="text-base font-medium">
-                    {m.zpl_empty_preview_title()}
-                  </EmptyTitle>
+                  <EmptyTitle>{m.zpl_empty_preview_title()}</EmptyTitle>
                   <EmptyDescription className="max-w-64 text-inherit">
                     {m.zpl_empty_preview()}
                   </EmptyDescription>
