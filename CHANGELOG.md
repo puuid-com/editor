@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.30.1] - 2026-12-28
+
+### Fixed
+
+- Right-clicking a tab opens its menu at the pointer, no longer at the far right of the window.
+- Right-clicking a file or folder in the sidebar opens its menu at the pointer too.
+
 ## [2.30.0] - 2026-12-28
 
 ### Changed

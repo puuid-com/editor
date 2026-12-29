@@ -31,6 +31,7 @@ import {
   RowAction,
   RowCount,
   RowMenu,
+  useRowContextMenus,
   WorkspaceHeader,
   useHiddenTypes,
 } from './explorer-parts'
@@ -227,11 +228,7 @@ interface Explorer {
   deleteFolder: (id: string) => void
   open: (id: string) => void
   run: (action: () => Promise<unknown>) => void
-  rowMenu: (id: string) => {
-    open: boolean
-    onOpenChange: (open: boolean) => void
-  }
-  openRowMenu: (id: string) => (event: React.MouseEvent) => void
+  rowMenus: ReturnType<typeof useRowContextMenus>
   drop: (parentId: string | null) => React.HTMLAttributes<HTMLElement>
   drag: (event: React.DragEvent, kind: string, id: string) => void
 }
@@ -327,7 +324,7 @@ export function FileExplorer({
   const [deleteId, setDeleteId] = useState<string | null>(null)
   const [search, setSearch] = useState('')
   // The row whose menu a right-click opened.
-  const [menuFor, setMenuFor] = useState<string | null>(null)
+  const rowMenus = useRowContextMenus()
   const [nameRequest, setNameRequest] = useState<NameRequest | null>(null)
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set())
   const [browserOpen, setBrowserOpen] = useState(true)
@@ -405,14 +402,7 @@ export function FileExplorer({
       closeDrawer()
     },
     run,
-    rowMenu: (id) => ({
-      open: menuFor === id,
-      onOpenChange: (open) => setMenuFor(open ? id : null),
-    }),
-    openRowMenu: (id) => (event) => {
-      event.preventDefault()
-      setMenuFor(id)
-    },
+    rowMenus,
     drop: (parentId) => ({
       onDragOver: (event) => {
         if (!event.dataTransfer.types.includes(ENTRY_DRAG)) return
@@ -887,7 +877,7 @@ function FolderTree({
               {...explorer.drop(folder.id)}
               draggable
               onDragStart={(e) => explorer.drag(e, 'folder', folder.id)}
-              onContextMenu={explorer.openRowMenu(folder.id)}
+              onContextMenu={explorer.rowMenus.onContextMenu(folder.id)}
             >
               <CollapsibleTrigger asChild>
                 <Button
@@ -956,7 +946,7 @@ function FileRow({
       className={cn(rowClass, active && activeRowClass)}
       draggable
       onDragStart={(e) => explorer.drag(e, 'file', file.id)}
-      onContextMenu={explorer.openRowMenu(file.id)}
+      onContextMenu={explorer.rowMenus.onContextMenu(file.id)}
     >
       <Button
         variant="ghost"
@@ -996,7 +986,7 @@ function EntryMenu({
   return (
     <RowMenu
       label={folder ? m.explorer_folder_actions() : m.explorer_actions()}
-      {...explorer.rowMenu(entry.id)}
+      {...explorer.rowMenus.menu(entry.id)}
     >
       <DropdownMenuItem onSelect={() => explorer.edit(entry)}>
         {m.file_rename()}

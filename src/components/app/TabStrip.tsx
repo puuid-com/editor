@@ -170,7 +170,7 @@ export function TabStrip({
               onContextMenu={(e) => {
                 e.preventDefault()
                 pick(file.id)
-                setCard(file.id)
+                setCard(file.id, { x: e.clientX, y: e.clientY })
               }}
               onDragStart={(e) =>
                 startPaneDrag(e, { kind: 'tab', id: file.id })

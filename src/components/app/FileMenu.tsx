@@ -5,6 +5,7 @@ import { setCard, uiStore } from './ui-store'
 import { focusFileView, getFileView } from '#/components/editor/editor-store'
 import {
   Popover,
+  PopoverAnchor,
   PopoverContent,
   PopoverTrigger,
 } from '#/components/ui/popover'
@@ -37,7 +38,8 @@ const editorRef = (fileId: string) => ({
 
 /**
  * The card of everything to do with a file, behind the ⋯ at the end of its
- * bar. Right-clicking its tab opens it too. `children` is the button.
+ * bar. Right-clicking its tab opens it too, at the pointer. `children` is the
+ * button.
  */
 export function FileMenu({
   file,
@@ -54,6 +56,16 @@ export function FileMenu({
   children: React.ReactElement
 }) {
   const open = useSelector(uiStore, (s) => s.cardId === file.id)
+  const at = useSelector(uiStore, (s) => (open ? s.cardAt : null))
+  const pointer = useMemo(
+    () =>
+      at && {
+        current: {
+          getBoundingClientRect: () => DOMRect.fromRect({ x: at.x, y: at.y }),
+        },
+      },
+    [at],
+  )
   const contentRef = useRef<HTMLDivElement>(null)
   // Closed by a press elsewhere, which already put the focus where it goes.
   const pressedAway = useRef(false)
@@ -71,10 +83,11 @@ export function FileMenu({
       onOpenChange={(next) => setCard(next ? file.id : null)}
     >
       <PopoverTrigger asChild>{children}</PopoverTrigger>
+      {pointer && <PopoverAnchor virtualRef={pointer} />}
       <PopoverContent
         ref={contentRef}
-        align="end"
-        sideOffset={6}
+        align={at ? 'start' : 'end'}
+        sideOffset={at ? 2 : 6}
         collisionPadding={8}
         tabIndex={-1}
         aria-label={m.card_label({ name: file.name })}
@@ -99,6 +112,9 @@ export function FileMenu({
         }}
         onCloseAutoFocus={(e) => {
           e.preventDefault()
+          // Another right-click has already opened a card, which taking the
+          // focus would close.
+          if (uiStore.state.cardId) return
           if (!pressedAway.current) focusFileView(file.id)
         }}
       >

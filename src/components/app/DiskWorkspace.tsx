@@ -34,7 +34,7 @@ import {
   HiddenTypesMenu,
   HideTypeItem,
   useHiddenTypes,
-  useRowContextMenu,
+  useRowContextMenus,
   WorkspaceHeader,
 } from './explorer-parts'
 import {
@@ -382,10 +382,10 @@ function FileRow({
   // Files the editor can't open still show, to rename or delete, but stay shut.
   const editable = isEditableName(entry.name)
   const title = `${tree.root.name}/${entry.path}`
-  const contextMenu = useRowContextMenu()
+  const rowMenus = useRowContextMenus()
   return (
     <div
-      {...contextMenu.row}
+      onContextMenu={rowMenus.onContextMenu(entry.path)}
       draggable
       onDragStart={(event) => {
         event.stopPropagation()
@@ -424,7 +424,7 @@ function FileRow({
         )}
         {tabId && <UnsavedMark fileId={tabId} />}
       </Button>
-      <RowMenu label={m.explorer_actions()} {...contextMenu.menu}>
+      <RowMenu label={m.explorer_actions()} {...rowMenus.menu(entry.path)}>
         {isMarkdownName(entry.name) && (
           <DropdownMenuItem
             onSelect={() =>

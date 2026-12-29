@@ -58,6 +58,7 @@ import {
   IconPhoto,
   IconPin,
   IconPlus,
+  IconPointer,
   IconRegex,
   IconReplace,
   IconSchema,
@@ -6628,7 +6629,54 @@ function ActionIcons({ shared }: { shared?: boolean }) {
   )
 }
 
+/** A right-clicked tab, with its menu at the far right or at the pointer. */
+function TabRightClick({ atPointer }: { atPointer?: boolean }) {
+  return (
+    <div className="h-48">
+      <div className="flex h-9 items-stretch border-b bg-chrome">
+        <span className="flex items-center gap-2 border-r bg-background px-3 shadow-[inset_0_2px_0_var(--brand)]">
+          <IconFileCode className="size-3.5 text-(--hl-amber)" />
+          order.xml
+        </span>
+        <span className="flex items-center gap-2 px-3 text-muted-foreground">
+          <IconFileCode className="size-3.5" />
+          notes.md
+        </span>
+      </div>
+      <div className="flex h-10 items-center justify-end border-b px-3">
+        <IconDots className="size-4 text-muted-foreground" />
+      </div>
+      <IconPointer className="absolute top-5 left-10 z-20 size-4 fill-background" />
+      <div
+        className={cn(
+          'absolute w-36 rounded-lg bg-popover p-1 text-[13px] elevated',
+          atPointer ? 'top-6 left-11' : 'top-18 right-2',
+        )}
+      >
+        {[
+          { label: m.card_copy(), Icon: IconCopy },
+          { label: m.bar_convert(), Icon: IconFileExport },
+          { label: m.card_share(), Icon: IconShare2 },
+        ].map(({ label, Icon }) => (
+          <div key={label} className="flex h-8 items-center gap-2 px-2">
+            <Icon className="size-4 text-muted-foreground" />
+            {label}
+          </div>
+        ))}
+      </div>
+    </div>
+  )
+}
+
 export const previews: Record<string, ComponentType> = {
+  '2.30.1': () => (
+    <Figure>
+      <BeforeAfter
+        before={<TabRightClick />}
+        after={<TabRightClick atPointer />}
+      />
+    </Figure>
+  ),
   '2.30.0': () => (
     <Figure>
       <BeforeAfter before={<ActionIcons />} after={<ActionIcons shared />} />

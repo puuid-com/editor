@@ -15,6 +15,8 @@ interface UiState {
   palette: 'commands' | null
   /** The open tab whose card of actions shows. */
   cardId: string | null
+  /** Where a right-click opened the card, or null when its button did. */
+  cardAt: Point | null
   renameId: string | null
   /** Browser files waiting for confirmation before they're deleted. */
   deleteIds: Array<string> | null
@@ -47,6 +49,12 @@ interface UiState {
   compareIgnoreFormatting: boolean
   /** Lines that differ only in spaces and tabs count as unchanged. */
   compareIgnoreWhitespace: boolean
+}
+
+/** Viewport coordinates to open something at. */
+export interface Point {
+  x: number
+  y: number
 }
 
 /** `fileId`, while it's the active file, compared with tab `otherId`. */
@@ -92,16 +100,14 @@ export type ProfileDialog =
   | { mode: 'create' }
   | { mode: 'clone' | 'edit'; profileId: string }
 
-interface QuickHighlight {
+interface QuickHighlight extends Point {
   tag: string
-  /** Viewport coordinates to anchor the picker at. */
-  x: number
-  y: number
 }
 
 export const uiStore = new Store<UiState>({
   palette: null,
   cardId: null,
+  cardAt: null,
   renameId: null,
   deleteIds: null,
   tabListOpen: false,
@@ -129,7 +135,6 @@ function setter<TKey extends keyof UiState>(key: TKey) {
 }
 
 export const setPalette = setter('palette')
-export const setCard = setter('cardId')
 export const askRename = setter('renameId')
 export const setTabListOpen = setter('tabListOpen')
 export const setArchiveOpen = setter('archiveOpen')
@@ -145,6 +150,11 @@ export const setRestorePreview = setter('restorePreview')
 export const askVariableValue = setter('variableName')
 export const setCompareIgnoreFormatting = setter('compareIgnoreFormatting')
 export const setCompareIgnoreWhitespace = setter('compareIgnoreWhitespace')
+
+/** Opens a file's card at `at`, or else under its button. Null closes it. */
+export function setCard(fileId: string | null, at: Point | null = null) {
+  uiStore.setState((s) => ({ ...s, cardId: fileId, cardAt: at }))
+}
 
 /** Compares `fileId` with tab `otherId`, the other tab as the original. */
 export function openCompare(fileId: string, otherId: string) {

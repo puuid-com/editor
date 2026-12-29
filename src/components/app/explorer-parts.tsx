@@ -3,10 +3,11 @@ import {
   IconChevronRight,
   IconDots,
 } from '@tabler/icons-react'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 
 import { ToolbarButton } from './ToolbarButton'
+import type { Point } from './ui-store'
 import { Button } from '#/components/ui/button'
 import { CollapsibleTrigger } from '#/components/ui/collapsible'
 import {
@@ -67,42 +68,81 @@ export function RowAction({
 }
 
 /**
- * The "…" menu at the end of a row. Pass `open` and `onOpenChange` to also
- * open it from elsewhere, such as a right-click on the row.
+ * The "…" menu at the end of a row. `useRowContextMenus` also opens it from a
+ * right-click on the row, at the pointer.
  */
 export function RowMenu({
   label,
   open,
+  at,
   onOpenChange,
   children,
 }: {
   label: string
   open?: boolean
+  /** Where a right-click opened it, or null when its button did. */
+  at?: Point | null
   onOpenChange?: (open: boolean) => void
   children: ReactNode
 }) {
+  const buttonRef = useRef<HTMLButtonElement>(null)
   return (
-    <DropdownMenu open={open} onOpenChange={onOpenChange}>
-      <DropdownMenuTrigger asChild>
-        <ToolbarButton label={label} className={cn(rowMenuClass, 'mr-1')}>
-          <IconDots />
-        </ToolbarButton>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end">{children}</DropdownMenuContent>
-    </DropdownMenu>
+    <>
+      <DropdownMenu open={at ? false : open} onOpenChange={onOpenChange}>
+        <DropdownMenuTrigger asChild>
+          <ToolbarButton
+            ref={buttonRef}
+            label={label}
+            className={cn(rowMenuClass, 'mr-1')}
+            // Stays in sight, and marks the row, while the menu is elsewhere.
+            {...(at && { 'aria-expanded': true })}
+          >
+            <IconDots />
+          </ToolbarButton>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end">{children}</DropdownMenuContent>
+      </DropdownMenu>
+      {at && (
+        <DropdownMenu open onOpenChange={onOpenChange}>
+          <DropdownMenuTrigger asChild>
+            <span
+              aria-hidden
+              style={{ position: 'fixed', left: at.x, top: at.y }}
+            />
+          </DropdownMenuTrigger>
+          <DropdownMenuContent
+            sideOffset={2}
+            aria-label={label}
+            onCloseAutoFocus={(event) => {
+              event.preventDefault()
+              buttonRef.current?.focus()
+            }}
+          >
+            {children}
+          </DropdownMenuContent>
+        </DropdownMenu>
+      )}
+    </>
   )
 }
 
-/** Opens a row's menu on right-click, in place of the browser's own. */
-export function useRowContextMenu() {
-  const [open, setOpen] = useState(false)
+/**
+ * The one open menu of a list of rows. Right-clicking a row opens its menu at
+ * the pointer, in place of the browser's own.
+ */
+export function useRowContextMenus() {
+  const [shown, setShown] = useState<{ id: string; at: Point | null } | null>(
+    null,
+  )
   return {
-    menu: { open, onOpenChange: setOpen },
-    row: {
-      onContextMenu: (event: React.MouseEvent) => {
-        event.preventDefault()
-        setOpen(true)
-      },
+    menu: (id: string) => ({
+      open: shown?.id === id,
+      at: shown?.id === id ? shown.at : null,
+      onOpenChange: (open: boolean) => setShown(open ? { id, at: null } : null),
+    }),
+    onContextMenu: (id: string) => (event: React.MouseEvent) => {
+      event.preventDefault()
+      setShown({ id, at: { x: event.clientX, y: event.clientY } })
     },
   }
 }
