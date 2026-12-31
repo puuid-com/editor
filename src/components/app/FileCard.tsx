@@ -1,5 +1,6 @@
 import {
   IconBinary,
+  IconBolt,
   IconChevronDown,
   IconCopy,
   IconCopyPlus,
@@ -34,7 +35,13 @@ import { MAX_PANES, moveTab, openBeside, setZoomed, swapPane } from './panes'
 import { renameAnywhere } from './rename-file'
 import { compareFiles } from './seam'
 import { ShortcutKeys } from './ShortcutKeys'
-import { askDelete, closeTab, setCard, setShareOpen } from './ui-store'
+import {
+  askDelete,
+  closeTab,
+  setCard,
+  setPalette,
+  setShareOpen,
+} from './ui-store'
 import {
   copyFile,
   copyFileBase64,
@@ -145,6 +152,14 @@ export function FileCard({
       <div className="grid grid-cols-2 gap-x-1 border-t p-1.5">
         {actions && !kind.image && <CompareWith fileId={fileId} />}
         {actions && kind.hasContent && <ConvertTo kind={kind} run={run} />}
+        {actions && !kind.image && (
+          <Action
+            icon={<IconBolt />}
+            onClick={() => run(() => setPalette('actions'))}
+          >
+            {m.palette_actions_title()}
+          </Action>
+        )}
         {wide && <Place fileId={fileId} paneId={paneId} run={run} />}
         <Storage fileId={fileId} run={run} />
         {!kind.image && kind.hasContent && (

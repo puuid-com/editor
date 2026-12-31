@@ -154,7 +154,10 @@ import { canFormat, hasVariables, isPlain, typedName } from '#/lib/document'
 import type { DocLanguage } from '#/lib/document'
 import type { EditorView } from '@codemirror/view'
 
-/** Centered palette of files and actions, opened with ⌘K or the logo. */
+/**
+ * Centered palette of files and actions, opened with ⌘K or the logo. The file
+ * bar opens it on the file's actions alone.
+ */
 export function CommandMenu({
   files,
   activeId,
@@ -165,7 +168,9 @@ export function CommandMenu({
   activeId: string | null
   onOpenFromDisk: () => void
 }) {
-  const open = useSelector(uiStore, (s) => s.palette !== null)
+  const palette = useSelector(uiStore, (s) => s.palette)
+  const open = palette !== null
+  const actionsOnly = palette === 'actions'
   // The search and editor panels take focus once Radix releases it.
   const afterClose = useRef<(() => void) | null>(null)
   const closeAndFocus = (action: () => void) => {
@@ -202,11 +207,16 @@ export function CommandMenu({
         }}
       >
         <DialogHeader className="sr-only">
-          <DialogTitle>{m.palette_title()}</DialogTitle>
-          <DialogDescription>{m.palette_description()}</DialogDescription>
+          <DialogTitle>
+            {actionsOnly ? m.palette_actions_title() : m.palette_title()}
+          </DialogTitle>
+          <DialogDescription>
+            {actionsOnly ? m.actions_hint() : m.palette_description()}
+          </DialogDescription>
         </DialogHeader>
         {open && (
           <FileCommands
+            actionsOnly={actionsOnly}
             closeAndFocus={closeAndFocus}
             files={files}
             activeId={activeId}
@@ -220,11 +230,14 @@ export function CommandMenu({
 
 // Mounted only while the dialog is open, so the search resets each time.
 function FileCommands({
+  actionsOnly,
   files,
   activeId,
   onOpenFromDisk,
   closeAndFocus,
 }: {
+  /** Leaves out what isn't about the active file. */
+  actionsOnly: boolean
   closeAndFocus: (action: () => void) => void
   files: Array<WorkspaceFile>
   activeId: string | null
@@ -306,13 +319,14 @@ function FileCommands({
       }}
     >
       <CommandInput
-        placeholder={searchPlaceholder(page)}
+        placeholder={searchPlaceholder(page, actionsOnly)}
         value={search}
         onValueChange={setSearch}
       />
       <CommandList className="h-[min(26rem,60vh)] max-h-none">
         <CommandPrompt
           page={page}
+          actionsOnly={actionsOnly}
           search={search}
           openPage={openPage}
           runInEditor={runInEditor}
@@ -356,6 +370,7 @@ function FileCommands({
         )}
         {page === 'root' && (
           <RootCommands
+            actionsOnly={actionsOnly}
             files={files}
             activeId={activeId}
             view={view}
@@ -433,11 +448,13 @@ function backPage(page: Page): { page: Page; search?: string } {
 
 function CommandPrompt({
   page,
+  actionsOnly,
   search,
   openPage,
   runInEditor,
 }: {
   page: Page
+  actionsOnly: boolean
   search: string
   openPage: (page: Page) => void
   runInEditor: RunInEditor
@@ -454,7 +471,11 @@ function CommandPrompt({
   if (page !== 'addPrefix')
     return (
       <CommandEmpty>
-        {page === 'prefix' ? m.prefix_none() : m.palette_empty()}
+        {page === 'prefix'
+          ? m.prefix_none()
+          : actionsOnly && page === 'root'
+            ? m.palette_actions_empty()
+            : m.palette_empty()}
       </CommandEmpty>
     )
   const prefix = readPrefix(search)
@@ -477,7 +498,7 @@ function CommandPrompt({
   )
 }
 
-function searchPlaceholder(page: Page) {
+function searchPlaceholder(page: Page, actionsOnly: boolean) {
   if (typeof page === 'object')
     return page.command.action === 'case'
       ? m.xml_choose_case()
@@ -486,7 +507,7 @@ function searchPlaceholder(page: Page) {
   if (page === 'type') return m.file_type_placeholder()
   if (page === 'addPrefix') return m.prefix_add_placeholder()
   if (page === 'prefix') return m.prefix_placeholder()
-  return m.palette_placeholder()
+  return actionsOnly ? m.palette_actions_placeholder() : m.palette_placeholder()
 }
 
 function XmlArguments({
@@ -619,6 +640,7 @@ function TypeCommands({
 type Run = (fn: () => void, focus?: 'editor') => void
 
 function RootCommands({
+  actionsOnly,
   files,
   activeId,
   view,
@@ -631,6 +653,7 @@ function RootCommands({
   onPrefix,
   onOpenFromDisk,
 }: {
+  actionsOnly: boolean
   files: Array<WorkspaceFile>
   activeId: string | null
   /** The editor showing the active file, if one does. */
@@ -646,7 +669,12 @@ function RootCommands({
 }) {
   return (
     <>
-      <OpenFiles files={files} activeId={activeId} run={run} />
+      {!actionsOnly && (
+        <>
+          <OpenFiles files={files} activeId={activeId} run={run} />
+          {activeId && <CommandSeparator />}
+        </>
+      )}
       {activeId && (
         <>
           <CurrentFile
@@ -695,10 +723,10 @@ function RootCommands({
               })}
             </CommandGroup>
           )}
-          <Profiles run={run} />
+          {!actionsOnly && <Profiles run={run} />}
         </>
       )}
-      <Workspace run={run} onOpenFromDisk={onOpenFromDisk} />
+      {!actionsOnly && <Workspace run={run} onOpenFromDisk={onOpenFromDisk} />}
       {view && <TransformCommands runInEditor={runInEditor} />}
     </>
   )
@@ -793,7 +821,6 @@ function CurrentFile({
   const activeFile = files.find((f) => f.id === activeId)
   return (
     <>
-      <CommandSeparator />
       <CommandGroup heading={m.palette_current()}>
         {view &&
           searchCommands.map(

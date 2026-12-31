@@ -1,5 +1,16 @@
 # Changelog
 
+## [2.31.0] - 2026-12-31
+
+### Added
+
+- Search everything you can do with a file, and nothing else, with the new **Actions** button above it.
+- In narrow panes and on phones, the same list is in the ⋯ menu, as **File actions**.
+
+### Changed
+
+- The buttons above a file need a slightly wider window to show their labels, to make room for the new one.
+
 ## [2.30.1] - 2026-12-28
 
 ### Fixed

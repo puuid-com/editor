@@ -2,6 +2,7 @@ import {
   IconAlertTriangle,
   IconBarcode,
   IconBinaryTree2,
+  IconBolt,
   IconChevronDown,
   IconCircleCheck,
   IconCode,
@@ -28,7 +29,7 @@ import { FileIcon } from './FileIcon'
 import { FileMenu } from './FileMenu'
 import { compareFiles } from './seam'
 import { ShortcutKeys } from './ShortcutKeys'
-import { setShareOpen } from './ui-store'
+import { setPalette, setShareOpen } from './ui-store'
 import {
   copyFile,
   downloadFile,
@@ -75,8 +76,12 @@ import type { PanelView } from '#/lib/store/session'
 import type { DocLanguage } from '#/lib/document'
 import type { PaneEdge } from '#/lib/store/pane-layout'
 
-/** Below this width, the bar keeps its rarer actions in the file's menu. */
-const COMPACT_WIDTH = 600
+/**
+ * Below these widths, the bar keeps its rarer actions in the file's menu.
+ * Phones have wider buttons.
+ */
+const COMPACT_WIDTH = 620
+const COMPACT_WIDTH_PHONE = 700
 
 /**
  * The bar over a file: what it is, whether it reads, how it shows, and what
@@ -103,7 +108,8 @@ export function FileBar({
 }) {
   const kind = useFileKind(fileId)
   if (!kind) return null
-  const compact = width > 0 && width < COMPACT_WIDTH
+  const compact =
+    width > 0 && width < (pane.wide ? COMPACT_WIDTH : COMPACT_WIDTH_PHONE)
   // Acting on a file makes it the one the editor's actions work on.
   const act = (action: () => void) => {
     setActive(fileId)
@@ -167,6 +173,15 @@ export function FileBar({
           >
             <IconDownload />
           </BarButton>
+          {!kind.image && (
+            <BarButton
+              label={m.bar_actions()}
+              hint={m.actions_hint()}
+              onClick={() => act(() => setPalette('actions'))}
+            >
+              <IconBolt />
+            </BarButton>
+          )}
         </>
       )}
       <FileMenu
@@ -206,7 +221,7 @@ function FoldButton({
   return (
     <BarButton
       label={folded ? m.find_unfold_all() : m.find_fold_all()}
-      labelClass="hidden @6xl:inline"
+      labelClass="hidden @[78rem]:inline"
       onClick={() =>
         act(() => {
           const view = getFileView(fileId)
@@ -267,10 +282,10 @@ function BarButton({
 }
 
 const barButtonClass =
-  'h-7 gap-1.5 px-1.5 text-xs font-normal text-foreground/80 hover:text-foreground touch @[67rem]:px-2 [&_svg:not([class*=size-])]:size-4 [&_svg]:text-muted-foreground hover:[&_svg]:text-foreground'
+  'h-7 gap-1.5 px-1.5 text-xs font-normal text-foreground/80 hover:text-foreground touch @[73rem]:px-2 [&_svg:not([class*=size-])]:size-4 [&_svg]:text-muted-foreground hover:[&_svg]:text-foreground'
 
 /** Labels show once the bar holds them all, in French too. */
-const barLabelClass = 'hidden @[67rem]:inline'
+const barLabelClass = 'hidden @[73rem]:inline'
 
 /** The type's button at the start of the bar. */
 export const typeChipClass =
@@ -375,7 +390,7 @@ function Validity({ language }: { language: DocLanguage }) {
     return (
       <span className="flex h-7 shrink-0 items-center gap-1 px-1.5 text-xs text-success max-md:hidden">
         <IconCircleCheck className="size-4" />
-        <span className="hidden @2xl:inline">{m.file_valid()}</span>
+        <span className="hidden @[48rem]:inline">{m.file_valid()}</span>
       </span>
     )
   return (
@@ -454,10 +469,10 @@ function ViewSwitch({
               className="gap-1.5 text-xs font-normal max-md:min-w-8 [&_svg:not([class*=size-])]:size-3.5"
             >
               {option.icon}
-              <span className="hidden @2xl:inline">{option.label}</span>
+              <span className="hidden @[48rem]:inline">{option.label}</span>
             </ToggleGroupItem>
           </TooltipTrigger>
-          <TooltipContent className="flex items-center gap-2 @2xl:hidden">
+          <TooltipContent className="flex items-center gap-2 @[48rem]:hidden">
             {option.label}
             {option.value !== 'split' && (
               <ShortcutKeys shortcut={shortcuts.togglePanel} />

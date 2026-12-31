@@ -1,6 +1,7 @@
 import {
   IconLock,
   IconBinaryTree2,
+  IconBolt,
   IconCircleCheck,
   IconClipboard,
   IconCode,
@@ -6668,7 +6669,67 @@ function TabRightClick({ atPointer }: { atPointer?: boolean }) {
   )
 }
 
+/** The file bar with its Actions button, and the list it opens. */
+function ActionsMenu() {
+  return (
+    <>
+      <div className="flex h-10 items-center justify-end gap-4 border-b px-3">
+        <span className="flex items-center gap-1.5 text-muted-foreground max-sm:hidden">
+          <IconShare2 className="size-4" />
+          {m.card_share()}
+        </span>
+        <span className="flex items-center gap-1.5 text-muted-foreground">
+          <IconDownload className="size-4" />
+          {m.file_download()}
+        </span>
+        <span className="-mx-2 flex h-7 items-center gap-1.5 rounded-md bg-muted px-2">
+          <IconBolt className="size-4" />
+          {m.bar_actions()}
+        </span>
+        <IconDots className="size-4 text-muted-foreground" />
+      </div>
+      <div className="bg-muted/50 p-4">
+        <div className="mx-auto max-w-md rounded-xl bg-popover text-[13px] elevated">
+          <div className="flex h-11 items-center gap-2.5 border-b px-4 text-muted-foreground">
+            <IconSearch className="size-4" />
+            {m.palette_actions_placeholder()}
+          </div>
+          <div className="p-1.5">
+            <div className="px-2 pt-1 pb-1.5 text-xs font-medium text-muted-foreground">
+              {m.palette_current()}
+            </div>
+            {[
+              { label: m.edit_find(), Icon: IconSearch },
+              { label: m.edit_replace(), Icon: IconReplace },
+              { label: m.action_format(), Icon: IconWand },
+              { label: m.file_copy(), Icon: IconCopy },
+            ].map(({ label, Icon }, index) => (
+              <div
+                key={label}
+                className={cn(
+                  'flex h-8 items-center gap-2.5 rounded-lg px-2.5',
+                  index === 0 && 'bg-brand/10 dark:bg-brand/18',
+                )}
+              >
+                <Icon className="size-4 text-muted-foreground" />
+                {label}
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </>
+  )
+}
+
 export const previews: Record<string, ComponentType> = {
+  '2.31.0': () => (
+    <Figure>
+      <Shot>
+        <ActionsMenu />
+      </Shot>
+    </Figure>
+  ),
   '2.30.1': () => (
     <Figure>
       <BeforeAfter

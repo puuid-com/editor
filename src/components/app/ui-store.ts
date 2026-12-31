@@ -12,7 +12,8 @@ import type { ResolvedVar } from '#/lib/xml/dynamic-vars'
 
 // Transient dialog state for the editor screen.
 interface UiState {
-  palette: 'commands' | null
+  /** The command menu, with everything or only what the active file can do. */
+  palette: 'commands' | 'actions' | null
   /** The open tab whose card of actions shows. */
   cardId: string | null
   /** Where a right-click opened the card, or null when its button did. */
