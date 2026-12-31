@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.33.0] - 2026-12-31
+
+### Added
+
+- **Remove duplicates** keeps the first of each value in a list and leaves its quotes, brackets and line breaks as they are. Find it under Actions or in the command menu (⌘K, Ctrl+K).
+- It reads lists on one line or many, JSON arrays, and SQL `IN (…)` conditions. In a query, only the `IN` lists change, so you can run it on the whole file.
+
 ## [2.32.0] - 2026-12-31
 
 ### Changed

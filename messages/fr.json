@@ -1299,6 +1299,8 @@
   "transform_commas": "Séparer par des virgules",
   "transform_json_array": "Tableau JSON",
   "transform_item_lines": "Séparer, une valeur par ligne",
+  "transform_duplicates": "Retirer les doublons",
+  "transform_duplicates_keywords": "uniques distinctes dédoublonner valeurs répétées en double",
   "transform_lines": "Lignes",
   "transform_sort": "Trier les lignes de A à Z",
   "transform_sort_descending": "Trier les lignes de Z à A",

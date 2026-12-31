@@ -185,6 +185,131 @@ export const jsonArray = listed((item) => JSON.stringify(item), '[', ']')
 export const itemLines = (text: string) =>
   listRows(text).flat().join('\n') || text
 
+/* ---------------- Duplicates ---------------- */
+
+/** Where a value starts and ends in the text. */
+type Span = readonly [from: number, to: number]
+
+/** A quoted value, with the letter SQL may put before it as in `N'…'`. */
+const QUOTED_VALUE = new RegExp(
+  `(?<![\\p{L}\\p{N}])[NEBX]?(?:${QUOTED})(?=[\\s,;:)\\]}]|$)`,
+  'iuy',
+)
+/** `IN (`, or a string or comment that could hold one. */
+const IN_LIST = /'(?:[^']|'')*'|"[^"]*"|--.*|\/\*[^]*?\*\/|\bin\s*\(/gi
+/** XML and JSON objects, whose repeats all mean something. */
+const MARKUP = /^\s*(?:<[^<]|\{[^{])/
+/** A SQL statement, for the same reason. */
+const STATEMENT =
+  /^[ \t]*(?:select\s[^]*\sfrom|insert\s+into|delete\s+from|update\s[^]*\sset|create\s+table)\s/im
+
+/** The values from `from` up to the bracket that closes them, or the end. */
+function readValues(text: string, from: number, separator = /[,;]/) {
+  const values: Array<Span> = []
+  let depth = 0
+  let start = from
+  let end = from
+  let commented = false
+  const add = () => {
+    const value = text.slice(start, end)
+    const at = start + value.length - value.trimStart().length
+    if (value.trim()) values.push([at, at + value.trim().length])
+  }
+  for (; end < text.length; end++) {
+    QUOTED_VALUE.lastIndex = end
+    if (QUOTED_VALUE.test(text)) {
+      end = QUOTED_VALUE.lastIndex - 1
+      continue
+    }
+    const ch = text[end]
+    if ('([{'.includes(ch)) depth++
+    else if (')]}'.includes(ch) && --depth < 0) break
+    else if (depth === 0 && separator.test(ch)) {
+      add()
+      start = end + 1
+    } else if (/^(?:--|\/\*)/.test(text.slice(end, end + 2))) commented = true
+  }
+  add()
+  return { values, end, commented }
+}
+
+/** The values of each `IN (…)` in a query, but not of its subqueries. */
+function inLists(text: string) {
+  const lists: Array<Array<Span>> = []
+  IN_LIST.lastIndex = 0
+  for (let match; (match = IN_LIST.exec(text));) {
+    if (!/^in\s*\($/i.test(match[0])) continue
+    const from = IN_LIST.lastIndex
+    const { values, end, commented } = readValues(text, from)
+    if (/^\s*(?:select|with)\b/i.test(text.slice(from, end))) continue
+    // A comment belongs to the value beside it, so those lists are left alone.
+    if (values.length > 1 && !commented) lists.push(values)
+    IN_LIST.lastIndex = end
+  }
+  return lists
+}
+
+/** The values of a list with no brackets, on one line or several. */
+function bareValues(text: string): Array<Span> | null {
+  const lines = text.split('\n').filter((line) => line.trim())
+  const commas = (line = '') => line.split(',').length
+  const last = lines.at(-1)
+  // Rows of a CSV can end on a comma too, but then have as many on each line.
+  const wrapped =
+    lines.length > 1 &&
+    lines.slice(0, -1).every((line) => /,\s*$/.test(line)) &&
+    commas(last) < commas(lines[0])
+  if (lines.length === 1 || wrapped) {
+    const ids = text.trim().split(/\s+/)
+    const { values, end } = readValues(
+      text,
+      0,
+      wrapped ? undefined : ids.every((id) => ID.test(id)) ? /\s/ : /[,;\t]/,
+    )
+    if (end === text.length) return values
+    if (!wrapped) return null
+  }
+  return [...text.matchAll(/(?<=^[ \t,;]*)[^\s,;](?:.*[^\s,;])?/gm)]
+    .filter(([line]) => /[\p{L}\p{N}]/u.test(line))
+    .map(({ 0: line, index }) => [index, index + line.length])
+}
+
+/**
+ * Keeps the first of each value in a list, and the way the list is written:
+ * its quotes, brackets, separators and line breaks. In a query, only the
+ * values of each `IN (…)` are looked at.
+ */
+export function removeDuplicates(text: string): string | null {
+  let lists = inLists(text)
+  if (lists.length === 0) {
+    const open = /^\s*[[(]/.exec(text)?.[0].length
+    const inside = open === undefined ? null : readValues(text, open)
+    if (inside && /^.\s*[,;]?\s*$/s.test(text.slice(inside.end)))
+      lists = inside.commented ? [] : [inside.values]
+    else {
+      const code = MARKUP.test(text) || STATEMENT.test(text)
+      const values = code ? null : bareValues(text)
+      if (values) lists = [values]
+    }
+  }
+  if (lists.length === 0) return null
+  let kept = ''
+  let at = 0
+  for (const values of lists) {
+    const seen = new Set<string>()
+    values.forEach(([from, to], i) => {
+      const value = text.slice(from, to)
+      if (seen.has(value)) {
+        // The separator before a repeat goes with it.
+        kept += text.slice(at, values[i - 1][1])
+        at = to
+      }
+      seen.add(value)
+    })
+  }
+  return kept + text.slice(at)
+}
+
 /* ---------------- Encoding ---------------- */
 
 const attempt =

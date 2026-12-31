@@ -6382,6 +6382,33 @@ function SqlCondition({ lines, hint }: { lines: Array<string>; hint: string }) {
   )
 }
 
+/** A list with repeats, the command that removes them, and what is left. */
+function RemoveDuplicates() {
+  const [a, b, c] = CODES_IN
+  const list = (codes: Array<string>) =>
+    sql(`WHERE sku IN (\n\t\t${codes.join(',\n\t\t')}\n\t)`, 'roles')
+  return (
+    <Shot>
+      <div className="grid grid-cols-2 divide-x">
+        <Code
+          lines={list([a, b, a, c, b])}
+          marks={{ 3: 'remove', 5: 'remove' }}
+        />
+        <Code lines={list(CODES_IN)} />
+      </div>
+      <div className="border-t p-1">
+        <span className="flex items-center gap-2 rounded-md bg-muted px-2 py-1.5">
+          <IconTransform className="size-3.5 shrink-0" />
+          <span className="shrink-0">{m.transform_duplicates()}</span>
+          <span className="ml-auto min-w-0 truncate pl-4 font-mono text-[11px] text-muted-foreground">
+            A1, B2, A1 → A1, B2
+          </span>
+        </span>
+      </div>
+    </Shot>
+  )
+}
+
 const ROWS = ['sku,qty,paid', '0042,3,true', '0043,12,']
 
 /** A CSV, the formats it converts to, and the SQL one of them writes. */
@@ -6731,6 +6758,7 @@ function ActionsMenu() {
 }
 
 export const previews: Record<string, ComponentType> = {
+  '2.33.0': figure(RemoveDuplicates),
   '2.32.0': () => (
     <Figure>
       <BeforeAfter

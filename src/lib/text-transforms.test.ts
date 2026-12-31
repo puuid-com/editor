@@ -116,6 +116,55 @@ describe('lists', () => {
   })
 })
 
+describe('duplicates', () => {
+  it.each([
+    ['one line', 'A1, B2, A1, C3, B2', 'A1, B2, C3'],
+    ['other separators', 'a;b;a', 'a;b'],
+    ['ids between spaces', '12 34 12', '12 34'],
+    ['lines', 'a\nb\n\n  a\nc\n', 'a\nb\nc\n'],
+    ['lines with commas', "'a',\n'b',\n'a'", "'a',\n'b'"],
+    ['commas first', "'a'\n, 'b'\n, 'a'\n, 'c'", "'a'\n, 'b'\n, 'c'"],
+    ['several a line', '1, 2, 3,\n2, 4,\n1', '1, 2, 3, 4'],
+    ['brackets', '["a", "b", "a"]\n', '["a", "b"]\n'],
+    ['objects', '[{"a": 1}, {"b": 1}, {"a": 1}]', '[{"a": 1}, {"b": 1}]'],
+    ['commas in quotes', `'a, b', 'c, b', 'a, b'`, `'a, b', 'c, b'`],
+    ['SQL prefixes', "N'a, b', N'c, b', N'a, b'", "N'a, b', N'c, b'"],
+    ['apostrophes', "l'été, n'est, l'été, n'est", "l'été, n'est"],
+    ['CSV rows', 'a,x,\nb,x,\na,x,\nc,x,1', 'a,x,\nb,x,\nc,x,1'],
+    ['inserted rows', '(1, 1),\n(2, 1),\n(1, 1);', '(1, 1),\n(2, 1);'],
+    ['variables', '{{a}}, {{b}}, {{a}}', '{{a}}, {{b}}'],
+  ])('keeps the first of each value: %s', (_, before, after) => {
+    expect(t.removeDuplicates(before)).toBe(after)
+    expect(t.removeDuplicates(after)).toBe(after)
+  })
+
+  it('only looks at the IN lists of a query, each on its own', () => {
+    expect(
+      t.removeDuplicates(
+        "SELECT a, b, a\nFROM t\nWHERE a IN (\n\t1,\n\t2,\n\t1\n)\n\tAND b NOT IN ('1', '(', '1', ')') -- in (3, 3)\n\tAND (c, d) IN ((1, 1), (1, 2), (1, 1))",
+      ),
+    ).toBe(
+      "SELECT a, b, a\nFROM t\nWHERE a IN (\n\t1,\n\t2\n)\n\tAND b NOT IN ('1', '(', ')') -- in (3, 3)\n\tAND (c, d) IN ((1, 1), (1, 2))",
+    )
+    expect(
+      t.removeDuplicates('x in (select a, a from t where b in (1, 1))'),
+    ).toBe('x in (select a, a from t where b in (1))')
+  })
+
+  it('leaves code and commented lists alone', () => {
+    for (const text of [
+      '<a>\n<b>1</b>\n<b>1</b>\n</a>',
+      '{\n"a": [1, 1],\n"b": [1, 1]\n}',
+      'select a, b, a from t',
+      '-- both\nupdate t\nset a = 1;\nupdate t\nset a = 1;',
+      'insert into t (a, b) values\n(1, 1),\n(1, 1)',
+      'select a from t where a in (1, -- x, y\n2, -- x, y\n1)',
+      'a, b), a',
+    ])
+      expect(t.removeDuplicates(text)).toBeNull()
+  })
+})
+
 describe('encoding', () => {
   it('round-trips', () => {
     const text = 'Noël & <b>"x"</b>\n\t100%'

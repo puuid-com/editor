@@ -1299,6 +1299,8 @@
   "transform_commas": "Separate with commas",
   "transform_json_array": "JSON array",
   "transform_item_lines": "Split into one per line",
+  "transform_duplicates": "Remove duplicates",
+  "transform_duplicates_keywords": "unique distinct dedupe repeated values",
   "transform_lines": "Lines",
   "transform_sort": "Sort lines A to Z",
   "transform_sort_descending": "Sort lines Z to A",
