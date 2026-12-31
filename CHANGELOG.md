@@ -1,5 +1,20 @@
 # Changelog
 
+## [2.32.0] - 2026-12-31
+
+### Changed
+
+- Formatting SQL gives each value of a long `IN (…)` list its own line, instead of leaving them all on one. Short lists stay on one line.
+- Long column lists in an `INSERT` split the same way, and so do the values when there is only one row. Several rows still take a line each.
+- A list you already wrote with one value per line stays that way.
+- In a condition, the closing bracket of a list or subquery lines up with the `AND` or `OR` after it.
+- Convert to SQL lays out its `INSERT` statements the same way.
+
+### Fixed
+
+- `ON CONFLICT` and `ON DUPLICATE KEY UPDATE` start a line of their own after the rows, and are no longer broken in the middle.
+- The `USING` of a `DELETE` starts its own line too.
+
 ## [2.31.0] - 2026-12-31
 
 ### Added

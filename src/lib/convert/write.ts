@@ -1,6 +1,6 @@
 import { fromTable, isScalar, uniqueNames } from './data'
 import { formatTable } from '#/lib/markdown-table'
-import { isSqlKeyword } from '#/lib/sql/format'
+import { formatSql, isSqlKeyword } from '#/lib/sql/format'
 import { escapeAttr, escapeText } from '#/lib/xml/entities'
 import type { Data, Scalar, Table } from './data'
 
@@ -175,13 +175,19 @@ const SQL_ROWS = 1000
 export function writeSql(table: Table, name: string): string {
   const columns = columnNames(table, '_').map(sqlName).join(', ')
   const tableName = name.replace(/[^\p{L}\p{N}_]+/gu, '_') || 'rows'
-  const head = `INSERT INTO ${sqlName(tableName)} (${columns}) VALUES\n`
+  const insert = `INSERT INTO ${sqlName(tableName)} (${columns}) VALUES`
+  // Many rows take a line each already, so only the columns may need more.
+  const head = formatSql(insert)
   const statements: Array<string> = []
   for (let i = 0; i < table.rows.length; i += SQL_ROWS) {
     const rows = table.rows
       .slice(i, i + SQL_ROWS)
       .map((row) => `(${row.map(sqlValue).join(', ')})`)
-    statements.push(`${head}${rows.join(',\n')};\n`)
+    statements.push(
+      rows.length === 1
+        ? formatSql(`${insert} ${rows[0]};\n`)
+        : `${head}\n${rows.join(',\n')};\n`,
+    )
   }
   return statements.join('\n')
 }

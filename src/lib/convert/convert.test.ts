@@ -78,6 +78,15 @@ describe('from CSV', () => {
     )
   })
 
+  it('lays out wide SQL inserts as Format does, for one row or many', () => {
+    const names = Array.from({ length: 12 }, (_, i) => `column_${i}`).join(',')
+    for (const rows of [1, 2]) {
+      const sql = text(`${names}\n${`${names}\n`.repeat(rows)}`, 'csv', 'sql')
+      expect(sql).toContain('INSERT INTO orders (\n\tcolumn_0,\n')
+      expect(formatDocument(sql, 'sql', {})).toEqual({ ok: true, text: sql })
+    }
+  })
+
   it('starts a new INSERT every 1000 rows', () => {
     const rows = Array.from({ length: 2001 }, (_, i) => i).join('\n')
     const sql = text(`id,x\n${rows.replace(/$/gm, ',1')}`, 'csv', 'sql')

@@ -35,15 +35,15 @@ describe('formatSql', () => {
         'SELECT *',
         'FROM a',
         'WHERE EXISTS (',
-        '\tSELECT 1',
-        '\tFROM z',
-        '\tWHERE z.id = a.x',
-        ')',
+        '\t\tSELECT 1',
+        '\t\tFROM z',
+        '\t\tWHERE z.id = a.x',
+        '\t)',
       ].join('\n'),
     )
   })
 
-  it('keeps calls, IN lists, CASE and BETWEEN on one line', () => {
+  it('keeps calls, short IN lists, CASE and BETWEEN on one line', () => {
     expect(
       formatSql(
         "select count(*), case when a > 1 and b < 2 then 'x' else -1 end from t where d between 1 and 5 and e in (1, 2)",
@@ -175,13 +175,123 @@ COMMIT;
 
   it('handles the other ways to insert', () => {
     expect(formatSql('insert into t default values;')).toBe(
-      'INSERT INTO t default VALUES;',
+      'INSERT INTO t DEFAULT VALUES;',
     )
     expect(
       formatSql('insert or replace into t (a) values (1), (2) returning a, b'),
-    ).toBe('INSERT OR replace INTO t (a) VALUES\n(1),\n(2)\nRETURNING a\n\t, b')
+    ).toBe('INSERT OR REPLACE INTO t (a) VALUES\n(1),\n(2)\nRETURNING a\n\t, b')
     expect(formatSql('insert into t (a, b) select a, b from u')).toBe(
       'INSERT INTO t (a, b)\nSELECT a\n\t, b\nFROM u',
+    )
+  })
+
+  it('gives each value of a long IN list a line', () => {
+    const codes = Array.from({ length: 9 }, (_, i) => `'ORDER-${i}'`)
+    const list = codes.join(', ')
+    const expected = [
+      'DELETE FROM orders',
+      'WHERE code IN (',
+      `\t\t${codes.join(',\n\t\t')}`,
+      '\t)',
+      '\tAND parent NOT IN (',
+      `\t\t${codes.join(',\n\t\t')}`,
+      '\t)',
+      '\tAND id IN (1, 2);',
+    ].join('\n')
+    expect(
+      formatSql(
+        `delete from orders where code in (${list}) and parent not in (${list}) and id in (1, 2);`,
+      ),
+    ).toBe(expected)
+    expect(formatSql(expected)).toBe(expected)
+  })
+
+  it('lines up the end of a list or subquery with the condition after it', () => {
+    const sql = [
+      'SELECT a',
+      'FROM t',
+      'JOIN u ON u.id IN (',
+      '\t\t1,',
+      '\t\t2',
+      '\t)',
+      '\tAND u.a = 1',
+      'WHERE (a IN (',
+      '\t\t1,',
+      '\t\t2',
+      '\t) OR b = 2)',
+      '\tAND c IN (',
+      '\t\tSELECT c',
+      '\t\tFROM v',
+      '\t\tWHERE d IN (',
+      '\t\t\t\t1,',
+      '\t\t\t\t2',
+      '\t\t\t)',
+      '\t\t\tAND e = 3',
+      '\t)',
+      '\tOR f = 4',
+    ].join('\n')
+    expect(formatSql(sql)).toBe(sql)
+  })
+
+  it('keeps a list written over several lines that way, with its comments', () => {
+    const sql = [
+      'SELECT a',
+      'FROM t',
+      'WHERE a IN (',
+      '\t\t1,',
+      '\t\t2',
+      '\t)',
+      '\tAND b IN (',
+      '\t\t1, -- one',
+      '\t\t2 -- two',
+      '\t)',
+    ].join('\n')
+    expect(formatSql(sql)).toBe(sql)
+    expect(formatSql('select a from t where a in (1, -- one\n2)')).toBe(
+      'SELECT a\nFROM t\nWHERE a IN (\n\t\t1, -- one\n\t\t2\n\t)',
+    )
+  })
+
+  it('gives long INSERT columns, and the values of a single long row, a line each', () => {
+    const columns = Array.from({ length: 8 }, (_, i) => `long_column_${i}`)
+    const values = columns.map((name) => `'${name}'`)
+    const head = `INSERT INTO t (\n\t${columns.join(',\n\t')}\n) VALUES`
+    const one = `${head} (\n\t${values.join(',\n\t')}\n);`
+    const row = `(${values.join(', ')})`
+    const insert = `insert into t (${columns.join(', ')}) values`
+    expect(formatSql(`${insert} ${row};`)).toBe(one)
+    expect(formatSql(one)).toBe(one)
+
+    const many = `${head}\n${row}, -- first\n${row};`
+    expect(formatSql(`${insert} ${row}, -- first\n${row};`)).toBe(many)
+    expect(formatSql(many)).toBe(many)
+  })
+
+  it('starts a line for what an INSERT does with rows already there', () => {
+    expect(
+      formatSql(
+        'insert into t (a) values (1) on conflict (a) do update set b = 1, c = 2',
+      ),
+    ).toBe(
+      'INSERT INTO t (a) VALUES\n(1)\nON CONFLICT (a) DO UPDATE\nSET b = 1\n\t, c = 2',
+    )
+    expect(
+      formatSql(
+        'insert ignore into t (a) values (1) on duplicate key update a = 1, b = 2',
+      ),
+    ).toBe(
+      'INSERT IGNORE INTO t (a) VALUES\n(1)\nON DUPLICATE KEY UPDATE a = 1\n\t, b = 2',
+    )
+  })
+
+  it('starts a line for the tables a DELETE is using', () => {
+    expect(
+      formatSql('delete from t using u, v where u.id = t.id and v.id = t.id'),
+    ).toBe(
+      'DELETE FROM t\nUSING u\n\t, v\nWHERE u.id = t.id\n\tAND v.id = t.id',
+    )
+    expect(formatSql('select a from t join u using (id)')).toBe(
+      'SELECT a\nFROM t\nJOIN u USING (id)',
     )
   })
 

@@ -3,8 +3,10 @@ import { VAR_PATTERN } from '#/lib/xml/vars'
 // A small SQL formatter: clauses start a line, list items and conditions
 // continue on their own indented lines with the comma or AND/OR first,
 // subqueries indent one level, and keywords are upper-cased. The columns of a
-// CREATE TABLE and the rows of an INSERT take a line each, comma last.
-// Everything else (identifiers, strings, function calls) is kept as written.
+// CREATE TABLE and the rows of an INSERT take a line each, comma last, and so
+// do the values of an IN, the columns of an INSERT and a row inserted on its
+// own once they are too long for one line. Everything else (identifiers,
+// strings, function calls) is kept as written.
 
 type TokenKind =
   | 'word'
@@ -56,6 +58,19 @@ const PHRASES = [
   ['SELECT', 'DISTINCT'],
 ]
 
+/** Runs that only read as keywords in a statement that adds rows. */
+const INSERT_PHRASES = [
+  ['REPLACE', 'INTO'],
+  ['INSERT', 'IGNORE', 'INTO'],
+  ['OR', 'REPLACE'],
+  ['OR', 'IGNORE'],
+  ['DEFAULT', 'VALUES'],
+  ['ON', 'CONFLICT'],
+  ['ON', 'DUPLICATE', 'KEY', 'UPDATE'],
+  ['DO', 'UPDATE'],
+  ['DO', 'NOTHING'],
+]
+
 /** Clauses that start their own line. */
 const CLAUSES = new Set([
   'SELECT',
@@ -73,7 +88,11 @@ const CLAUSES = new Set([
   'INTERSECT',
   'EXCEPT',
   'INSERT INTO',
+  'INSERT IGNORE INTO',
+  'REPLACE INTO',
   'VALUES',
+  'ON CONFLICT',
+  'ON DUPLICATE KEY UPDATE',
   'UPDATE',
   'SET',
   'DELETE',
@@ -93,6 +112,9 @@ const CLAUSES = new Set([
   'OUTER APPLY',
 ])
 
+/** Clauses that name the table rows are added to, then its columns. */
+const INTO = new Set(['INSERT INTO', 'INSERT IGNORE INTO', 'REPLACE INTO'])
+
 /** Clauses whose top-level commas put each item on its own line. */
 const LISTS = new Set([
   'SELECT',
@@ -102,6 +124,8 @@ const LISTS = new Set([
   'ORDER BY',
   'VALUES',
   'SET',
+  'USING',
+  'ON DUPLICATE KEY UPDATE',
   'RETURNING',
 ])
 
@@ -146,6 +170,12 @@ const TABLE_MODIFIERS = new Set([
   'EXTERNAL',
   'FOREIGN',
 ])
+
+/** The longest line a list stays on before its items get a line each. */
+const LINE_WIDTH = 80
+
+/** How wide a tab counts. */
+const TAB_WIDTH = 4
 
 const OPERATORS = [
   '->>',
@@ -253,11 +283,101 @@ function keywordAt(tokens: ReadonlyArray<Token>, i: number) {
   return upper
 }
 
+const isComment = ({ kind }: Token) =>
+  kind === 'comment' || kind === 'line-comment'
+
+/** The next token from `i` that isn't a comment. */
+function skipComments(tokens: ReadonlyArray<Token>, i: number) {
+  while (i < tokens.length && isComment(tokens[i])) i++
+  return i
+}
+
+/** The words at `i` are the ones in `phrase`. */
+const reads = (
+  tokens: ReadonlyArray<Token>,
+  i: number,
+  phrase: Array<string>,
+) =>
+  tokens[i - 1]?.text !== '.' &&
+  phrase.every(
+    (word, k) =>
+      tokens[i + k]?.kind === 'word' &&
+      tokens[i + k].text.toUpperCase() === word,
+  )
+
+/** A minus or plus that belongs to the value after it. */
+function isSign(tokens: ReadonlyArray<Token>, i: number) {
+  if (tokens[i].text !== '-' && tokens[i].text !== '+') return false
+  const prev = tokens[i - 1] as Token | undefined
+  return (
+    !prev ||
+    keywordAt(tokens, i - 1) !== null ||
+    (prev.kind === 'op' && prev.text !== ')')
+  )
+}
+
+/** Nothing separates the token at `i` from the one before it. */
+function isTight(tokens: ReadonlyArray<Token>, i: number) {
+  const before = tokens[i - 1]?.text
+  return (
+    [',', '.', '::', ';'].includes(tokens[i].text) ||
+    before === '.' ||
+    before === '::'
+  )
+}
+
+interface List {
+  /** Its items get a line each. */
+  stacked: boolean
+  /** Another list follows it, after a comma. */
+  followed: boolean
+}
+
+/**
+ * Reads the list whose `(` is at `open`, which would be written at `column`.
+ * One of the `many` rows of an INSERT stays on its line however long it is, so
+ * the rows still read as a table.
+ */
+function readList(
+  tokens: ReadonlyArray<Token>,
+  open: number,
+  column: number,
+  many = false,
+): List {
+  let width = column + 1
+  let depth = 1
+  let items = 1
+  let noted = false
+  let i = open + 1
+  for (; i < tokens.length && depth > 0; i++) {
+    const { text, kind, spaced } = tokens[i]
+    if (text === ')') depth--
+    const space =
+      text === '('
+        ? spaced
+        : text !== ')' && !isTight(tokens, i) && !isSign(tokens, i - 1)
+    if (text === '(') depth++
+    if (text === ',' && depth === 1) items++
+    if (kind === 'line-comment') noted = true
+    width += text.length + (space && tokens[i - 1].text !== '(' ? 1 : 0)
+  }
+  const first = tokens[open + 1] as Token | undefined
+  const followed = tokens[skipComments(tokens, i)]?.text === ','
+  return {
+    // Items that start on a line of their own stay that way, however short.
+    stacked:
+      noted ||
+      (first?.lineStart === true && first.text !== ')') ||
+      (items > 1 && width > LINE_WIDTH && !many),
+    followed,
+  }
+}
+
 /** The statement starting at `start` reads CREATE … TABLE up to `at`. */
 function createsTable(tokens: ReadonlyArray<Token>, start: number, at: number) {
   const words = tokens
     .slice(start, at)
-    .filter((t) => t.kind !== 'comment' && t.kind !== 'line-comment')
+    .filter((t) => !isComment(t))
     .map((t) => t.text.toUpperCase())
   return words[0] === 'CREATE' && words.every((w) => TABLE_MODIFIERS.has(w))
 }
@@ -265,11 +385,11 @@ function createsTable(tokens: ReadonlyArray<Token>, start: number, at: number) {
 interface Frame {
   /** Parenthesised query: its clauses get their own lines. */
   query: boolean
-  /** Column list of a CREATE TABLE: each definition gets its own line. */
-  columns: boolean
+  /** A list whose items get their own lines, like a CREATE TABLE's columns. */
+  stacked: boolean
   /** Indent of the frame's clause lines. */
   base: number
-  /** Indent of the line the frame opened on, where its `)` goes back to. */
+  /** Indent its `)` goes back to: its line's, or the next condition's. */
   opener: number
   clause: string | null
   /** Open CASE expressions, inside which nothing breaks. */
@@ -293,7 +413,7 @@ export function formatSql(sql: string, indent = '\t', vars = true): string {
     frames = [
       {
         query: true,
-        columns: false,
+        stacked: false,
         base: 0,
         opener: 0,
         clause: null,
@@ -305,6 +425,7 @@ export function formatSql(sql: string, indent = '\t', vars = true): string {
   reset()
 
   const line = () => lines[lines.length - 1]
+  const unit = indent.replaceAll('\t', ' '.repeat(TAB_WIDTH)).length
   const newline = (level: number) => {
     if (line().text === '') line().indent = level
     else lines.push({ indent: level, text: '' })
@@ -322,6 +443,8 @@ export function formatSql(sql: string, indent = '\t', vars = true): string {
   let ended = false
   /** The statement adds rows: INSERT, or REPLACE in MySQL and SQLite. */
   let inserts = false
+  /** The INSERT adds several rows, which then keep to a line each. */
+  let manyRows = false
   /** CREATE TABLE was read, and its column list hasn't opened yet. */
   let awaitsColumns = false
   let statement = 0
@@ -330,21 +453,6 @@ export function formatSql(sql: string, indent = '\t', vars = true): string {
     let token = tokens[i]
     let keyword = keywordAt(tokens, i)
     const start = i
-
-    if (keyword) {
-      for (const phrase of PHRASES) {
-        const fits = phrase.every(
-          (word, k) =>
-            tokens[i + k]?.kind === 'word' &&
-            tokens[i + k].text.toUpperCase() === word,
-        )
-        if (!fits) continue
-        keyword = phrase.join(' ')
-        token = { ...token, text: keyword }
-        i += phrase.length - 1
-        break
-      }
-    }
 
     if (ended) {
       lines.push({ indent: 0, text: '' }, { indent: 0, text: '' })
@@ -357,26 +465,38 @@ export function formatSql(sql: string, indent = '\t', vars = true): string {
       statement = start
     }
 
+    if (
+      reads(tokens, i, ['INSERT', 'INTO']) ||
+      (start === statement && /^(insert|replace)$/i.test(token.text))
+    ) {
+      inserts = true
+    }
+
+    const phrase =
+      (inserts &&
+        INSERT_PHRASES.find((words) => reads(tokens, start, words))) ||
+      (keyword && PHRASES.find((words) => reads(tokens, start, words)))
+    if (phrase) {
+      keyword = phrase.join(' ')
+      token = { ...token, text: keyword }
+      i += phrase.length - 1
+    }
+
     const frame = top()
     const breaks = frame.query && frame.cases === 0
     const text = keyword ?? token.text
     const rows = inserts && breaks && frame.clause === 'VALUES'
     const next = tokens[i + 1] as Token | undefined
 
-    if (
-      keyword === 'INSERT INTO' ||
-      (start === statement && /^(insert|replace)$/i.test(token.text))
-    )
-      inserts = true
     if (keyword === 'TABLE' && createsTable(tokens, statement, start))
       awaitsColumns = true
     else if (keyword === 'AS') awaitsColumns = false
 
     if (
-      (token.kind === 'line-comment' || token.kind === 'comment') &&
+      isComment(token) &&
       line().text === '' &&
       lines.length > 1 &&
-      (frame.columns || rows) &&
+      (frame.stacked || rows) &&
       !token.lineStart &&
       (next?.lineStart ?? true)
     ) {
@@ -388,10 +508,16 @@ export function formatSql(sql: string, indent = '\t', vars = true): string {
     } else if (keyword === 'VALUES' && breaks && inserts) {
       write(text, true)
       frame.clause = keyword
-      // DEFAULT VALUES has no rows to follow.
-      if (next && next.text !== ';' && prev?.text.toUpperCase() !== 'DEFAULT')
-        newline(frame.base)
-    } else if (text === ',' && (frame.columns || rows)) {
+      const open = skipComments(tokens, i + 1)
+      const row =
+        tokens[open]?.text === '('
+          ? readList(tokens, open, frame.base * unit)
+          : null
+      manyRows = row?.followed ?? false
+      // A row on its own that takes several lines opens on this one.
+      const opens = row?.stacked && !manyRows && open === i + 1
+      if (next && next.text !== ';' && !opens) newline(frame.base)
+    } else if (text === ',' && (frame.stacked || rows)) {
       write(text, false)
       newline(frame.base)
     } else if (keyword && CLAUSES.has(keyword) && breaks) {
@@ -399,6 +525,14 @@ export function formatSql(sql: string, indent = '\t', vars = true): string {
       write(text, true)
       frame.clause = keyword
       if (SET_OPS.has(keyword)) newline(frame.base)
+    } else if (
+      keyword === 'USING' &&
+      breaks &&
+      frame.clause === 'DELETE FROM'
+    ) {
+      newline(frame.base)
+      write(text, true)
+      frame.clause = keyword
     } else if (keyword === 'ON' && breaks) {
       write(text, true)
       frame.clause = 'ON'
@@ -428,46 +562,47 @@ export function formatSql(sql: string, indent = '\t', vars = true): string {
         after?.kind === 'word' && /^(select|with)$/i.test(after.text)
       const columns = awaitsColumns && breaks && !query && !frame.clause
       awaitsColumns = false
+      const list =
+        prevKeyword === 'IN' ||
+        rows ||
+        (inserts && breaks && (!frame.clause || INTO.has(frame.clause)))
       const space =
         prev?.kind === 'word' && !prevKeyword && !columns
           ? token.spaced
           : prev?.text !== '('
       write(text, space)
-      const opener = line().indent
+      const { indent: level, text: before } = line()
+      const column = level * unit + before.length - 1
+      // In a condition, the `)` lines up with the AND or OR that may follow.
+      const condition = frame.clause && CONDITIONS.has(frame.clause)
+      const opener = Math.max(level, frame.base + (condition ? 1 : 0))
+      const stacked =
+        columns ||
+        (list &&
+          !query &&
+          readList(tokens, i, column, rows && manyRows).stacked)
       frames.push({
         query,
-        columns,
-        base: query || columns ? opener + 1 : opener,
+        stacked,
+        base: query || stacked ? opener + 1 : opener,
         opener,
         clause: null,
         cases: 0,
         between: false,
       })
-      if (columns) newline(opener + 1)
+      if (stacked) newline(opener + 1)
       else glue = true
     } else if (text === ')') {
       const closed = frames.length > 1 ? frames.pop() : undefined
-      if (closed?.query || closed?.columns) newline(closed.opener)
+      if (closed?.query || closed?.stacked) newline(closed.opener)
       write(text, false)
     } else if (text === ';' && frames.length === 1) {
       write(text, false)
       ended = true
     } else {
-      const unary =
-        (text === '-' || text === '+') &&
-        (prev === null ||
-          prevKeyword !== null ||
-          (prev.kind === 'op' && prev.text !== ')'))
-      const space = !(
-        text === ',' ||
-        text === '.' ||
-        text === '::' ||
-        text === ';' ||
-        prev?.text === '.' ||
-        prev?.text === '::'
-      )
+      const space = !isTight(tokens, start)
       write(text, space)
-      if (unary) glue = true
+      if (isSign(tokens, start)) glue = true
       if (keyword === 'CASE') frame.cases++
       if (keyword === 'END' && frame.cases > 0) frame.cases--
       if (keyword === 'BETWEEN') frame.between = true

@@ -201,6 +201,14 @@ INSERT INTO pets (id, name)
 VALUES (1, 'Milo')
 \t, (2, 'Luna');`
 
+const ORDER_IDS = [1042, 1043, 1057, 1101, 1102, 1130, 1131].map(
+  (id) => `'A-${id}'`,
+)
+
+/** A DELETE over a list of orders, laid out by Format before and after 2.32.0. */
+const deleteOrders = (list: string) =>
+  `DELETE FROM orders\nWHERE id IN (${list})\n\tAND status = 'void';`
+
 /** The five feature tiles, as a ruled grid of their titles. */
 function MiniBento({ className }: { className?: string }) {
   const tiles = [
@@ -6723,6 +6731,23 @@ function ActionsMenu() {
 }
 
 export const previews: Record<string, ComponentType> = {
+  '2.32.0': () => (
+    <Figure>
+      <BeforeAfter
+        before={
+          <Code lines={sql(deleteOrders(ORDER_IDS.join(', ')), 'roles')} />
+        }
+        after={
+          <Code
+            lines={sql(
+              deleteOrders(`\n\t\t${ORDER_IDS.join(',\n\t\t')}\n\t`),
+              'roles',
+            )}
+          />
+        }
+      />
+    </Figure>
+  ),
   '2.31.0': () => (
     <Figure>
       <Shot>
