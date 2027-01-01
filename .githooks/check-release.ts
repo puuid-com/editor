@@ -40,9 +40,18 @@ for (const commit of commits) {
   const version = versionAt(commit)
   const before = versionAt(`${commit}^`)
   const steps = nextVersions(before)
-  const step = (Object.keys(steps) as Array<keyof typeof steps>).find(
-    (kind) => steps[kind] === version,
-  )
+  // A new site's only earlier commit is its copy of the template, with the
+  // template's version. Its first release starts over at 0.1.0.
+  const starts =
+    version === '0.1.0' &&
+    before !== '' &&
+    before !== version &&
+    git('rev-list', '--count', `${commit}^`) === '1'
+  const step = starts
+    ? 'minor'
+    : (Object.keys(steps) as Array<keyof typeof steps>).find(
+        (kind) => steps[kind] === version,
+      )
   if (!step) {
     problem(
       `version ${before} -> ${version}; bump it one step (patch ${steps.patch}, minor ${steps.minor} or major ${steps.major}).`,
